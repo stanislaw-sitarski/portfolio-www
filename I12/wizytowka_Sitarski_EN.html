@@ -44,6 +44,56 @@ h1{
     clear:both;
 }
 </style>
+<style id="identical-layout">
+body{
+    margin:8px !important;
+    padding:0 !important;
+    background-color:rgb(35,35,39);
+    font-family:Arial,sans-serif;
+    font-size:16px;
+}
+
+h1{
+    font-size:32px !important;
+    margin:24px 0 !important;
+}
+
+h2{
+    font-size:24px !important;
+    margin:20px 0 !important;
+}
+
+p{
+    font-size:20px !important;
+    line-height:1.2 !important;
+    margin:20px 0 !important;
+}
+
+h1 + p{
+    font-size:26px !important;
+}
+
+hr{
+    margin:20px 0 !important;
+}
+
+img[src*="wendover"]{
+    width:500px !important;
+    max-width:100% !important;
+    height:auto !important;
+}
+
+a:has(img[src*="assets/logo.png"]){
+    margin:0 4px 0 0 !important;
+    padding:6px !important;
+    vertical-align:middle !important;
+}
+
+img[src*="assets/logo.png"]{
+    width:120px !important;
+    height:auto !important;
+}
+</style>
 </head>
 <body style="background-color: rgb(35, 35, 40); color: white; font-family: Arial; margin: 15px;">
 <a href="../index.html" title="Powrót do portfolio" style="display:inline-block;background:white;padding:6px;border-radius:8px;"><img src="../assets/logo.png" alt="Powrót do portfolio" style="width:120px;height:auto;"></a>
