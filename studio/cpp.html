@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl">
+<html lang="pl" data-theme-scope="studio">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -7,9 +7,9 @@
   <link rel="icon" href="https://stanislaw-sitarski.github.io/assets/logo.png">
   <link rel="stylesheet" href="./cpp.css">
   <script type="module" src="./cpp-ui.mjs"></script>
-<link rel="stylesheet" href="./studio-ai-data.css"><script type="module" src="./studio-ai-data.mjs"></script></head>
+<link rel="stylesheet" href="./studio-ai-data.css"><script type="module" src="./studio-ai-data.mjs"></script><link rel="stylesheet" href="../assets/theme-market.css"><script defer src="../assets/theme-market.js"></script></head>
 <body>
-<header><a href="https://stanislaw-sitarski.github.io/">← Portfolio</a><h1>S8t1a3 Studio <span>C++</span></h1><div class="studio-lang-tabs" role="navigation" aria-label="Wybór języka"><a href="./?lang=html">HTML</a><a href="./cpp.html" aria-current="page">C++</a></div></header>
+<header><a href="https://stanislaw-sitarski.github.io/">← Portfolio</a><h1>S8t1a3 Studio <span>C++</span></h1><div class="studio-lang-tabs" role="navigation" aria-label="Wybór języka"><a href="./?lang=html">HTML</a><a href="./cpp.html" aria-current="page">C++</a></div><button type="button" data-theme-market aria-haspopup="dialog" hidden>Motywy</button></header>
 <main>
   <nav aria-label="Sekcje Studio">
     <button type="button" data-page="projects" aria-pressed="false">Projekty</button>
@@ -52,7 +52,7 @@
     </section>
     <section id="market" hidden>
       <h2>Marketplace C++</h2>
-      <div class="actions"><label>Szukaj <input id="search" type="search" placeholder="np. średnia"></label><label>Kategoria <select id="category"></select></label></div>
+      <div class="actions"><button type="button" data-theme-market aria-haspopup="dialog" hidden>Motywy</button><label>Szukaj <input id="search" type="search" placeholder="np. średnia"></label><label>Kategoria <select id="category"></select></label></div>
       <div class="cards" id="catalog"></div><h3>Gotowe zestawy</h3><div class="cards" id="presets"></div>
     </section>
     <section id="mine" hidden>

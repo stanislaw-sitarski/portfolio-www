@@ -118,3 +118,37 @@ test('C++ AI uses the same approval, same-origin and revocation gates',async ()=
  assert.equal((await call(e,'/api/ai',{user:'member',method:'POST',body})).status,403);
  assert.equal(calls,2);
 });
+
+test('script marketplace checks the approved account on each request',async()=>{
+ const e=env();await seed(e);
+ const path='/api/studio-script-modules';
+ assert.equal((await call(e,path)).status,401);
+ assert.equal((await call(e,path,{user:'other'})).status,403);
+ for(const user of ['member','owner','scopeLessOwner']){
+  const r=await call(e,path,{user});
+  assert.equal(r.status,200);
+  assert.equal(r.headers.get('Cache-Control'),'no-store');
+  const {modules}=await r.json();
+  assert.equal(new Set(modules.map(x=>x.id)).size,4);
+  for(const m of modules)assert.ok(m.html.endsWith('</script>'));
+ }
+ assert.equal((await call(e,path,{user:'member',method:'POST'})).status,405);
+ await e.SESSIONS.delete('studio:ai-member:'+memberId);
+ assert.equal((await call(e,path,{user:'member'})).status,403);
+});
+
+test('both theme assets are public via the Studio Worker', async t => {
+ const e=env();
+ t.mock.method(globalThis,'fetch',async url=>{
+  assert.match(String(url),/^https:\/\/stanislaw-sitarski\.github\.io\/assets\/theme-market\.(css|js)$/);
+  return new Response('asset');
+ });
+ for(const [file,mime] of [['theme-market.css','text/css'],['theme-market.js','text/javascript']]){
+  const path='/assets/'+file;
+  const r=await call(e,path);
+  assert.equal(r.status,200);
+  assert.equal(r.headers.get('Content-Type'),mime+'; charset=utf-8');
+  assert.equal((await call(e,path,{method:'HEAD'})).status,200);
+  assert.equal((await call(e,path,{method:'POST'})).status,405);
+ }
+});

@@ -1,0 +1,98 @@
+[data-theme-market]{
+  color:inherit;background:transparent;border:1px solid currentColor;border-radius:8px;
+  padding:7px 12px;min-height:40px;font:inherit;cursor:pointer
+}
+[data-theme-market]:hover{border-color:var(--accent,#92b3ff)}
+.theme-market{
+  --tm-bg:#131a2a;--tm-card:#1c2639;--tm-line:#576781;--tm-ink:#f4f7ff;--tm-muted:#c4cce0;--tm-accent:#a8beff;
+  color-scheme:dark;box-sizing:border-box;width:min(645px,calc(100% - 24px));max-height:calc(100dvh - 24px);
+  padding:clamp(14px,4vw,25px);overflow:auto;border:1px solid var(--tm-line);border-radius:18px;
+  color:var(--tm-ink);background:var(--tm-bg);font:15px/1.45 system-ui,sans-serif;
+  box-shadow:0 24px 80px #0008
+}
+.theme-market::backdrop{background:#0005}
+.theme-market .theme-market-head{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:12px;background:none;
+  position:static;padding:0;max-width:none;border:0;backdrop-filter:none
+}
+.theme-market .theme-market-kicker{color:var(--tm-accent);margin:0;letter-spacing:.11em;font-size:11px;font-weight:750}
+.theme-market h2{color:var(--tm-ink);font-size:clamp(25px,6vw,35px);margin:3px 0}
+.theme-market #theme-market-intro{color:var(--tm-muted);margin:7px 0 16px}
+.theme-market fieldset{margin:0;padding:0;border:0;min-width:0}
+.theme-market legend,.theme-market-status,.theme-option input{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap;border:0
+}
+.theme-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.theme-market .theme-option{display:block;color:var(--tm-ink);cursor:pointer}
+.theme-option-card{
+  min-height:100%;display:flex;flex-direction:column;gap:3px;padding:10px;
+  border:1px solid var(--tm-line);border-radius:11px;background:var(--tm-card)
+}
+.theme-option input:checked + .theme-option-card{border-color:var(--tm-accent);box-shadow:inset 0 0 0 1px var(--tm-accent)}
+.theme-option input:focus-visible + .theme-option-card,.theme-market button:focus-visible{outline:2px solid var(--tm-accent);outline-offset:3px}
+.theme-option-card small{color:var(--tm-muted);font-size:12px}
+.theme-swatch{display:grid;grid-template-columns:2fr 1fr 1fr;min-height:22px;border-radius:5px;overflow:hidden;margin-bottom:3px}
+.theme-swatch i:nth-child(1){background:var(--p-base)}
+.theme-swatch i:nth-child(2){background:var(--p-panel)}
+.theme-swatch i:nth-child(3){background:var(--p-accent)}
+[data-palette=default]{--p-base:#0b101a;--p-panel:#253047;--p-accent:#9b7eff}
+[data-theme-scope=studio] [data-palette=default]{--p-base:#0f1115;--p-panel:#232731;--p-accent:#8fa8ff}
+[data-palette=ocean]{--p-base:#081a24;--p-panel:#143441;--p-accent:#70e1da}
+[data-palette=paper]{--p-base:#f4efe6;--p-panel:#fffdf9;--p-accent:#234c80}
+[data-palette=contrast]{--p-base:#000;--p-panel:#161616;--p-accent:#ffeb36}
+.theme-market-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:16px}
+.theme-market button{background:var(--tm-card);color:var(--tm-ink);border:1px solid var(--tm-line);border-radius:8px;padding:8px 13px;min-height:42px;font:inherit;cursor:pointer}
+.theme-market button:hover{border-color:var(--tm-accent)}
+.theme-market .theme-market-apply{background:var(--tm-accent);color:#10182b;font-weight:700}
+.theme-market .theme-market-close{min-width:42px;padding:4px 9px;font-size:24px;line-height:1}
+@media(max-width:345px){.theme-options{grid-template-columns:1fr}}
+@media(forced-colors:active){.theme-option input:checked + .theme-option-card{outline:2px solid Highlight}}
+
+html[data-theme=ocean] {
+ --theme-base:#081a24;--theme-panel:#102a38;--theme-card:#143441;--theme-input:#0a2330;
+ --theme-border:#507887;--theme-text:#f0fbff;--theme-muted:#b1cdd7;--theme-accent:#70e1da;--theme-selected:#1e4652;
+ --theme-string:#a7e4a4;--theme-keyword:#e3c2ff;--theme-number:#ffca91;--theme-error:#ffb5ab;
+}
+html[data-theme=paper] {
+ color-scheme:light;--theme-base:#f4efe6;--theme-panel:#fffdf9;--theme-card:#fffaf0;--theme-input:#fff;
+ --theme-border:#81766b;--theme-text:#24262c;--theme-muted:#504840;--theme-accent:#234c80;--theme-selected:#dce9f7;
+ --theme-string:#27631c;--theme-keyword:#683884;--theme-number:#8d4300;--theme-error:#942a20;
+}
+html[data-theme=contrast] {
+ --theme-base:#000;--theme-panel:#000;--theme-card:#161616;--theme-input:#000;
+ --theme-border:#fff;--theme-text:#fff;--theme-muted:#fff;--theme-accent:#ffeb36;--theme-selected:#333;
+ --theme-string:#a4ffaa;--theme-keyword:#f5aeff;--theme-number:#ffeb36;--theme-error:#ffb5ab;
+}
+html[data-theme]{
+ --base:var(--theme-base);--panel:var(--theme-panel);--text:var(--theme-text);--muted:var(--theme-muted);
+ --line:var(--theme-border);--accent:var(--theme-accent);--violet:var(--theme-accent);--cyan:var(--theme-accent);
+ --amber:var(--theme-accent);--mint:var(--theme-accent);--pink:var(--theme-accent)
+}
+html[data-theme] body{color:var(--theme-text);background:var(--theme-base)}
+html[data-theme] :is(main,footer) :is(p,small,label) {color:var(--theme-muted)}
+html[data-theme] :is(main,footer,body>header)>a,html[data-theme] main a{color:var(--theme-accent)}
+html[data-theme] :is(a,button,input,textarea,select,summary):focus-visible{outline:2px solid var(--theme-accent);outline-offset:3px}
+html[data-theme][data-theme-scope=portfolio] :is(body>nav,footer) {border-color:var(--theme-border)}
+html[data-theme][data-theme-scope=portfolio] nav::after{display:none}
+html[data-theme][data-theme-scope=portfolio] nav>a:not(:first-child) {color:var(--theme-accent);background:transparent}
+html[data-theme][data-theme-scope=portfolio] nav>a:is(:hover,[aria-current],[href*="workers.dev"]) {color:var(--theme-accent);background:var(--theme-selected);border-color:var(--theme-accent)}
+html[data-theme][data-theme-scope=portfolio] main :is(h1,h2,.hero small,.hero .subtitle){color:var(--theme-text);-webkit-text-fill-color:currentColor;background:none}
+html[data-theme][data-theme-scope=portfolio] main :is(.hero,.card){color:var(--theme-text);background:var(--theme-card);border-color:var(--theme-border)}
+html[data-theme][data-theme-scope=portfolio] main .card span{color:var(--theme-accent)}
+html[data-theme][data-theme-scope=portfolio] main :is(.hero>a,.tag,#cppDetail button){color:var(--theme-accent);background:var(--theme-selected);border-color:var(--theme-border)}
+html[data-theme][data-theme-scope=portfolio] :is(#cppDetail textarea,#cppDetail pre){background:var(--theme-input);color:var(--theme-text);border-color:var(--theme-border)}
+html[data-theme][data-theme-scope=portfolio] #appProgress .app-detail-content ul {color:var(--theme-muted)}
+html[data-theme][data-theme-scope=studio] body>header{background:var(--theme-base);color:var(--theme-text);border-color:var(--theme-border)}
+html[data-theme][data-theme-scope=studio] body>header h1::after{background:var(--theme-card);color:var(--theme-muted)}
+html[data-theme][data-theme-scope=studio] main :is(section,.toolbar,#nav,nav) {color:var(--theme-text);background:var(--theme-panel);border-color:var(--theme-border)}
+html[data-theme][data-theme-scope=studio] main :is(.card,#agent .card,.dragitem){background:var(--theme-card);color:var(--theme-text);border-color:var(--theme-border)}
+html[data-theme][data-theme-scope=studio] main :is(button,input,textarea,select,pre,.syntax,#aiProposal pre,#aiPrompt,.file){background:var(--theme-input);color:var(--theme-text);border-color:var(--theme-border)}
+html[data-theme][data-theme-scope=studio] main :is(button:hover:not(:disabled),button[aria-pressed=true],button[aria-selected=true],.primary,#aiSend,#aiApply,#publish),
+html[data-theme][data-theme-scope=studio] .studio-lang-tabs a[aria-current=page]{background:var(--theme-selected);color:var(--theme-accent);border-color:var(--theme-accent)}
+html[data-theme][data-theme-scope=studio] :is(#aiStatus,#status,.quota-stats span){color:var(--theme-muted)}
+html[data-theme][data-theme-scope=studio] .errors{color:var(--theme-error)}
+html[data-theme] :is(main .syntax .token,#sourceCpp .kw){color:var(--theme-keyword)}
+html[data-theme] :is(main .syntax .str,#sourceCpp .str){color:var(--theme-string)}
+html[data-theme] #sourceCpp .comment{color:var(--theme-muted)}
+html[data-theme] #sourceCpp .num{color:var(--theme-number)}

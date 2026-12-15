@@ -1,3 +1,4 @@
+import {scriptModules} from './script-modules.js';
 import {usageForApproved,historyForOwner,collectStudioAiData} from './studio-ai-data.js';
 import {courseEndpoint,studioProgressAction,studioInvitePattern} from './course-progress.js';
 export {CourseProgress} from './course-progress.js';
@@ -124,6 +125,8 @@ const studioFiles = {
  '/studio/cpp-modules.mjs':'text/javascript',
  '/studio/studio-ai-data.mjs':'text/javascript',
  '/studio/studio-ai-data.css':'text/css',
+ '/assets/theme-market.css':'text/css',
+ '/assets/theme-market.js':'text/javascript',
 };
 if(Object.hasOwn(studioFiles,p)){
  if(req.method!=='GET'&&req.method!=='HEAD')return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
@@ -190,6 +193,10 @@ if(p==='/api/session'&&req.method==='GET')return json({login:caps.ai?session.log
 if(p==='/api/logout'&&req.method==='POST'&&req.headers.get('Origin')===u.origin){if(session)await env.SESSIONS.delete('session:'+c.studio_session);return new Response('{}',{headers:{'Set-Cookie':cookie('studio_session','',0),'Cache-Control':'no-store','Content-Type':'application/json'}})}
 if(!session)return json({error:'Zaloguj się przez GitHub.'},401);
 if(!caps.ai)return json({error:'To konto nie ma dostępu do funkcji prywatnych Studio.'},403);
+if(p==='/api/studio-script-modules'){
+ if(req.method!=='GET')return new Response(null,{status:405,headers:{Allow:'GET','Cache-Control':'no-store'}});
+ return json({modules:scriptModules});
+}
 if(p==='/api/access')return manageStudioMembers(req,env,session,u.origin);
 if(p==='/api/studio-usage')return usageForApproved(req,env,caps.usage===true&&isOwner(session)&&session.id===ownerId);
 if(p==='/api/studio-ai-history'){
