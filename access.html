@@ -41,10 +41,96 @@ fieldset{border:1px solid var(--line);border-radius:12px;padding:13px;margin:14p
 @media(max-width:850px){.shell{grid-template-columns:1fr}aside{position:static}#tables{display:flex;overflow:auto}#tables button{min-width:130px;width:auto}.field-row{grid-template-columns:1fr 1fr}}
 @media(max-width:520px){header,main{padding:12px}.panel{padding:12px}.field-row{grid-template-columns:1fr}.tabs button{padding:9px;font-size:12px}}
 @media print{body{background:white;color:black}header,.hero,aside,.tabs,.toolbar,.footnote,#status,#queryPanel,#newTableForm,#formEditor,#reportActions{display:none!important}.shell,.panel{display:block;border:0;padding:0}#reportPrint{display:block!important}#reportPrint .tablewrap{max-height:none;overflow:visible}}
-#projectTree{display:grid;gap:10px;margin:14px 0}#projectTree details{border:1px solid var(--line);border-radius:10px;background:rgba(15,22,35,.52);padding:7px}#projectTree summary{cursor:pointer;font-weight:bold;color:rgb(200,218,248);padding:5px}#projectTree details>div{display:grid;gap:5px;padding:8px 0 0}#projectTree details button{width:100%;text-align:left;font-size:13px;padding:7px 10px}#projectTree .muted{padding:7px}#builderColumns{min-height:115px}#designSql{min-height:120px} </style>
+#projectTree{display:grid;gap:10px;margin:14px 0}#projectTree details{border:1px solid var(--line);border-radius:10px;background:rgba(15,22,35,.52);padding:7px}#projectTree summary{cursor:pointer;font-weight:bold;color:rgb(200,218,248);padding:5px}#projectTree details>div{display:grid;gap:5px;padding:8px 0 0}#projectTree details button{width:100%;text-align:left;font-size:13px;padding:7px 10px}#projectTree .muted{padding:7px}#builderColumns{min-height:115px}#designSql{min-height:120px} 
+/* Microsoft Access-inspired desktop workspace */
+:root{color-scheme:light;--bg:rgb(231,235,243);--panel:rgb(255,255,255);--surface:rgb(242,245,250);--line:rgb(195,204,217);--txt:rgb(39,49,66);--muted:rgb(88,105,126);--cyan:rgb(46,114,186);--violet:rgb(137,54,78)}
+body{background:rgb(231,235,243);color:var(--txt);font-size:14px}
+header{background:rgb(125,29,55);border:0;color:white;gap:14px;min-height:53px;padding:8px 18px}
+header img{width:37px}header strong{font-size:17px}header a{color:rgb(255,225,230)}header .badge{color:rgb(255,230,237);background:rgba(255,255,255,.16)}
+main{max-width:none;padding:0}
+.hero{background:rgb(247,249,252);padding:11px 22px 10px;border-bottom:1px solid var(--line)}
+.hero h1{font-size:18px;color:rgb(76,38,53);background:none;-webkit-text-fill-color:currentColor;margin:0}
+.hero p{font-size:12px;margin:3px 0;max-width:none}
+.access-ribbon{background:rgb(250,251,254);border-bottom:1px solid rgb(172,183,199);box-shadow:0 2px 6px rgba(40,50,80,.11)}
+.ribbon-tabs{display:flex;gap:0;align-items:end;padding:0 12px;overflow:auto}
+.ribbon-tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:rgb(55,66,85);font-weight:bold;font-size:13px;padding:12px 18px;white-space:nowrap}
+.ribbon-tabs button.selected{border-bottom-color:rgb(138,31,65);color:rgb(125,29,55);background:rgb(255,255,255)}
+.ribbon-content{display:flex;gap:0;align-items:stretch;min-height:106px;padding:9px 14px;overflow:auto}
+.ribbon-group{border-right:1px solid rgb(212,217,225);display:flex;gap:6px;align-items:flex-start;padding:3px 15px 20px;position:relative;min-width:max-content}
+.ribbon-group button{min-width:94px;max-width:135px;height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px;font-size:11px;color:rgb(52,65,84);border:1px solid transparent;background:transparent}
+.ribbon-group button:hover{border-color:rgb(150,185,225);background:rgb(227,240,255)}
+.ribbon-icon{font-size:26px;line-height:1;color:rgb(139,44,72)}
+.ribbon-group small{position:absolute;bottom:0;left:0;right:0;text-align:center;color:rgb(116,125,140);font-size:11px}
+.shell{grid-template-columns:255px minmax(0,1fr);gap:0;min-height:70vh}
+.panel{border-radius:0;border:0;background:rgb(255,255,255);padding:14px}
+aside.panel{position:static;background:rgb(245,247,251);border-right:1px solid rgb(194,204,216);padding:14px;align-self:stretch}
+aside h2{font-size:14px;color:rgb(85,37,56)}
+aside h3{margin:16px 0 7px;font-size:14px}
+aside .actions{gap:5px}
+aside .actions button{font-size:12px;padding:7px}
+#objectSearch{width:100%;margin:4px 0 10px;background:white}
+#projectTree details{background:transparent;border:0;border-radius:0;padding:2px}
+#projectTree summary{color:rgb(65,75,92);font-size:13px;padding:7px 5px;border-bottom:1px solid rgb(218,225,234)}
+#projectTree details button,#tables button{background:transparent;color:rgb(42,52,68);border:1px solid transparent;border-radius:4px;padding:7px 9px}
+#projectTree details button:hover,#tables button:hover,#tables button.active{background:rgb(215,232,248);border-color:rgb(171,201,232);color:rgb(25,65,106)}
+input,textarea,select{background:white;color:rgb(39,49,66)}
+button{color:rgb(48,58,77);background:rgb(244,247,251)}
+.primary{background:rgb(123,36,64);color:white;border-color:rgb(123,36,64)}
+.primary:hover{background:rgb(145,48,77)}
+h2,h3{color:rgb(53,61,79)}
+fieldset{background:rgb(255,255,255)}
+legend{color:rgb(111,47,70)}
+p,.muted,label{color:var(--muted)}
+.tabs{padding:10px 4px;margin:0 0 14px;gap:4px;background:rgb(247,249,253);border-bottom:1px solid rgb(205,216,229)}
+.tabs button{font-size:12px;border:1px solid transparent;border-radius:5px;background:transparent;padding:7px 12px}
+.tabs button.active{background:rgb(230,239,250);border-color:rgb(162,186,218);color:rgb(42,84,135)}
+.object-tabs{display:flex;align-items:center;gap:3px;overflow:auto;border-bottom:1px solid rgb(196,207,221);background:rgb(232,237,245);min-height:39px}
+.object-tab{display:inline-flex;align-items:center;background:rgb(229,234,242);border:1px solid rgb(193,204,219);border-bottom:0;border-radius:6px 6px 0 0;white-space:nowrap}
+.object-tab.selected{background:white;border-top:3px solid rgb(130,38,65)}
+.object-tab button{border:0;border-radius:0;background:transparent;color:rgb(53,65,83);font-size:12px;padding:7px 10px}
+.object-tab .close-object{padding:6px;color:rgb(143,56,71);font-size:18px}
+.object-hint{padding:8px 15px;color:rgb(108,123,143);font-size:12px}
+.tablewrap{border-color:rgb(200,210,225);max-height:62vh}
+table{color:rgb(44,55,72)}
+th{background:rgb(236,241,247);color:rgb(49,62,81);border-right:1px solid rgb(205,214,224);font-weight:600}
+td{border-right:1px solid rgb(222,229,237)}
+tbody tr:nth-child(even){background:rgb(248,250,253)}
+tbody tr:hover{background:rgb(228,238,251)}
+.status{color:rgb(48,125,91)}
+.status.error{color:rgb(169,50,61)}
+#reportPrint{border:1px solid rgb(211,219,230)}
+.access-status{position:sticky;bottom:0;display:flex;gap:20px;justify-content:space-between;align-items:center;padding:7px 15px;background:rgb(240,244,249);border-top:1px solid rgb(198,209,222);font-size:12px;color:rgb(78,93,112)}
+.footnote{padding:10px 20px;font-size:11px;background:rgb(250,251,254)}
+@media(max-width:850px){.shell{grid-template-columns:210px minmax(0,1fr)}aside.panel{border-right:1px solid var(--line)}#tables{display:grid}.ribbon-content{min-height:88px}.ribbon-group{padding-left:6px;padding-right:6px}.ribbon-group button{min-width:74px}}
+@media(max-width:590px){.shell{grid-template-columns:1fr}aside.panel{border-right:0;border-bottom:1px solid var(--line)}.ribbon-group button{min-width:70px}.ribbon-tabs button{font-size:12px;padding:9px 11px}.tabs{overflow:auto;flex-wrap:nowrap}.tabs button{white-space:nowrap}header{padding:8px 12px}.access-status{flex-wrap:wrap;font-size:11px}}
+@media print{.access-ribbon,.object-tabs,.access-status{display:none!important}.hero{display:none!important}}
+</style>
 </head>
 <body>
 <header><img src="assets/logo.png" alt=""><strong>S8t1a3 Database Studio</strong><span class="badge">SQLite · przeglądarka</span><span class="grow"></span><a href="slownik.html">Słownik</a><a href="./">← Portfolio</a></header>
+<div class="access-ribbon" aria-label="Wstążka poleceń">
+<div class="ribbon-tabs" role="tablist" aria-label="Karty wstążki">
+<button type="button" class="selected" data-ribbon-tab="home" aria-selected="true">Narzędzia główne</button><button type="button" data-ribbon-tab="create" aria-selected="false">Tworzenie</button><button type="button" data-ribbon-tab="external" aria-selected="false">Dane zewnętrzne</button><button type="button" data-ribbon-tab="tools" aria-selected="false">Narzędzia bazy danych</button>
+</div>
+<div class="ribbon-content" id="ribbon-home">
+<div class="ribbon-group"><button data-ribbon-action="data"><span class="ribbon-icon">▦</span>Widok arkusza</button><button data-ribbon-action="design"><span class="ribbon-icon">▤</span>Widok projektu</button><small>Widoki</small></div>
+<div class="ribbon-group"><button data-ribbon-action="addrow"><span class="ribbon-icon">＋</span>Nowy rekord</button><button data-ribbon-action="deletehint"><span class="ribbon-icon">⌫</span>Usuń rekord</button><small>Rekordy</small></div>
+<div class="ribbon-group"><button data-ribbon-action="query"><span class="ribbon-icon">⌕</span>Kwerendy SQL</button><button data-ribbon-action="forms"><span class="ribbon-icon">▣</span>Formularz</button><small>Narzędzia</small></div>
+</div>
+<div class="ribbon-content" id="ribbon-create" hidden>
+<div class="ribbon-group"><button data-ribbon-action="table"><span class="ribbon-icon">▦</span>Tabela</button><button data-ribbon-action="design"><span class="ribbon-icon">▤</span>Projekt tabeli</button><small>Tabele</small></div>
+<div class="ribbon-group"><button data-ribbon-action="query"><span class="ribbon-icon">⌕</span>Projekt kwerendy</button><button data-ribbon-action="savequery"><span class="ribbon-icon">▣</span>Zapisz kwerendę</button><small>Kwerendy</small></div>
+<div class="ribbon-group"><button data-ribbon-action="forms"><span class="ribbon-icon">☷</span>Formularz</button><button data-ribbon-action="reports"><span class="ribbon-icon">▤</span>Raport</button><small>Obiekty</small></div>
+</div>
+<div class="ribbon-content" id="ribbon-external" hidden>
+<div class="ribbon-group"><button data-ribbon-action="importdb"><span class="ribbon-icon">⇩</span>Import SQLite</button><button data-ribbon-action="exportdb"><span class="ribbon-icon">⇧</span>Eksport SQLite</button><small>Baza</small></div>
+<div class="ribbon-group"><button data-ribbon-action="importcsv"><span class="ribbon-icon">⇩</span>Import CSV</button><button data-ribbon-action="exportcsv"><span class="ribbon-icon">⇧</span>Eksport CSV</button><small>Pliki tekstowe</small></div>
+</div>
+<div class="ribbon-content" id="ribbon-tools" hidden>
+<div class="ribbon-group"><button data-ribbon-action="relations"><span class="ribbon-icon">⇄</span>Relacje</button><button data-ribbon-action="query"><span class="ribbon-icon">⌘</span>SQL</button><small>Analiza</small></div>
+<div class="ribbon-group"><button data-ribbon-action="sample"><span class="ribbon-icon">◈</span>Baza przykładowa</button><button data-ribbon-action="newdb"><span class="ribbon-icon">＋</span>Nowa baza</button><small>Baza danych</small></div>
+</div>
+</div>
 <main>
 <section class="hero"><h1>Bazy danych, kwerendy i formularze</h1><p>Program bazodanowy inspirowany Microsoft Access. Działa na prawdziwym silniku SQLite: tworzy tabele, wykonuje SQL, obsługuje relacje, formularze i raporty. Dane pozostają na Twoim urządzeniu; możesz je zapisać jako plik SQLite.</p></section>
 <div class="shell">
@@ -52,11 +138,12 @@ fieldset{border:1px solid var(--line);border-radius:12px;padding:13px;margin:14p
 <h2>Baza danych</h2><div id="dbInfo" class="muted">Ładowanie silnika…</div>
 <div class="actions"><button id="newDb" type="button">Nowa baza</button><button id="sampleDb" type="button">Przykład</button></div>
 <div class="actions"><button id="downloadDb" class="primary" type="button">Eksport .sqlite</button><button id="loadDb" type="button">Import .sqlite</button><input id="dbFile" type="file" accept=".sqlite,.db,.sqlite3,application/vnd.sqlite3" hidden></div>
-<h3>Eksplorator projektu</h3><div id="projectTree"><details open><summary>Tabele</summary><div id="tables"></div></details><details open><summary>Kwerendy</summary><div id="projectQueries"></div></details><details><summary>Formularze</summary><div id="projectForms"></div></details><details><summary>Raporty</summary><div id="projectReports"></div></details></div><div class="actions"><button id="addTable" class="primary">+ Tabela</button><button id="openDesign" type="button">Widok projektu</button></div>
+<h3>Wszystkie obiekty programu</h3><input id="objectSearch" type="search" placeholder="Szukaj obiektów…" aria-label="Szukaj obiektów"><div id="projectTree"><details open><summary>Tabele</summary><div id="tables"></div></details><details open><summary>Kwerendy</summary><div id="projectQueries"></div></details><details><summary>Formularze</summary><div id="projectForms"></div></details><details><summary>Raporty</summary><div id="projectReports"></div></details></div><div class="actions"><button id="addTable" class="primary">+ Tabela</button><button id="openDesign" type="button">Widok projektu</button></div>
 <p class="muted">Automatyczny zapis w pamięci tej przeglądarki (IndexedDB). Eksportuj kopię, jeśli dane są ważne.</p>
 </aside>
 <section class="panel">
-<div class="tabs" role="tablist" aria-label="Funkcje bazy danych">
+<div class="object-tabs" id="objectTabs" role="tablist" aria-label="Otwarte obiekty"><span class="object-hint">Otwórz tabelę albo inny obiekt</span></div>
+<div class="tabs" role="tablist" aria-label="Widoki i typy obiektów">
 <button class="active" data-tab="data" aria-selected="true">Tabele</button>
 <button data-tab="query" aria-selected="false">Kwerendy SQL</button>
 <button data-tab="design" aria-selected="false">Projekt tabeli</button><button data-tab="relations" aria-selected="false">Relacje</button>
@@ -98,7 +185,7 @@ fieldset{border:1px solid var(--line);border-radius:12px;padding:13px;margin:14p
 <div id="reportPrint"><h2>Raport</h2><p>Wybierz źródło danych.</p></div>
 </section>
 </section></div>
-<div class="footnote">To niezależna aplikacja oparta na SQLite, nie Microsoft Access. Nie otwiera plików .accdb/.mdb ani nie uruchamia makr VBA, formularzy Accessa i jego specyficznych kwerend. Uruchomienie wymaga pobrania biblioteki sql.js; dane i kwerendy wykonują się lokalnie w przeglądarce.</div>
+<div class="access-status"><span>● Gotowe</span><span id="accessViewStatus">Widok arkusza danych</span><span>S8t1a3 Database Studio · SQLite</span></div><div class="footnote">To niezależna aplikacja oparta na SQLite, nie Microsoft Access. Nie otwiera plików .accdb/.mdb ani nie uruchamia makr VBA, formularzy Accessa i jego specyficznych kwerend. Uruchomienie wymaga pobrania biblioteki sql.js; dane i kwerendy wykonują się lokalnie w przeglądarce.</div>
 </main>
 <script>
 'use strict';
@@ -118,9 +205,9 @@ function bytes(content,name,type='application/octet-stream'){const url=URL.creat
 function csvEncode(rows){return rows.map(row=>row.map(v=>{const s=v===null||v===undefined?'':String(v);return /[";\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(';')).join('\r\n')}
 function csvParse(text){const lines=[];let row=[],field='',quotes=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(quotes&&text[i+1]==='"'){field+='"';i++}else quotes=!quotes}else if(!quotes&&(c===';'||c===','&&text.indexOf(';')<0)){row.push(field);field=''}else if(!quotes&&(c==='\n'||c==='\r')){if(c==='\r'&&text[i+1]==='\n')i++;row.push(field);if(row.some(x=>x!==''))lines.push(row);row=[];field=''}else field+=c}if(quotes)throw Error('Niepoprawny plik CSV: niedomknięty cudzysłów');row.push(field);if(row.some(x=>x!==''))lines.push(row);return lines}
 function drawGrid(target,head,rows,actions){const el=$(target);el.replaceChildren();if(!head.length){const p=document.createElement('p');p.className='muted';p.textContent='Brak danych do wyświetlenia.';el.append(p);return}const table=document.createElement('table'),thead=document.createElement('thead'),tr=document.createElement('tr');for(const h of head){const th=document.createElement('th');th.textContent=h;tr.append(th)}if(actions){const th=document.createElement('th');th.textContent='Akcje';tr.append(th)}thead.append(tr);table.append(thead);const body=document.createElement('tbody');for(const [rowIndex,row] of rows.entries()){const tr=document.createElement('tr');for(const value of row){const td=document.createElement('td');td.textContent=value===null?'NULL':value instanceof Uint8Array?'BLOB ('+value.length+' B)':String(value);tr.append(td)}if(actions){const td=document.createElement('td');actions(td,row,rowIndex);tr.append(td)}body.append(tr)}table.append(body);el.append(table)}
-function selectTable(name){current=name;renderTables();renderData();renderForm();renderDesign()}
+function selectTable(name){current=name;renderTables();renderData();renderForm();renderDesign();rememberObject('data',name)}
 function renderTables(){const box=$('tables');box.replaceChildren();const all=tables();if(!all.includes(current))current=all[0]||'';for(const name of all){const b=document.createElement('button');b.textContent='▤ '+name;b.className=name===current?'active':'';b.onclick=()=>{selectTable(name);tab('data')};box.append(b)}$('dbInfo').textContent=all.length+' tabel · zapis lokalny';renderReportSources();renderProjectObjects();renderQueryBuilderTables()}
-function tab(id){activeTab=id;for(const b of document.querySelectorAll('[data-tab]')){const on=b.dataset.tab===id;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on))}for(const section of document.querySelectorAll('.tab'))section.hidden=section.id!=='tab-'+id;if(id==='design')renderDesign();if(id==='relations')renderSchema();if(id==='forms')renderForm();if(id==='reports')renderReportSources()}
+function tab(id){activeTab=id;for(const b of document.querySelectorAll('[data-tab]')){const on=b.dataset.tab===id;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on))}for(const section of document.querySelectorAll('.tab'))section.hidden=section.id!=='tab-'+id;if(id==='design')renderDesign();if(id==='relations')renderSchema();if(id==='forms')renderForm();if(id==='reports')renderReportSources();rememberObject(id,current);$('accessViewStatus').textContent=({data:'Widok arkusza danych',design:'Widok projektu tabeli',query:'Widok SQL',relations:'Relacje',forms:'Widok formularza',reports:'Widok raportu'})[id]||id}
 function rowData(table){const cols=columns(table),hasRowid=db.exec("SELECT sql FROM sqlite_master WHERE name="+JSON.stringify(table))[0]?.values[0]?.[0]||'';if(/WITHOUT\s+ROWID/i.test(hasRowid))throw Error('Edycja tabel WITHOUT ROWID jest dostępna poprzez SQL');const stmt=db.prepare('SELECT rowid, * FROM '+q(table)+' LIMIT 500'),rows=[];while(stmt.step())rows.push(stmt.get());stmt.free();return {cols,rows}}
 function renderData(){const el=$('dataTable');el.replaceChildren();$('tableTitle').textContent=current?'Tabela: '+current:'Wybierz tabelę';if(!current){$('dataInfo').textContent='Utwórz tabelę, aby rozpocząć.';return}try{const {cols,rows}=rowData(current),needle=$('filter').value.toLocaleLowerCase('pl-PL');const filtered=rows.filter(row=>!needle||row.slice(1).some(v=>String(v??'').toLocaleLowerCase('pl-PL').includes(needle)));drawGrid('dataTable',cols.map(x=>x.name),filtered.map(row=>row.slice(1)),(td,unused,rowIndex)=>{const key=filtered[rowIndex]?.[0];const edit=document.createElement('button');edit.textContent='Edytuj';edit.onclick=()=>{tab('forms');editForm(key)};const del=document.createElement('button');del.className='danger';del.textContent='Usuń';del.onclick=()=>{if(!confirm('Usunąć rekord?'))return;try{db.run('DELETE FROM '+q(current)+' WHERE rowid=?',[key]);persist();renderData();status('Rekord usunięty')}catch(e){status(e.message,true)}};td.append(edit,del)});$('dataInfo').textContent='Widoczne: '+filtered.length+' · wyświetlanych maksymalnie 500 rekordów'}catch(e){$('dataInfo').textContent=e.message}}
 function renderForm(){const el=$('formEditor');el.replaceChildren();if(!current){el.textContent='Wybierz tabelę z menu po lewej.';return}const cols=columns(current);const fieldset=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent='Formularz: '+current;fieldset.append(legend);const note=document.createElement('p');note.className='muted';note.textContent='Puste pola można zapisać jako NULL. Klucz ID z automatycznym nadawaniem można pozostawić pusty.';fieldset.append(note);const grid=document.createElement('div');grid.className='formgrid';let editing=null;for(const col of cols){const label=document.createElement('label');label.textContent=col.name+' · '+(col.type||'TEXT');const input=document.createElement('input');input.dataset.column=col.name;input.placeholder=col.def!==null?'Domyślnie: '+col.def:'NULL (puste)';if(/INT|REAL|NUM|DEC|FLOAT|DOUBLE/.test(col.type||''))input.inputMode='decimal';label.append(input);grid.append(label)}fieldset.append(grid);const save=document.createElement('button');save.className='primary';save.textContent='Zapisz rekord';save.onclick=()=>{try{const items=cols.map(c=>({name:c.name,value:grid.querySelector('[data-column='+JSON.stringify(c.name)+']').value}));const vals=items.map(x=>x.value.trim()===''?null:x.value);if(editing===null){const used=items.filter((x,i)=>!(cols[i].pk&&vals[i]===null));if(used.length)db.run('INSERT INTO '+q(current)+' ('+used.map(x=>q(x.name)).join(',')+') VALUES ('+used.map(()=>'?').join(',')+')',used.map(x=>x.value.trim()===''?null:x.value));else db.run('INSERT INTO '+q(current)+' DEFAULT VALUES')}else{db.run('UPDATE '+q(current)+' SET '+items.map(x=>q(x.name)+'=?').join(',')+' WHERE rowid=?',[...vals,editing])}persist();renderData();renderForm();status('Rekord zapisany')}catch(e){status('Nie zapisano: '+e.message,true)}};const cancel=document.createElement('button');cancel.textContent='Wyczyść formularz';cancel.onclick=()=>renderForm();const actions=document.createElement('div');actions.className='actions';actions.append(save,cancel);fieldset.append(actions);el.append(fieldset);el.dataset.row='';el._setEdit=(key)=>{editing=key;const stmt=db.prepare('SELECT * FROM '+q(current)+' WHERE rowid=?');stmt.bind([key]);if(stmt.step()){const values=stmt.get();cols.forEach((c,i)=>{grid.querySelector('[data-column='+JSON.stringify(c.name)+']').value=values[i]??''})}stmt.free();save.textContent='Zapisz zmiany'} }
@@ -161,6 +248,15 @@ $('loadQuery').onclick=()=>{const name=$('queryList').value;if(name&&Object.hasO
 $('deleteQuery').onclick=()=>{const name=$('queryList').value;if(!name||!confirm('Usunąć zapisaną kwerendę?'))return;delete storedQueries[name];saveQueries();status('Usunięto zapis kwerendy')};
 document.querySelectorAll('[data-sql]').forEach(b=>b.onclick=()=>{$('queryCode').value=b.dataset.sql});
 $('buildReport').onclick=report;$('printReport').onclick=()=>window.print();$('reportCsv').onclick=()=>{if(!lastReport)return status('Najpierw wygeneruj raport',true);bytes('\uFEFF'+csvEncode([lastReport.columns,...lastReport.values]),'raport.csv','text/csv;charset=utf-8')};
+
+const openedObjects=[];let selectedObject='';
+function rememberObject(view,name){if(!db)return;const label=({data:'Tabela',design:'Projekt',query:'Kwerenda',relations:'Relacje',forms:'Formularz',reports:'Raport'})[view]||view;const key=view+':'+(name||'');if(!openedObjects.some(o=>o.key===key))openedObjects.push({key,view,name,label});selectedObject=key;renderObjectTabs()}
+function renderObjectTabs(){const root=$('objectTabs');root.replaceChildren();for(const obj of openedObjects){const outer=document.createElement('span');outer.className='object-tab'+(obj.key===selectedObject?' selected':'');const b=document.createElement('button');b.textContent=obj.label+(obj.name?' · '+obj.name:'');b.onclick=()=>{if(obj.name&&tables().includes(obj.name))current=obj.name;tab(obj.view);renderTables();renderData()};const close=document.createElement('button');close.type='button';close.className='close-object';close.textContent='×';close.setAttribute('aria-label','Zamknij kartę '+(obj.name||obj.label));close.onclick=()=>{const ix=openedObjects.findIndex(o=>o.key===obj.key);if(ix>=0)openedObjects.splice(ix,1);if(selectedObject===obj.key){selectedObject='';const last=openedObjects.at(-1);if(last){if(last.name&&tables().includes(last.name))current=last.name;tab(last.view)}else renderObjectTabs()}else renderObjectTabs()};outer.append(b,close);root.append(outer)}if(!openedObjects.length){const p=document.createElement('span');p.className='object-hint';p.textContent='Brak otwartych obiektów';root.append(p)}}
+function ribbonTab(id){for(const b of document.querySelectorAll('[data-ribbon-tab]')){const on=b.dataset.ribbonTab===id;b.classList.toggle('selected',on);b.setAttribute('aria-selected',String(on))}for(const pane of document.querySelectorAll('.ribbon-content'))pane.hidden=pane.id!=='ribbon-'+id}
+document.querySelectorAll('[data-ribbon-tab]').forEach(b=>b.onclick=()=>ribbonTab(b.dataset.ribbonTab));
+const ribbonActions={data:()=>tab('data'),design:()=>tab('design'),query:()=>tab('query'),forms:()=>tab('forms'),reports:()=>tab('reports'),relations:()=>tab('relations'),table:()=>$('addTable').click(),addrow:()=>$('addRow').click(),deletehint:()=>status('Aby usunąć rekord, wybierz Usuń przy wierszu w tabeli.'),savequery:()=>$('saveQuery').click(),importdb:()=>$('loadDb').click(),exportdb:()=>$('downloadDb').click(),importcsv:()=>$('importCsv').click(),exportcsv:()=>$('exportCsv').click(),newdb:()=>$('newDb').click(),sample:()=>$('sampleDb').click()};
+document.querySelectorAll('[data-ribbon-action]').forEach(b=>b.onclick=()=>{const action=ribbonActions[b.dataset.ribbonAction];if(action)action()});
+$('objectSearch').addEventListener('input',()=>{const q=$('objectSearch').value.toLocaleLowerCase('pl-PL');for(const b of document.querySelectorAll('#projectTree button,#tables button'))b.hidden=!b.textContent.toLocaleLowerCase('pl-PL').includes(q)});
 window.addEventListener('load',init);
 </script>
 </body></html>
