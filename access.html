@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pl">
 <head>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%226%22%20fill%3D%22%239e343e%22%2F%3E%3Cg%20transform%3D%22translate(0%202)%22%3E%3Cg%20fill%3D%22%23fff%22%20stroke%3D%22%23812735%22%20stroke-width%3D%221.1%22%3E%3Cpath%20d%3D%22M5%2018v4c0%202.4%204.9%204.3%2011%204.3s11-1.9%2011-4.3v-4z%22%2F%3E%3Cellipse%20cx%3D%2216%22%20cy%3D%2218%22%20rx%3D%2211%22%20ry%3D%224.3%22%2F%3E%3Cpath%20d%3D%22M5%2012v4c0%202.4%204.9%204.3%2011%204.3s11-1.9%2011-4.3v-4z%22%2F%3E%3Cellipse%20cx%3D%2216%22%20cy%3D%2212%22%20rx%3D%2211%22%20ry%3D%224.3%22%2F%3E%3Cpath%20d%3D%22M5%206v4c0%202.4%204.9%204.3%2011%204.3s11-1.9%2011-4.3V6z%22%2F%3E%3Cellipse%20cx%3D%2216%22%20cy%3D%226%22%20rx%3D%2211%22%20ry%3D%224.3%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="S8t1a3 Database Studio — program bazodanowy z SQL, tabelami, relacjami, formularzami, kwerendami i raportami.">
 <title>S8t1a3 Database Studio</title>
@@ -343,9 +344,74 @@ body[data-theme=dark]{--office:#a4373a;--office-paper:#e7e7e7;--office-soft:#dad
 .help-close{float:right}
 @media(max-width:670px){.ribbon-content{min-height:85px}.ribbon-group .office-command{height:58px}.ribbon-group .office-command .office-icon{width:23px;height:23px}.ribbon-group .ribbon-stack .ribbon-small{height:19px}}
 </style>
+<style id="responsive-layout-v2">
+html,body{width:100%;margin:0}
+.access-titlebar .db-mark{background:none;border:0;border-radius:0;width:25px;height:25px;flex:0 0 25px}
+.db-mark svg{width:100%;height:100%;display:block}
+.access-titlebar .quick-actions,.access-titlebar>a{flex:none}
+.access-titlebar strong{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.access-ribbon,.ribbon-tabs,.ribbon-content,.object-tabs,.access-workspace,.access-workspace>.tab{min-width:0;max-width:100%}
+.ribbon-content,.ribbon-tabs,.object-tabs,.qbe-grid-wrap{overflow-x:auto;overscroll-behavior-x:contain}
+.ribbon-group,.object-tab,.ribbon-tabs button{flex-shrink:0}
+.ribbon-group small{max-width:100%;text-align:center;white-space:normal;line-height:1.04}
+.access-status{position:static;inset:auto;min-width:0}
+.access-status #accessViewStatus{min-width:0;overflow-wrap:anywhere}
+nav .navigation-filter{min-width:0}
+#qbeDesign,#qbeCanvas,#qbeSourceCards,#qbeGridWrap{min-width:0}
+.qbe-grid-wrap{max-width:100%;overflow:auto}
+.qbe-grid-wrap #qbeGrid{min-width:100%;max-width:none;table-layout:fixed}
+.query-document textarea,.query-document input:not([type=checkbox]){min-width:0;max-width:100%}
+.query-document pre,.query-document .tablewrap,.access-workspace .tablewrap{max-width:100%;overflow:auto}
+#fileView .file-info,#fileView [data-file-pane],#tab-relations,#tab-forms,#tab-design,#tab-reports{min-width:0;overflow-wrap:anywhere}
+.nav-compact-label{display:none}
+@media(max-width:760px){
+ #accessShell,#accessShell.navigation-collapsed{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr);align-content:start}
+ #accessShell #accessNavigation{grid-column:1;grid-row:1;border-bottom:1px solid var(--office-line)}
+ #accessShell #navResize{display:none!important}
+ #accessShell .access-workspace{grid-column:1;grid-row:2}
+ #accessNavigation .nav-title,.navigation-collapsed #accessNavigation .nav-title{min-height:34px;padding:3px 7px;gap:6px;justify-content:space-between}
+ #accessNavigation .nav-title .nav-compact-label{display:none}
+ #accessShell.navigation-collapsed #accessNavigation .nav-compact-label{display:inline;color:var(--office-text);font-size:12px}
+ #accessNavigation #collapseNavigation{min-width:34px;min-height:30px}
+ #accessNavigation .nav-content{max-height:min(230px,36svh);overflow:auto;overscroll-behavior:contain}
+ #accessNavigation #projectTree{flex:0 0 auto;min-height:auto}
+ #accessNavigation .nav-search,#accessNavigation .nav-foot{flex:0 0 auto}
+ #accessNavigation #tables button{min-width:0}
+ .access-titlebar{gap:6px;padding:2px 6px}
+ .access-titlebar .grow{min-width:0}
+ .ribbon-content,.ribbon-tabs,.object-tabs{scrollbar-width:thin}
+ .ribbon-content{overflow-y:hidden;padding-top:3px;min-height:90px}
+ .ribbon-group{padding-bottom:22px}
+ .ribbon-group small{bottom:4px}
+ .ribbon-content .office-command{touch-action:pan-x}
+ .object-tab button{min-height:34px}
+ .qbe-design{grid-template-rows:minmax(230px,var(--upper-size,260px)) 10px minmax(167px,1fr)}
+ .qbe-upper{flex-direction:column-reverse}
+ .qbe-canvas{flex:1 1 0;min-height:115px;overflow:auto;overscroll-behavior:contain}
+ .qbe-pane{width:100%;max-height:105px;border-left:0;border-bottom:1px solid var(--office-line);overflow:auto;flex:0 0 auto;padding:4px 7px}
+ .qbe-pane h3{margin:0 0 3px}
+ #qbeSourcePicker{display:flex;flex-wrap:wrap;gap:4px}
+ #qbeSourcePicker button{width:auto;min-height:28px;max-width:100%;margin:0;padding:3px 6px}
+ #qbeGrid th{position:sticky;left:0;z-index:2}
+ #qbeGrid td{width:123px;min-width:123px}
+ #qbeGridWrap{padding-bottom:3px}
+ .query-document{min-height:280px;padding:8px}
+ .qbe-command{gap:1px;padding:3px 4px}
+ .qbe-command button,.query-views button{min-height:33px;padding:4px 7px}
+ .access-status{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px}
+ #accessViewStatus{text-align:center}
+}
+@media(max-width:390px){
+ .access-titlebar>a{font-size:11px}
+ .ribbon-tabs button{padding-inline:7px}
+ #fileView .file-menu button{min-height:32px}
+ .record-navigator{gap:1px}
+ .query-views{gap:0;padding-inline:3px}
+}
+</style>
 </head>
 <body>
-<header class="access-titlebar"><div class="app-symbol" aria-hidden="true">A</div><div class="quick-actions"><button type="button" id="quickSave" aria-label="Zapisz lub wyeksportuj"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h13l3 3v15H4z M8 3v6h8V3 M8 21v-7h8v7"/></svg></button></div><strong id="windowTitle">S8t1a3 Database Studio</strong><span class="grow"></span><a href="./">Portfolio</a></header>
+<header class="access-titlebar"><div class="app-symbol db-mark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#9e343e"/><g transform="translate(0 2)"><g fill="#fff" stroke="#812735" stroke-width="1.1"><path d="M5 18v4c0 2.4 4.9 4.3 11 4.3s11-1.9 11-4.3v-4z"/><ellipse cx="16" cy="18" rx="11" ry="4.3"/><path d="M5 12v4c0 2.4 4.9 4.3 11 4.3s11-1.9 11-4.3v-4z"/><ellipse cx="16" cy="12" rx="11" ry="4.3"/><path d="M5 6v4c0 2.4 4.9 4.3 11 4.3s11-1.9 11-4.3V6z"/><ellipse cx="16" cy="6" rx="11" ry="4.3"/></g></g></svg></div><div class="quick-actions"><button type="button" id="quickSave" aria-label="Zapisz lub wyeksportuj"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h13l3 3v15H4z M8 3v6h8V3 M8 21v-7h8v7"/></svg></button></div><strong id="windowTitle">S8t1a3 Database Studio</strong><span class="grow"></span><a href="./">Portfolio</a></header>
 <div class="access-ribbon" aria-label="Wstążka poleceń">
 <div class="ribbon-tabs" id="ribbonTabs" aria-label="Karty wstążki">
 <button type="button" id="fileTab" class="file-tab" aria-expanded="false">Plik</button>
@@ -374,8 +440,8 @@ body[data-theme=dark]{--office:#a4373a;--office-paper:#e7e7e7;--office-soft:#dad
 <main>
 <div class="shell" id="accessShell">
 <aside class="panel" id="accessNavigation" aria-label="Okienko nawigacji">
-<h2 class="nav-title"><label class="sr-only" for="navType">Kategoria obiektów</label><select id="navType"><option value="all">Wszystkie obiekty programu</option><option value="tables">Tabele</option><option value="queries">Kwerendy</option><option value="forms">Formularze</option><option value="reports">Raporty</option></select><button id="collapseNavigation" type="button" aria-label="Zwiń panel" title="Zwiń panel (F11)">«</button></h2>
-<div class="nav-content"><div class="nav-search"><input id="objectSearch" type="search" placeholder="Szukaj…" aria-label="Szukaj obiektów"><span aria-hidden="true">⌕</span></div>
+<h2 class="nav-title"><label class="sr-only" for="navType">Kategoria obiektów</label><span class="nav-compact-label" aria-hidden="true">Obiekty bazy danych</span><select id="navType"><option value="all">Wszystkie obiekty programu</option><option value="tables">Tabele</option><option value="queries">Kwerendy</option><option value="forms">Formularze</option><option value="reports">Raporty</option></select><button id="collapseNavigation" type="button" aria-label="Zwiń panel" title="Zwiń panel (F11)">«</button></h2>
+<div class="nav-content" id="navContents"><div class="nav-search"><input id="objectSearch" type="search" placeholder="Szukaj…" aria-label="Szukaj obiektów"><span aria-hidden="true">⌕</span></div>
 <div id="projectTree"><details data-nav-group="tables" open><summary>Tabele</summary><div id="tables"></div></details><details data-nav-group="queries" open><summary>Kwerendy</summary><div id="projectQueries"></div></details><details data-nav-group="forms"><summary>Formularze</summary><div id="projectForms"></div></details><details data-nav-group="reports"><summary>Raporty</summary><div id="projectReports"></div></details></div>
 <div class="nav-foot" id="dbInfo">Ładowanie silnika…</div></div>
 </aside>
@@ -1037,7 +1103,7 @@ function setFile(open){
 }
 function navVisible(show,save=true){
  $('accessShell').classList.toggle('navigation-collapsed',!show);$('prefNav').checked=show;
- const button=$('collapseNavigation');button.textContent=show?'«':'»';button.setAttribute('aria-label',show?'Zwiń panel':'Rozwiń panel');
+ const button=$('collapseNavigation');button.textContent=show?'«':'»';button.setAttribute('aria-label',show?'Zwiń panel':'Rozwiń panel');button.setAttribute('aria-expanded',String(show));button.setAttribute('aria-controls','navContents');
  if(save)saveOfficePrefs()
 }
 function setNavWidth(x){const w=Math.round(Math.max(156,Math.min(420,x)));document.documentElement.style.setProperty('--navw',w+'px');$('navResize').setAttribute('aria-valuenow',String(w));return w}
@@ -1046,7 +1112,7 @@ function saveOfficePrefs(){
 }
 function applyOfficePrefs(){
  let p={};try{p=JSON.parse(localStorage.getItem(storageName+':office-prefs')||'{}')}catch{}
- navVisible(p.navigation??innerWidth>550,false);$('prefDocumentTabs').checked=p.tabs??true;
+ navVisible(p.navigation??innerWidth>760,false);$('prefDocumentTabs').checked=p.tabs??true;
  document.body.classList.toggle('no-document-tabs',!$('prefDocumentTabs').checked);
  $('prefTheme').value=['colorful','white','dark'].includes(p.theme)?p.theme:'colorful';document.body.dataset.theme=$('prefTheme').value;
  if(Number.isFinite(p.width))setNavWidth(p.width);
