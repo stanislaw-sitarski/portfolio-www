@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="S8t1a3 Database Studio — program bazodanowy z SQL, tabelami, relacjami, formularzami, kwerendami i raportami.">
+<title>S8t1a3 Database Studio</title>
+<link rel="icon" href="assets/logo.png" type="image/png">
+<script defer src="https://cdn.jsdelivr.net/npm/sql.js@1.17.0/dist/sql-wasm.js"></script>
+<style>
+*{box-sizing:border-box}:root{color-scheme:dark;--bg:rgb(10,15,26);--panel:rgb(25,34,51);--surface:rgb(34,45,65);--line:rgb(69,83,111);--txt:rgb(231,237,251);--muted:rgb(169,185,210);--cyan:rgb(73,219,229);--violet:rgb(166,143,255)}
+body{margin:0;background:radial-gradient(ellipse at 10% 0%,rgba(166,143,255,.17),transparent 40%),var(--bg);color:var(--txt);font:15px/1.5 Arial,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:12px 22px;background:rgba(20,29,44,.95);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header img{width:44px;background:white;border-radius:9px;padding:3px}header strong{font-size:17px}header a{color:rgb(150,236,237);text-decoration:none}header .grow{flex:1}
+main{max-width:1380px;margin:auto;padding:21px}
+h1{font-size:clamp(28px,5vw,43px);line-height:1.2;margin:5px 0;background:linear-gradient(100deg,rgb(245,245,255),var(--violet),var(--cyan));background-clip:text;-webkit-background-clip:text;color:transparent}h2{font-size:20px;margin:0 0 12px}h3{font-size:16px;margin:14px 0 8px}p{margin:7px 0;color:var(--muted)}
+.hero{padding:10px 0 19px}.hero p{max-width:950px}
+.shell{display:grid;grid-template-columns:235px minmax(0,1fr);gap:17px}.panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px}
+aside{align-self:start;position:sticky;top:15px}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:11px 0}
+button,input,textarea,select{font:inherit}button{background:var(--surface);border:1px solid var(--line);border-radius:9px;color:var(--txt);padding:9px 12px;cursor:pointer}button:hover{border-color:var(--cyan)}button:disabled{opacity:.5;cursor:default}
+.primary{border-color:rgb(57,163,173);background:rgb(29,109,122);font-weight:bold}.danger{border-color:rgb(145,76,89);color:rgb(255,185,185)}
+input,textarea,select{background:rgb(15,22,35);border:1px solid var(--line);color:white;border-radius:9px;padding:10px 12px;min-width:0;max-width:100%}
+textarea{width:100%;resize:vertical;min-height:110px;font:14px/1.5 Consolas,monospace}
+input[type=checkbox]{width:auto;margin:0}
+label{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:13px;font-weight:bold}
+label.check{flex-direction:row;align-items:center}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+#tables{display:grid;gap:5px;margin:12px 0}#tables button{text-align:left;overflow-wrap:anywhere;width:100%}#tables button.active,.tabs button.active{border-color:var(--cyan);background:rgba(73,219,229,.13);color:rgb(171,247,247)}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.tab[hidden],[hidden]{display:none!important}.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:end}.toolbar label{flex:1;min-width:160px}.toolbar select,.toolbar input{width:100%}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;border-bottom:1px solid rgba(115,132,165,.23);padding:10px;overflow-wrap:anywhere;vertical-align:top}th{position:sticky;top:0;background:rgb(39,51,74);color:rgb(178,229,242);white-space:nowrap}tbody tr:hover{background:rgba(73,219,229,.035)}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:590px}
+td button{font-size:12px;padding:5px 8px;margin:2px}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:13px;margin:14px 0}legend{padding:0 6px;font-weight:bold;color:rgb(189,179,255)}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px}.field-row{display:grid;grid-template-columns:1fr 130px 1fr auto;gap:8px;align-items:end;margin:8px 0}
+.status{min-height:25px;padding:8px 0;font-size:13px;color:rgb(139,236,198)}.status.error{color:rgb(255,175,179)}
+.muted{color:var(--muted);font-size:13px}.badge{display:inline-block;padding:3px 8px;border-radius:8px;background:rgba(166,143,255,.12);color:rgb(203,190,255);font-size:12px}
+#queryCode{min-height:170px}.queryExamples{font-size:13px;line-height:1.7;color:var(--muted)}
+#queryResult{margin-top:13px}.saved button{margin:4px 4px 4px 0}
+#reportPrint{background:white;color:black;padding:18px;border-radius:12px;overflow:auto}#reportPrint table{color:black}#reportPrint th{position:static;background:rgb(227,235,246);color:black}#reportPrint p{color:rgb(65,65,65)}
+.footnote{padding:15px 0;font-size:12px;color:var(--muted)}
+@media(max-width:850px){.shell{grid-template-columns:1fr}aside{position:static}#tables{display:flex;overflow:auto}#tables button{min-width:130px;width:auto}.field-row{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){header,main{padding:12px}.panel{padding:12px}.field-row{grid-template-columns:1fr}.tabs button{padding:9px;font-size:12px}}
+@media print{body{background:white;color:black}header,.hero,aside,.tabs,.toolbar,.footnote,#status,#queryPanel,#newTableForm,#formEditor,#reportActions{display:none!important}.shell,.panel{display:block;border:0;padding:0}#reportPrint{display:block!important}#reportPrint .tablewrap{max-height:none;overflow:visible}}
+#projectTree{display:grid;gap:10px;margin:14px 0}#projectTree details{border:1px solid var(--line);border-radius:10px;background:rgba(15,22,35,.52);padding:7px}#projectTree summary{cursor:pointer;font-weight:bold;color:rgb(200,218,248);padding:5px}#projectTree details>div{display:grid;gap:5px;padding:8px 0 0}#projectTree details button{width:100%;text-align:left;font-size:13px;padding:7px 10px}#projectTree .muted{padding:7px}#builderColumns{min-height:115px}#designSql{min-height:120px} 
+/* Microsoft Access-inspired desktop workspace */
+:root{color-scheme:light;--bg:rgb(231,235,243);--panel:rgb(255,255,255);--surface:rgb(242,245,250);--line:rgb(195,204,217);--txt:rgb(39,49,66);--muted:rgb(88,105,126);--cyan:rgb(46,114,186);--violet:rgb(137,54,78)}
+body{background:rgb(231,235,243);color:var(--txt);font-size:14px}
+header{background:rgb(125,29,55);border:0;color:white;gap:14px;min-height:53px;padding:8px 18px}
+header img{width:37px}header strong{font-size:17px}header a{color:rgb(255,225,230)}header .badge{color:rgb(255,230,237);background:rgba(255,255,255,.16)}
+main{max-width:none;padding:0}
+.hero{background:rgb(247,249,252);padding:11px 22px 10px;border-bottom:1px solid var(--line)}
+.hero h1{font-size:18px;color:rgb(76,38,53);background:none;-webkit-text-fill-color:currentColor;margin:0}
+.hero p{font-size:12px;margin:3px 0;max-width:none}
+.access-ribbon{background:rgb(250,251,254);border-bottom:1px solid rgb(172,183,199);box-shadow:0 2px 6px rgba(40,50,80,.11)}
+.ribbon-tabs{display:flex;gap:0;align-items:end;padding:0 12px;overflow:auto}
+.ribbon-tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:rgb(55,66,85);font-weight:bold;font-size:13px;padding:12px 18px;white-space:nowrap}
+.ribbon-tabs button.selected{border-bottom-color:rgb(138,31,65);color:rgb(125,29,55);background:rgb(255,255,255)}
+.ribbon-content{display:flex;gap:0;align-items:stretch;min-height:106px;padding:9px 14px;overflow:auto}
+.ribbon-group{border-right:1px solid rgb(212,217,225);display:flex;gap:6px;align-items:flex-start;padding:3px 15px 20px;position:relative;min-width:max-content}
+.ribbon-group button{min-width:94px;max-width:135px;height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px;font-size:11px;color:rgb(52,65,84);border:1px solid transparent;background:transparent}
+.ribbon-group button:hover{border-color:rgb(150,185,225);background:rgb(227,240,255)}
+.ribbon-icon{font-size:26px;line-height:1;color:rgb(139,44,72)}
+.ribbon-group small{position:absolute;bottom:0;left:0;right:0;text-align:center;color:rgb(116,125,140);font-size:11px}
+.shell{grid-template-columns:255px minmax(0,1fr);gap:0;min-height:70vh}
+.panel{border-radius:0;border:0;background:rgb(255,255,255);padding:14px}
+aside.panel{position:static;background:rgb(245,247,251);border-right:1px solid rgb(194,204,216);padding:14px;align-self:stretch}
+aside h2{font-size:14px;color:rgb(85,37,56)}
+aside h3{margin:16px 0 7px;font-size:14px}
+aside .actions{gap:5px}
+aside .actions button{font-size:12px;padding:7px}
+#objectSearch{width:100%;margin:4px 0 10px;background:white}
+#projectTree details{background:transparent;border:0;border-radius:0;padding:2px}
+#projectTree summary{color:rgb(65,75,92);font-size:13px;padding:7px 5px;border-bottom:1px solid rgb(218,225,234)}
+#projectTree details button,#tables button{background:transparent;color:rgb(42,52,68);border:1px solid transparent;border-radius:4px;padding:7px 9px}
+#projectTree details button:hover,#tables button:hover,#tables button.active{background:rgb(215,232,248);border-color:rgb(171,201,232);color:rgb(25,65,106)}
+input,textarea,select{background:white;color:rgb(39,49,66)}
+button{color:rgb(48,58,77);background:rgb(244,247,251)}
+.primary{background:rgb(123,36,64);color:white;border-color:rgb(123,36,64)}
+.primary:hover{background:rgb(145,48,77)}
+h2,h3{color:rgb(53,61,79)}
+fieldset{background:rgb(255,255,255)}
+legend{color:rgb(111,47,70)}
+p,.muted,label{color:var(--muted)}
+.tabs{padding:10px 4px;margin:0 0 14px;gap:4px;background:rgb(247,249,253);border-bottom:1px solid rgb(205,216,229)}
+.tabs button{font-size:12px;border:1px solid transparent;border-radius:5px;background:transparent;padding:7px 12px}
+.tabs button.active{background:rgb(230,239,250);border-color:rgb(162,186,218);color:rgb(42,84,135)}
+.object-tabs{display:flex;align-items:center;gap:3px;overflow:auto;border-bottom:1px solid rgb(196,207,221);background:rgb(232,237,245);min-height:39px}
+.object-tab{display:inline-flex;align-items:center;background:rgb(229,234,242);border:1px solid rgb(193,204,219);border-bottom:0;border-radius:6px 6px 0 0;white-space:nowrap}
+.object-tab.selected{background:white;border-top:3px solid rgb(130,38,65)}
+.object-tab button{border:0;border-radius:0;background:transparent;color:rgb(53,65,83);font-size:12px;padding:7px 10px}
+.object-tab .close-object{padding:6px;color:rgb(143,56,71);font-size:18px}
+.object-hint{padding:8px 15px;color:rgb(108,123,143);font-size:12px}
+.tablewrap{border-color:rgb(200,210,225);max-height:62vh}
+table{color:rgb(44,55,72)}
+th{background:rgb(236,241,247);color:rgb(49,62,81);border-right:1px solid rgb(205,214,224);font-weight:600}
+td{border-right:1px solid rgb(222,229,237)}
+tbody tr:nth-child(even){background:rgb(248,250,253)}
+tbody tr:hover{background:rgb(228,238,251)}
+.status{color:rgb(48,125,91)}
+.status.error{color:rgb(169,50,61)}
+#reportPrint{border:1px solid rgb(211,219,230)}
+.access-status{position:sticky;bottom:0;display:flex;gap:20px;justify-content:space-between;align-items:center;padding:7px 15px;background:rgb(240,244,249);border-top:1px solid rgb(198,209,222);font-size:12px;color:rgb(78,93,112)}
+.footnote{padding:10px 20px;font-size:11px;background:rgb(250,251,254)}
+@media(max-width:850px){.shell{grid-template-columns:210px minmax(0,1fr)}aside.panel{border-right:1px solid var(--line)}#tables{display:grid}.ribbon-content{min-height:88px}.ribbon-group{padding-left:6px;padding-right:6px}.ribbon-group button{min-width:74px}}
+@media(max-width:590px){.shell{grid-template-columns:1fr}aside.panel{border-right:0;border-bottom:1px solid var(--line)}.ribbon-group button{min-width:70px}.ribbon-tabs button{font-size:12px;padding:9px 11px}.tabs{overflow:auto;flex-wrap:nowrap}.tabs button{white-space:nowrap}header{padding:8px 12px}.access-status{flex-wrap:wrap;font-size:11px}}
+@media print{.access-ribbon,.object-tabs,.access-status{display:none!important}.hero{display:none!important}}
+
+/* Classic Microsoft Access desktop UI reference */
+:root{color-scheme:light;--bg:rgb(242,242,242);--panel:rgb(255,255,255);--surface:rgb(247,247,247);--line:rgb(207,207,207);--txt:rgb(36,36,36);--muted:rgb(105,105,105);--cyan:rgb(50,112,178)}
+body{font-family:"Segoe UI",Arial,sans-serif;background:rgb(242,242,242);color:var(--txt);font-size:13px}
+.access-titlebar{background:rgb(155,40,61);padding:4px 11px;gap:12px;min-height:43px}
+.access-titlebar strong{font-size:13px;font-weight:400}.app-symbol{background:rgb(122,24,44);color:white;font-size:20px;font-weight:bold;width:28px;height:29px;display:grid;place-items:center}
+.quick-actions button{background:transparent!important;color:white!important;border:0!important;font-size:19px;padding:3px 8px}
+.access-titlebar a{color:white}
+.ribbon-tabs{padding:0 6px;border-bottom:1px solid rgb(219,219,219);background:rgb(250,250,250)}
+.ribbon-tabs button{font-weight:400;font-size:13px;padding:8px 14px;color:rgb(42,42,42)}
+.ribbon-tabs button.selected{border-bottom:0;background:white;color:rgb(127,30,51);box-shadow:inset 0 2px rgb(161,35,61);font-weight:600}
+.ribbon-tabs .file-tab{background:rgb(161,35,61);color:white;padding:8px 20px}
+.ribbon-tabs .file-tab:hover,.ribbon-tabs .file-tab[aria-expanded=true]{background:rgb(118,22,44);color:white}
+.ribbon-content{background:white;min-height:108px;padding:7px 10px 0}
+.ribbon-group{border-right:1px solid rgb(215,215,215);padding:3px 11px 22px}
+.ribbon-group button{height:74px;color:rgb(46,46,46);min-width:80px;max-width:122px}
+.ribbon-icon{font-size:29px;color:rgb(159,47,70)}.ribbon-group small{color:rgb(110,110,110)}
+.file-view{min-height:185px;background:rgb(248,248,249);display:grid;grid-template-columns:215px 1fr;border-bottom:1px solid rgb(206,206,206)}
+.file-menu{padding:12px;background:rgb(161,35,61);display:grid;align-content:start;gap:4px}.file-menu h2{color:white}.file-menu button{background:transparent;color:white;border:0;text-align:left;border-radius:0;padding:9px}.file-menu button:hover{background:rgb(125,29,51)}.file-info{padding:22px}
+.hero{padding:5px 15px;background:rgb(242,242,242);border:0}.hero h1{font-size:13px;font-weight:600;color:rgb(84,84,84);background:none;-webkit-text-fill-color:currentColor}.hero p{font-size:11px;color:rgb(107,107,107)}
+.shell{grid-template-columns:245px minmax(0,1fr);background:white;gap:0;min-height:calc(100vh - 255px)}
+aside.panel{background:rgb(249,249,249);padding:0 0 10px;border-right:1px solid rgb(200,200,200)}
+aside.panel>.actions,aside.panel>.muted,aside.panel>#dbInfo{margin:8px 10px}
+.nav-title{background:rgb(234,234,234);padding:9px 10px;margin:0;display:flex;align-items:center;justify-content:space-between;font-size:13px!important;font-weight:500;color:rgb(68,68,68)!important;border-bottom:1px solid rgb(202,202,202)}.nav-title button{border:0;background:transparent;padding:0 5px}
+.navigation-filter{font-size:13px;color:rgb(156,44,68);font-weight:bold;padding:10px 11px 2px}
+#objectSearch{width:calc(100% - 20px);margin:7px 10px 11px;padding:6px;border-radius:0;border-color:rgb(197,197,197);background:white}
+#projectTree{gap:0;margin:0 5px 10px}#projectTree details{margin:0;padding:0}#projectTree summary{background:rgb(235,235,235);padding:5px 10px;color:rgb(60,60,60);font-size:12px}#projectTree details>div{padding:3px 0;gap:0}
+#projectTree details button{font-size:12px;padding:6px 8px 6px 20px;border-radius:0;border:0;background:transparent}#projectTree details button:hover,#projectTree details button.active{background:rgb(233,189,201);color:rgb(56,34,41)}
+.shell.navigation-collapsed{grid-template-columns:35px minmax(0,1fr)}.navigation-collapsed aside.panel>*:not(.nav-title){display:none!important}.navigation-collapsed .nav-title>span{display:none}.navigation-collapsed .nav-title{padding:7px 2px}
+.access-workspace{padding:0;background:white}.object-tabs{background:rgb(237,237,237);border-bottom:1px solid rgb(207,207,207);min-height:31px}
+.object-tab{border-color:rgb(206,206,206);background:rgb(236,236,236);border-radius:0}.object-tab.selected{background:white;border-top:0;border-bottom:2px solid white}.object-tab.selected:before{content:"▦";color:rgb(165,52,74);margin-left:7px}.object-tab button{padding:6px 9px;font-size:12px}
+.tabs{padding:5px 8px;margin:0 0 5px;background:white;border-bottom-color:rgb(228,228,228)}.tabs button{font-size:11px;border-radius:0;padding:6px 9px}.tabs button.active{background:rgb(237,237,237);border-color:rgb(210,210,210);color:rgb(104,32,49)}
+.tab{padding:8px 11px 25px}.tab h2{font-size:16px}
+.tablewrap{border:1px solid rgb(204,204,204);border-radius:0;max-height:calc(100vh - 380px);min-height:200px;background:white}
+th,td{font:12px/1.35 "Segoe UI",Arial,sans-serif;padding:5px 8px;border:1px solid rgb(218,218,218);white-space:nowrap;min-width:110px;color:rgb(40,40,40)}th{background:rgb(224,227,233);border-color:rgb(197,202,208);height:26px;font-weight:600;color:rgb(42,42,42)}tbody tr:nth-child(even){background:white}tbody tr:hover{background:rgb(220,237,253)}
+td.row-selector,th.row-selector{min-width:25px;width:25px;text-align:center;padding:2px;background:rgb(235,235,235);border-color:rgb(198,198,198)}tr.selected-row td:not(.row-selector){background:rgb(189,219,246)}
+.access-design-grid th{background:rgb(246,219,128);color:rgb(35,35,35)}
+.field-properties{border-top:1px solid rgb(194,194,194);margin-top:7px;min-height:100px;background:rgb(251,251,251)}.property-title{font-size:12px;background:rgb(239,239,239);padding:7px 10px;border-bottom:1px solid rgb(204,204,204)}.field-properties p{font-size:12px;padding:10px;color:rgb(93,93,93)}
+.record-navigator{display:flex;align-items:center;gap:3px;flex-wrap:wrap;font-size:12px;padding:8px 5px;color:rgb(73,73,73)}.record-navigator button{padding:3px 7px;background:transparent;border:1px solid transparent;border-radius:0;font-size:11px}.record-navigator button:hover{background:rgb(224,238,251);border-color:rgb(170,202,234)}#recordCounter{min-width:70px;text-align:center;border:1px solid rgb(209,209,209);background:white;padding:3px}
+.access-status{background:rgb(244,244,244);border-color:rgb(206,206,206);color:rgb(85,85,85);padding:5px 12px}.primary{background:rgb(158,45,68);border-color:rgb(158,45,68);border-radius:2px}
+@media(max-width:850px){.shell{grid-template-columns:205px minmax(0,1fr)}.tablewrap{max-height:65vh}}@media(max-width:590px){.shell{grid-template-columns:1fr}aside.panel{border-right:0;border-bottom:1px solid rgb(201,201,201)}.navigation-collapsed{grid-template-columns:1fr!important}.file-view{grid-template-columns:150px 1fr}.ribbon-content{min-height:82px}}
+@media print{.file-view,.record-navigator{display:none!important}}
+</style>
+</head>
+<body>
+<header class="access-titlebar"><div class="quick-actions"><button type="button" id="quickSave" title="Eksport bazy">▣</button></div><div class="app-symbol">A</div><strong>S8t1a3 Database Studio — Baza danych</strong><span class="badge">SQLite</span><span class="grow"></span><a href="./">Portfolio</a></header>
+<div class="access-ribbon" aria-label="Wstążka poleceń">
+<div class="ribbon-tabs" role="tablist" aria-label="Karty wstążki"><button type="button" id="fileTab" class="file-tab" aria-expanded="false">Plik</button>
+<button type="button" class="selected" data-ribbon-tab="home" aria-selected="true">Narzędzia główne</button><button type="button" data-ribbon-tab="create" aria-selected="false">Tworzenie</button><button type="button" data-ribbon-tab="external" aria-selected="false">Dane zewnętrzne</button><button type="button" data-ribbon-tab="tools" aria-selected="false">Narzędzia bazy danych</button>
+</div>
+<div class="file-view" id="fileView" hidden><div class="file-menu"><h2>Plik</h2><button data-ribbon-action="newdb">Nowy</button><button data-ribbon-action="importdb">Otwórz SQLite</button><button data-ribbon-action="exportdb">Zapisz kopię</button><button id="closeFileMenu">← Powrót</button></div><div class="file-info"><h2>Informacje o bazie danych</h2><p>Baza SQLite przechowywana w tej przeglądarce. Eksportuj kopię, aby zachować dane.</p></div></div><div class="ribbon-content" id="ribbon-home">
+<div class="ribbon-group"><button data-ribbon-action="data"><span class="ribbon-icon">▦</span>Widok arkusza</button><button data-ribbon-action="design"><span class="ribbon-icon">▤</span>Widok projektu</button><small>Widoki</small></div>
+<div class="ribbon-group"><button data-ribbon-action="addrow"><span class="ribbon-icon">＋</span>Nowy rekord</button><button data-ribbon-action="deletehint"><span class="ribbon-icon">⌫</span>Usuń rekord</button><small>Rekordy</small></div>
+<div class="ribbon-group"><button data-ribbon-action="query"><span class="ribbon-icon">⌕</span>Kwerendy SQL</button><button data-ribbon-action="forms"><span class="ribbon-icon">▣</span>Formularz</button><small>Narzędzia</small></div>
+</div>
+<div class="ribbon-content" id="ribbon-create" hidden>
+<div class="ribbon-group"><button data-ribbon-action="table"><span class="ribbon-icon">▦</span>Tabela</button><button data-ribbon-action="design"><span class="ribbon-icon">▤</span>Projekt tabeli</button><small>Tabele</small></div>
+<div class="ribbon-group"><button data-ribbon-action="query"><span class="ribbon-icon">⌕</span>Projekt kwerendy</button><button data-ribbon-action="savequery"><span class="ribbon-icon">▣</span>Zapisz kwerendę</button><small>Kwerendy</small></div>
+<div class="ribbon-group"><button data-ribbon-action="forms"><span class="ribbon-icon">☷</span>Formularz</button><button data-ribbon-action="reports"><span class="ribbon-icon">▤</span>Raport</button><small>Obiekty</small></div>
+</div>
+<div class="ribbon-content" id="ribbon-external" hidden>
+<div class="ribbon-group"><button data-ribbon-action="importdb"><span class="ribbon-icon">⇩</span>Import SQLite</button><button data-ribbon-action="exportdb"><span class="ribbon-icon">⇧</span>Eksport SQLite</button><small>Baza</small></div>
+<div class="ribbon-group"><button data-ribbon-action="importcsv"><span class="ribbon-icon">⇩</span>Import CSV</button><button data-ribbon-action="exportcsv"><span class="ribbon-icon">⇧</span>Eksport CSV</button><small>Pliki tekstowe</small></div>
+</div>
+<div class="ribbon-content" id="ribbon-tools" hidden>
+<div class="ribbon-group"><button data-ribbon-action="relations"><span class="ribbon-icon">⇄</span>Relacje</button><button data-ribbon-action="query"><span class="ribbon-icon">⌘</span>SQL</button><small>Analiza</small></div>
+<div class="ribbon-group"><button data-ribbon-action="sample"><span class="ribbon-icon">◈</span>Baza przykładowa</button><button data-ribbon-action="newdb"><span class="ribbon-icon">＋</span>Nowa baza</button><small>Baza danych</small></div>
+</div>
+</div>
+<main>
+<section class="hero"><h1>Baza danych</h1><p>Arkusz danych · Projekt tabeli · Kwerendy · SQLite</p></section>
+<div class="shell">
+<aside class="panel">
+<h2 class="nav-title"><span>Wszystkie obiekty programu</span><button id="collapseNavigation" type="button" aria-label="Zwiń panel">«</button></h2><div id="dbInfo" class="muted">Ładowanie silnika…</div>
+<div class="actions"><button id="newDb" type="button">Nowa baza</button><button id="sampleDb" type="button">Przykład</button></div>
+<div class="actions"><button id="downloadDb" class="primary" type="button">Eksport .sqlite</button><button id="loadDb" type="button">Import .sqlite</button><input id="dbFile" type="file" accept=".sqlite,.db,.sqlite3,application/vnd.sqlite3" hidden></div>
+<div class="navigation-filter">Wszystkie obiekty ▾</div><input id="objectSearch" type="search" placeholder="Szukaj..." aria-label="Szukaj obiektów"><div id="projectTree"><details open><summary>Tabele</summary><div id="tables"></div></details><details open><summary>Kwerendy</summary><div id="projectQueries"></div></details><details><summary>Formularze</summary><div id="projectForms"></div></details><details><summary>Raporty</summary><div id="projectReports"></div></details></div><div class="actions"><button id="addTable" class="primary">+ Tabela</button><button id="openDesign" type="button">Widok projektu</button></div>
+<p class="muted">Automatyczny zapis w pamięci tej przeglądarki (IndexedDB). Eksportuj kopię, jeśli dane są ważne.</p>
+</aside>
+<section class="panel access-workspace">
+<div class="object-tabs" id="objectTabs" role="tablist" aria-label="Otwarte obiekty"><span class="object-hint">Otwórz tabelę albo inny obiekt</span></div>
+<div class="tabs" role="tablist" aria-label="Widoki i typy obiektów">
+<button class="active" data-tab="data" aria-selected="true">Tabele</button>
+<button data-tab="query" aria-selected="false">Kwerendy SQL</button>
+<button data-tab="design" aria-selected="false">Projekt tabeli</button><button data-tab="relations" aria-selected="false">Relacje</button>
+<button data-tab="forms" aria-selected="false">Formularze</button>
+<button data-tab="reports" aria-selected="false">Raporty</button>
+</div>
+<div id="status" class="status" role="status" aria-live="polite"></div>
+<section class="tab" id="tab-data">
+<h2 id="tableTitle">Dane tabeli</h2>
+<div class="toolbar"><button id="addRow" class="primary">+ Dodaj rekord</button><button id="importCsv">Import CSV</button><button id="exportCsv">Eksport CSV</button><input id="csvFile" type="file" accept=".csv,text/csv" hidden><label>Wyszukiwanie w rekordach<input id="filter" type="search" placeholder="Filtruj widoczne wiersze"></label></div>
+<div id="newTableForm" hidden>
+<fieldset><legend>Nowa tabela</legend><label>Nazwa tabeli<input id="tableName" placeholder="np. Klienci"></label><p class="muted">Każdy wiersz definicji to: <code>nazwa | typ | opcjonalny klucz obcy</code>. Typ: TEXT, INTEGER, REAL, BLOB, NUMERIC. Kolumna ID zostanie dodana automatycznie.</p><textarea id="tableFields" spellcheck="false" placeholder="Imie | TEXT&#10;Wiek | INTEGER&#10;Miasto | TEXT&#10;KlientID | INTEGER | Klienci.ID"></textarea><div class="actions"><button id="saveTable" class="primary">Utwórz tabelę</button><button id="cancelTable">Anuluj</button></div></fieldset></div>
+<div class="tablewrap" id="dataTable"></div><div class="record-navigator"><span>Rekordy:</span><button id="recordFirst">|◀</button><button id="recordPrevious">◀</button><span id="recordCounter">—</span><button id="recordNext">▶</button><button id="recordLast">▶|</button><button id="recordNew">✳</button><span id="dataInfo" class="muted"></span></div>
+</section>
+<section class="tab" id="tab-query" hidden>
+<h2>Edytor kwerend SQL</h2><fieldset><legend>Graficzny projektant SELECT</legend><div class="toolbar"><label>Tabela<select id="builderTable"></select></label><label>Pola (z Ctrl wybierz kilka)<select id="builderColumns" multiple size="5"></select></label><label>Warunek WHERE (opcjonalnie)<input id="builderWhere" placeholder="np. Miasto = 'Warszawa'"></label><button id="buildSql">Utwórz SQL</button></div><p class="muted">Projektant tworzy podstawowe SELECT. Warunek jest kodem SQL; skomplikowane JOIN i agregacje wpisz w edytorze poniżej.</p></fieldset><p>Wykonuj <code>SELECT</code>, <code>JOIN</code>, <code>GROUP BY</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, <code>CREATE VIEW</code> i inne polecenia SQLite.</p>
+<label>SQL<textarea id="queryCode" spellcheck="false">SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;</textarea></label>
+<div class="actions"><button id="runQuery" class="primary">▶ Uruchom kwerendę</button><button id="saveQuery">Zapisz kwerendę</button><button id="queryCsv">Eksport wyniku CSV</button></div>
+<div class="toolbar"><label>Wybierz zapisane zapytanie<select id="queryList"><option value="">—</option></select></label><button id="loadQuery">Wczytaj</button><button id="deleteQuery" class="danger">Usuń zapis</button></div>
+<div id="queryInfo" class="muted"></div><div class="tablewrap" id="queryResult"></div><p class="muted">Wyniki pokazują maksymalnie 500 wierszy. Modyfikujące zapytania zmieniają bazę i zapisują się automatycznie.</p>
+<h3>Przykłady</h3><div class="queryExamples"><button data-sql="SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;">Lista tabel</button> <button data-sql="PRAGMA foreign_key_list('Zgloszenia');">Klucze obce</button> <button data-sql="SELECT * FROM Klienci LIMIT 100;">Wybierz klientów</button></div>
+</section>
+<section class="tab" id="tab-design" hidden>
+<h2>Widok projektu tabeli</h2><p>Struktura pól, klucze i indeksy wybranej tabeli. Możesz dodać nowe pole, a istniejące definicje zmieniać za pomocą SQL. Przed zmianami struktury wyeksportuj kopię bazy.</p>
+<h3 id="designTitle">Wybierz tabelę</h3><div class="tablewrap access-design-grid" id="designGrid"></div><div class="field-properties"><div class="property-title">Właściwości pola　 |　 Ogólne　 |　 Odnośnik</div><p>Wybierz pole, aby sprawdzić jego typ i ograniczenia. Zaawansowane właściwości Access nie są obsługiwane.</p></div>
+<fieldset><legend>Dodaj pole do istniejącej tabeli</legend><div class="toolbar"><label>Nazwa pola<input id="designField" placeholder="np. Telefon"></label><label>Typ<select id="designType"><option>TEXT</option><option>INTEGER</option><option>REAL</option><option>NUMERIC</option><option>BLOB</option></select></label><button id="designAdd" class="primary">Dodaj pole</button></div></fieldset>
+<h3>SQL tworzący tabelę</h3><textarea id="designSql" readonly spellcheck="false"></textarea>
+</section>
+<section class="tab" id="tab-relations" hidden>
+<h2>Relacje i struktura</h2><p>Relacje tworzą ograniczenia <code>FOREIGN KEY</code> silnika SQLite. Zdefiniuj je podczas tworzenia tabeli lub za pomocą SQL. Istniejącej relacji nie można dodać w SQLite bez przebudowania tabeli.</p>
+<div id="schema"></div>
+</section>
+<section class="tab" id="tab-forms" hidden>
+<h2>Formularze rekordów</h2><p>Formularz generuje się automatycznie dla wybranej tabeli. Pozwala dodawać i aktualizować rekordy.</p><div id="formEditor"></div>
+</section>
+<section class="tab" id="tab-reports" hidden>
+<h2>Raporty i zestawienia</h2><p>Wybierz tabelę albo uruchom kwerendę SELECT, a następnie wydrukuj raport lub pobierz CSV.</p>
+<div id="reportActions" class="toolbar"><label>Źródło danych<select id="reportSource"></select></label><button id="buildReport" class="primary">Generuj raport</button><button id="printReport">Drukuj / PDF</button><button id="reportCsv">Eksport CSV</button></div>
+<div id="reportPrint"><h2>Raport</h2><p>Wybierz źródło danych.</p></div>
+</section>
+</section></div>
+<div class="access-status"><span>● Gotowe</span><span id="accessViewStatus">Widok arkusza danych</span><span>S8t1a3 Database Studio · SQLite</span></div><div class="footnote">To niezależna aplikacja oparta na SQLite, nie Microsoft Access. Nie otwiera plików .accdb/.mdb ani nie uruchamia makr VBA, formularzy Accessa i jego specyficznych kwerend. Uruchomienie wymaga pobrania biblioteki sql.js; dane i kwerendy wykonują się lokalnie w przeglądarce.</div>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), q=id=>'"'+String(id).replace(/"/g,'""')+'"';
+let SQL,db,current='',activeTab='data',lastQuery=null,lastReport=null,storedQueries={};
+const storageName='s8t1a3-database-studio',version=1;
+function status(message,error=false){$('status').textContent=message;$('status').classList.toggle('error',error)}
+function saveQueries(){try{localStorage.setItem(storageName+':queries',JSON.stringify(storedQueries))}catch{}renderQueryList();if(db)renderProjectObjects()}
+function readQueries(){try{storedQueries=JSON.parse(localStorage.getItem(storageName+':queries')||'{}')}catch{storedQueries={}}}
+function openStorage(){return new Promise((resolve,reject)=>{const r=indexedDB.open(storageName,version);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+async function persisted(){const s=await openStorage();return new Promise((resolve,reject)=>{const tx=s.transaction('files','readonly'),r=tx.objectStore('files').get('main');r.onsuccess=()=>{resolve(r.result);s.close()};r.onerror=()=>{reject(r.error);s.close()}})}
+let saving=Promise.resolve();
+function persist(){if(!db)return;const buffer=db.export();saving=saving.catch(()=>{}).then(async()=>{const s=await openStorage();await new Promise((resolve,reject)=>{const tx=s.transaction('files','readwrite');tx.objectStore('files').put(buffer,'main');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});s.close()}).catch(e=>status('Zapis lokalny nie powiódł się: '+e.message,true))}
+function tables(){return db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")[0]?.values.map(x=>String(x[0]))||[]}
+function columns(table){const s=db.prepare('PRAGMA table_info('+q(table)+')');const arr=[];while(s.step()){const r=s.getAsObject();arr.push({name:r.name,type:r.type,pk:r.pk,notnull:r.notnull,def:r.dflt_value})}s.free();return arr}
+function bytes(content,name,type='application/octet-stream'){const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}
+function csvEncode(rows){return rows.map(row=>row.map(v=>{const s=v===null||v===undefined?'':String(v);return /[";\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(';')).join('\r\n')}
+function csvParse(text){const lines=[];let row=[],field='',quotes=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(quotes&&text[i+1]==='"'){field+='"';i++}else quotes=!quotes}else if(!quotes&&(c===';'||c===','&&text.indexOf(';')<0)){row.push(field);field=''}else if(!quotes&&(c==='\n'||c==='\r')){if(c==='\r'&&text[i+1]==='\n')i++;row.push(field);if(row.some(x=>x!==''))lines.push(row);row=[];field=''}else field+=c}if(quotes)throw Error('Niepoprawny plik CSV: niedomknięty cudzysłów');row.push(field);if(row.some(x=>x!==''))lines.push(row);return lines}
+function drawGrid(target,head,rows,actions){const el=$(target);el.replaceChildren();if(!head.length){const p=document.createElement('p');p.className='muted';p.textContent='Brak danych do wyświetlenia.';el.append(p);return}const table=document.createElement('table'),thead=document.createElement('thead'),tr=document.createElement('tr');for(const h of head){const th=document.createElement('th');th.textContent=h;tr.append(th)}if(actions){const th=document.createElement('th');th.textContent='Akcje';tr.append(th)}if(target==='dataTable'){const th=document.createElement('th');th.className='row-selector';tr.prepend(th)}thead.append(tr);table.append(thead);const body=document.createElement('tbody');for(const [rowIndex,row] of rows.entries()){const tr=document.createElement('tr');if(target==='dataTable'){const td=document.createElement('td');td.className='row-selector';td.textContent=rowIndex===0?'▶':'';tr.append(td)}for(const value of row){const td=document.createElement('td');td.textContent=value===null?'NULL':value instanceof Uint8Array?'BLOB ('+value.length+' B)':String(value);tr.append(td)}if(actions){const td=document.createElement('td');actions(td,row,rowIndex);tr.append(td)}body.append(tr)}table.append(body);el.append(table)}
+function selectTable(name){current=name;renderTables();renderData();renderForm();renderDesign();rememberObject('data',name)}
+function renderTables(){const box=$('tables');box.replaceChildren();const all=tables();if(!all.includes(current))current=all[0]||'';for(const name of all){const b=document.createElement('button');b.textContent='▤ '+name;b.className=name===current?'active':'';b.onclick=()=>{selectTable(name);tab('data')};box.append(b)}$('dbInfo').textContent=all.length+' tabel · zapis lokalny';renderReportSources();renderProjectObjects();renderQueryBuilderTables()}
+function tab(id){activeTab=id;for(const b of document.querySelectorAll('[data-tab]')){const on=b.dataset.tab===id;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on))}for(const section of document.querySelectorAll('.tab'))section.hidden=section.id!=='tab-'+id;if(id==='design')renderDesign();if(id==='relations')renderSchema();if(id==='forms')renderForm();if(id==='reports')renderReportSources();rememberObject(id,current);$('accessViewStatus').textContent=({data:'Widok arkusza danych',design:'Widok projektu tabeli',query:'Widok SQL',relations:'Relacje',forms:'Widok formularza',reports:'Widok raportu'})[id]||id}
+function rowData(table){const cols=columns(table),hasRowid=db.exec("SELECT sql FROM sqlite_master WHERE name="+JSON.stringify(table))[0]?.values[0]?.[0]||'';if(/WITHOUT\s+ROWID/i.test(hasRowid))throw Error('Edycja tabel WITHOUT ROWID jest dostępna poprzez SQL');const stmt=db.prepare('SELECT rowid, * FROM '+q(table)+' LIMIT 500'),rows=[];while(stmt.step())rows.push(stmt.get());stmt.free();return {cols,rows}}
+function renderData(){const el=$('dataTable');el.replaceChildren();$('tableTitle').textContent=current?'Tabela: '+current:'Wybierz tabelę';if(!current){$('dataInfo').textContent='Utwórz tabelę, aby rozpocząć.';$('recordCounter').textContent='—';return}try{const {cols,rows}=rowData(current),needle=$('filter').value.toLocaleLowerCase('pl-PL');const filtered=rows.filter(row=>!needle||row.slice(1).some(v=>String(v??'').toLocaleLowerCase('pl-PL').includes(needle)));drawGrid('dataTable',cols.map(x=>x.name),filtered.map(row=>row.slice(1)),(td,unused,rowIndex)=>{const key=filtered[rowIndex]?.[0];const edit=document.createElement('button');edit.textContent='Edytuj';edit.onclick=()=>{tab('forms');editForm(key)};const del=document.createElement('button');del.className='danger';del.textContent='Usuń';del.onclick=()=>{if(!confirm('Usunąć rekord?'))return;try{db.run('DELETE FROM '+q(current)+' WHERE rowid=?',[key]);persist();renderData();status('Rekord usunięty')}catch(e){status(e.message,true)}};td.append(edit,del)});$('dataInfo').textContent='Widoczne: '+filtered.length+' · maks. 500';$('recordCounter').textContent=filtered.length?'1 z '+filtered.length:'0 z 0'}catch(e){$('dataInfo').textContent=e.message}}
+function renderForm(){const el=$('formEditor');el.replaceChildren();if(!current){el.textContent='Wybierz tabelę z menu po lewej.';return}const cols=columns(current);const fieldset=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent='Formularz: '+current;fieldset.append(legend);const note=document.createElement('p');note.className='muted';note.textContent='Puste pola można zapisać jako NULL. Klucz ID z automatycznym nadawaniem można pozostawić pusty.';fieldset.append(note);const grid=document.createElement('div');grid.className='formgrid';let editing=null;for(const col of cols){const label=document.createElement('label');label.textContent=col.name+' · '+(col.type||'TEXT');const input=document.createElement('input');input.dataset.column=col.name;input.placeholder=col.def!==null?'Domyślnie: '+col.def:'NULL (puste)';if(/INT|REAL|NUM|DEC|FLOAT|DOUBLE/.test(col.type||''))input.inputMode='decimal';label.append(input);grid.append(label)}fieldset.append(grid);const save=document.createElement('button');save.className='primary';save.textContent='Zapisz rekord';save.onclick=()=>{try{const items=cols.map(c=>({name:c.name,value:grid.querySelector('[data-column='+JSON.stringify(c.name)+']').value}));const vals=items.map(x=>x.value.trim()===''?null:x.value);if(editing===null){const used=items.filter((x,i)=>!(cols[i].pk&&vals[i]===null));if(used.length)db.run('INSERT INTO '+q(current)+' ('+used.map(x=>q(x.name)).join(',')+') VALUES ('+used.map(()=>'?').join(',')+')',used.map(x=>x.value.trim()===''?null:x.value));else db.run('INSERT INTO '+q(current)+' DEFAULT VALUES')}else{db.run('UPDATE '+q(current)+' SET '+items.map(x=>q(x.name)+'=?').join(',')+' WHERE rowid=?',[...vals,editing])}persist();renderData();renderForm();status('Rekord zapisany')}catch(e){status('Nie zapisano: '+e.message,true)}};const cancel=document.createElement('button');cancel.textContent='Wyczyść formularz';cancel.onclick=()=>renderForm();const actions=document.createElement('div');actions.className='actions';actions.append(save,cancel);fieldset.append(actions);el.append(fieldset);el.dataset.row='';el._setEdit=(key)=>{editing=key;const stmt=db.prepare('SELECT * FROM '+q(current)+' WHERE rowid=?');stmt.bind([key]);if(stmt.step()){const values=stmt.get();cols.forEach((c,i)=>{grid.querySelector('[data-column='+JSON.stringify(c.name)+']').value=values[i]??''})}stmt.free();save.textContent='Zapisz zmiany'} }
+function editForm(key){$('formEditor')._setEdit?.(key)}
+function renderSchema(){const el=$('schema');el.replaceChildren();for(const name of tables()){const div=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent=name;div.append(legend);const cols=columns(name);const ul=document.createElement('ul');for(const c of cols){const li=document.createElement('li');li.textContent=c.name+' — '+(c.type||'TEXT')+(c.pk?' · PRIMARY KEY':'')+(c.notnull?' · NOT NULL':'');ul.append(li)}div.append(ul);const rel=db.exec('PRAGMA foreign_key_list('+q(name)+')');if(rel.length){const title=document.createElement('strong');title.textContent='Relacje:';div.append(title);const list=document.createElement('ul');for(const row of rel[0].values){const li=document.createElement('li');li.textContent=row[3]+' → '+row[2]+'.'+row[4]+' · ON DELETE '+row[6];list.append(li)}div.append(list)}el.append(div)}if(!tables().length)el.textContent='Brak tabel.'}
+function runSQL(){const sql=$('queryCode').value.trim();if(!sql)return;try{const before=db.getRowsModified();const result=db.exec(sql);lastQuery=result.length?result[result.length-1]:null;renderQueryResult();if(db.getRowsModified()!==before||!/^\s*(SELECT|PRAGMA|EXPLAIN)\b/i.test(sql)){persist();renderTables();renderData()}$('queryInfo').textContent='Kwerenda wykonana · wyniki: '+(lastQuery?.values.length??0)+' · zmienionych rekordów: '+db.getRowsModified();status('SQL wykonany pomyślnie')}catch(e){status('Błąd SQL: '+e.message,true);$('queryInfo').textContent=e.message}}
+function renderQueryResult(){const v=lastQuery;drawGrid('queryResult',v?.columns||[],(v?.values||[]).slice(0,500));}
+function renderProjectObjects(){for(const [id,names,onclick] of [['projectQueries',Object.keys(storedQueries).sort(),name=>{$('queryCode').value=storedQueries[name];tab('query')}],['projectForms',tables(),name=>{selectTable(name);tab('forms')}],['projectReports',tables(),name=>{selectTable(name);tab('reports');$('reportSource').value='table:'+name;report()}]]){const box=$(id);box.replaceChildren();if(!names.length){const p=document.createElement('span');p.className='muted';p.textContent='Brak obiektów';box.append(p)}for(const name of names){const b=document.createElement('button');b.textContent=name;b.onclick=()=>onclick(name);box.append(b)}}}
+function renderQueryBuilderTables(){const s=$('builderTable'),prev=s.value;s.replaceChildren();for(const name of tables()){const o=document.createElement('option');o.value=name;o.textContent=name;s.append(o)}if(tables().includes(prev))s.value=prev;renderBuilderColumns()}
+function renderBuilderColumns(){const box=$('builderColumns');box.replaceChildren();if(!$('builderTable').value)return;for(const col of columns($('builderTable').value)){const o=document.createElement('option');o.value=col.name;o.textContent=col.name;o.selected=true;box.append(o)}}
+function renderDesign(){const table=current;$('designTitle').textContent=table?'Tabela: '+table:'Wybierz tabelę';if(!table){$('designGrid').replaceChildren();$('designSql').value='';return}const cols=columns(table),rows=cols.map(c=>[c.name,c.type||'TEXT',c.pk?'TAK':'—',c.notnull?'TAK':'—',c.def??'—']);drawGrid('designGrid',['Nazwa pola','Typ','Klucz główny','NOT NULL','Domyślnie'],rows);const s=db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name=?");s.bind([table]);$('designSql').value=s.step()?String(s.get()[0]):'';s.free()}
+function renderQueryList(){const s=$('queryList'),selected=s.value;s.replaceChildren();const empty=document.createElement('option');empty.value='';empty.textContent='— wybierz —';s.append(empty);for(const name of Object.keys(storedQueries).sort()){const opt=document.createElement('option');opt.value=name;opt.textContent=name;s.append(opt)}if(Object.hasOwn(storedQueries,selected))s.value=selected}
+function renderReportSources(){const s=$('reportSource'),prev=s.value;s.replaceChildren();for(const name of tables()){const opt=document.createElement('option');opt.value='table:'+name;opt.textContent='Tabela: '+name;s.append(opt)}for(const [name,sql] of Object.entries(storedQueries)){if(!/^\s*(SELECT|WITH)\b/i.test(sql))continue;const opt=document.createElement('option');opt.value='query:'+name;opt.textContent='Kwerenda: '+name;s.append(opt)}if([...s.options].some(x=>x.value===prev))s.value=prev}
+function report(){const source=$('reportSource').value;if(!source)return status('Nie ma źródła raportu',true);let title,sql;if(source.startsWith('table:')){title=source.slice(6);sql='SELECT * FROM '+q(title)}else{title=source.slice(6);sql=storedQueries[title]}try{const v=db.exec(sql)[0];if(!v)throw Error('Kwerenda nie zwróciła tabeli');lastReport=v;const box=$('reportPrint');box.replaceChildren();const heading=document.createElement('h2');heading.textContent='Raport: '+title;const sub=document.createElement('p');sub.textContent='Wygenerowano: '+new Date().toLocaleString('pl-PL')+' · '+v.values.length+' rekordów';box.append(heading,sub);const wrap=document.createElement('div');wrap.className='tablewrap';wrap.id='printTable';box.append(wrap);drawGrid('printTable',v.columns,v.values.slice(0,2000));status('Raport gotowy')}catch(e){status('Błąd raportu: '+e.message,true)}}
+async function init(){try{if(typeof initSqlJs!=='function')throw Error('Nie udało się pobrać biblioteki sql.js — sprawdź połączenie z internetem');SQL=await initSqlJs({locateFile:n=>'https://cdn.jsdelivr.net/npm/sql.js@1.17.0/dist/'+n});const saved=await persisted().catch(()=>null);db=saved?new SQL.Database(new Uint8Array(saved)):new SQL.Database();db.exec('PRAGMA foreign_keys=ON');readQueries();renderQueryList();renderTables();renderData();status(saved?'Wczytano bazę zapisaną w przeglądarce':'Nowa baza gotowa · utwórz tabelę lub wczytaj plik')}catch(e){status('Nie można uruchomić bazy danych: '+e.message,true);$('dbInfo').textContent='Błąd uruchamiania'}}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+$('newDb').onclick=()=>{if(!confirm('Utworzyć pustą bazę? Niezapisane do pliku dane bieżącej bazy zostaną zastąpione.'))return;db.close();db=new SQL.Database();db.exec('PRAGMA foreign_keys=ON');current='';persist();renderTables();renderData();status('Utworzono pustą bazę')};
+$('sampleDb').onclick=()=>{if(!confirm('Wczytać przykładową bazę? Zastąpi ona bieżącą bazę.'))return;db.close();db=new SQL.Database();db.exec('PRAGMA foreign_keys=ON');db.exec("CREATE TABLE Klienci(ID INTEGER PRIMARY KEY,Imie TEXT NOT NULL,Miasto TEXT); CREATE TABLE Zgloszenia(ID INTEGER PRIMARY KEY,KlientID INTEGER NOT NULL,Opis TEXT,Status TEXT,FOREIGN KEY(KlientID) REFERENCES Klienci(ID)); INSERT INTO Klienci(Imie,Miasto) VALUES('Anna','Warszawa'),('Marek','Kraków'); INSERT INTO Zgloszenia(KlientID,Opis,Status) VALUES(1,'Pralka','Nowe'),(2,'Lodówka','W toku');");current='Klienci';persist();renderTables();renderData();status('Załadowano przykładową bazę: Klienci i Zgloszenia')};
+$('downloadDb').onclick=()=>{bytes(db.export(),'s8t1a3-baza.sqlite');status('Wyeksportowano plik SQLite')};
+$('loadDb').onclick=()=>$('dbFile').click();
+$('dbFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const test=new SQL.Database(new Uint8Array(await f.arrayBuffer()));const result=test.exec('PRAGMA integrity_check');if(result[0]?.values[0]?.[0]!=='ok'){test.close();throw Error('Uszkodzony plik SQLite')}test.exec('PRAGMA foreign_keys=ON');db.close();db=test;current='';persist();renderTables();renderData();status('Zaimportowano '+f.name)}catch(ex){status('Błąd importu: '+ex.message,true)}e.target.value=''};
+$('openDesign').onclick=()=>tab('design');
+$('builderTable').onchange=renderBuilderColumns;
+$('buildSql').onclick=()=>{const table=$('builderTable').value;if(!table)return status('Wybierz tabelę',true);const cols=[...$('builderColumns').selectedOptions].map(x=>q(x.value));const where=$('builderWhere').value.trim();$('queryCode').value='SELECT '+(cols.length?cols.join(', '):'*')+' FROM '+q(table)+(where?' WHERE '+where:'')+';';tab('query');status('Utworzono szablon SELECT. Kliknij Uruchom kwerendę.')};
+$('designAdd').onclick=()=>{if(!current)return status('Wybierz tabelę',true);const name=$('designField').value.trim();if(!/^[\p{L}_][\p{L}\p{N}_ ]{0,55}$/u.test(name))return status('Niepoprawna nazwa pola',true);if(columns(current).some(c=>c.name.toLowerCase()===name.toLowerCase()))return status('Pole już istnieje',true);try{db.run('ALTER TABLE '+q(current)+' ADD COLUMN '+q(name)+' '+$('designType').value);persist();renderDesign();renderData();renderForm();renderBuilderColumns();$('designField').value='';status('Pole dodane: '+name)}catch(e){status(e.message,true)}};
+$('addTable').onclick=()=>{$('newTableForm').hidden=false;tab('data');$('tableName').focus()};
+$('cancelTable').onclick=()=>$('newTableForm').hidden=true;
+$('saveTable').onclick=()=>{try{const name=$('tableName').value.trim();if(!/^[\p{L}_][\p{L}\p{N}_ ]{0,55}$/u.test(name))throw Error('Nieprawidłowa nazwa tabeli');if(tables().includes(name))throw Error('Tabela już istnieje');const lines=$('tableFields').value.split('\n').map(x=>x.trim()).filter(Boolean),parts=['"ID" INTEGER PRIMARY KEY AUTOINCREMENT'],foreign=[];for(const line of lines){const [field,type='TEXT',target='']=line.split('|').map(x=>x.trim());if(!/^[\p{L}_][\p{L}\p{N}_ ]{0,55}$/u.test(field)||field.toLowerCase()==='id')throw Error('Niepoprawna nazwa pola: '+field);if(!/^(TEXT|INTEGER|REAL|BLOB|NUMERIC)$/i.test(type))throw Error('Niepoprawny typ: '+type);parts.push(q(field)+' '+type.toUpperCase());if(target){const m=target.match(/^([\p{L}_][\p{L}\p{N}_ ]*)\.([\p{L}_][\p{L}\p{N}_ ]*)$/u);if(!m)throw Error('Relacja musi mieć postać Tabela.Pole');foreign.push('FOREIGN KEY ('+q(field)+') REFERENCES '+q(m[1])+'('+q(m[2])+')')}}db.run('CREATE TABLE '+q(name)+' ('+[...parts,...foreign].join(',')+')');current=name;persist();renderTables();renderData();$('newTableForm').hidden=true;status('Utworzono tabelę '+name)}catch(e){status(e.message,true)}};
+$('addRow').onclick=()=>{if(!current)return status('Wybierz tabelę',true);tab('forms');renderForm()};
+$('filter').oninput=renderData;
+$('importCsv').onclick=()=>{if(!current)return status('Wybierz tabelę',true);$('csvFile').click()};
+$('csvFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const lines=csvParse((await f.text()).replace(/^\uFEFF/,''));if(lines.length<2)throw Error('CSV musi zawierać nagłówek i rekordy');const head=lines[0].map(x=>x.trim()),known=columns(current).map(x=>x.name);if(head.some(x=>!known.includes(x)))throw Error('Nagłówki CSV muszą odpowiadać kolumnom tabeli');db.exec('BEGIN');try{const stmt=db.prepare('INSERT INTO '+q(current)+' ('+head.map(q).join(',')+') VALUES ('+head.map(()=>'?').join(',')+')');for(const row of lines.slice(1)){if(row.length!==head.length)throw Error('Nieprawidłowa liczba kolumn w CSV');stmt.run(row.map(x=>x===''?null:x))}stmt.free();db.exec('COMMIT')}catch(ex){db.exec('ROLLBACK');throw ex}persist();renderData();status('Zaimportowano '+(lines.length-1)+' rekordów z CSV')}catch(ex){status('Błąd CSV: '+ex.message,true)}e.target.value=''};
+$('exportCsv').onclick=()=>{if(!current)return;const cols=columns(current).map(x=>x.name),v=db.exec('SELECT * FROM '+q(current))[0];bytes('\uFEFF'+csvEncode([cols,...(v?.values||[])]),current+'.csv','text/csv;charset=utf-8');status('Wyeksportowano CSV')};
+$('runQuery').onclick=runSQL;
+$('queryCsv').onclick=()=>{if(!lastQuery)return status('Najpierw uruchom kwerendę SELECT',true);bytes('\uFEFF'+csvEncode([lastQuery.columns,...lastQuery.values]),'wynik-kwerendy.csv','text/csv;charset=utf-8')};
+$('saveQuery').onclick=()=>{const name=prompt('Nazwa kwerendy:');if(!name?.trim())return;storedQueries[name.trim()]=$('queryCode').value;saveQueries();status('Zapisano kwerendę '+name.trim())};
+$('loadQuery').onclick=()=>{const name=$('queryList').value;if(name&&Object.hasOwn(storedQueries,name))$('queryCode').value=storedQueries[name]};
+$('deleteQuery').onclick=()=>{const name=$('queryList').value;if(!name||!confirm('Usunąć zapisaną kwerendę?'))return;delete storedQueries[name];saveQueries();status('Usunięto zapis kwerendy')};
+document.querySelectorAll('[data-sql]').forEach(b=>b.onclick=()=>{$('queryCode').value=b.dataset.sql});
+$('buildReport').onclick=report;$('printReport').onclick=()=>window.print();$('reportCsv').onclick=()=>{if(!lastReport)return status('Najpierw wygeneruj raport',true);bytes('\uFEFF'+csvEncode([lastReport.columns,...lastReport.values]),'raport.csv','text/csv;charset=utf-8')};
+
+const openedObjects=[];let selectedObject='';
+function rememberObject(view,name){if(!db)return;const label=({data:'Tabela',design:'Projekt',query:'Kwerenda',relations:'Relacje',forms:'Formularz',reports:'Raport'})[view]||view;const key=view+':'+(name||'');if(!openedObjects.some(o=>o.key===key))openedObjects.push({key,view,name,label});selectedObject=key;renderObjectTabs()}
+function renderObjectTabs(){const root=$('objectTabs');root.replaceChildren();for(const obj of openedObjects){const outer=document.createElement('span');outer.className='object-tab'+(obj.key===selectedObject?' selected':'');const b=document.createElement('button');b.textContent=obj.label+(obj.name?' · '+obj.name:'');b.onclick=()=>{if(obj.name&&tables().includes(obj.name))current=obj.name;tab(obj.view);renderTables();renderData()};const close=document.createElement('button');close.type='button';close.className='close-object';close.textContent='×';close.setAttribute('aria-label','Zamknij kartę '+(obj.name||obj.label));close.onclick=()=>{const ix=openedObjects.findIndex(o=>o.key===obj.key);if(ix>=0)openedObjects.splice(ix,1);if(selectedObject===obj.key){selectedObject='';const last=openedObjects.at(-1);if(last){if(last.name&&tables().includes(last.name))current=last.name;tab(last.view)}else renderObjectTabs()}else renderObjectTabs()};outer.append(b,close);root.append(outer)}if(!openedObjects.length){const p=document.createElement('span');p.className='object-hint';p.textContent='Brak otwartych obiektów';root.append(p)}}
+function ribbonTab(id){$('fileView').hidden=true;$('fileTab').setAttribute('aria-expanded','false');for(const b of document.querySelectorAll('[data-ribbon-tab]')){const on=b.dataset.ribbonTab===id;b.classList.toggle('selected',on);b.setAttribute('aria-selected',String(on))}for(const pane of document.querySelectorAll('.ribbon-content'))pane.hidden=pane.id!=='ribbon-'+id}
+document.querySelectorAll('[data-ribbon-tab]').forEach(b=>b.onclick=()=>ribbonTab(b.dataset.ribbonTab));$('fileTab').onclick=()=>{const show=$('fileView').hidden;$('fileView').hidden=!show;$('fileTab').setAttribute('aria-expanded',String(show));for(const pane of document.querySelectorAll('.ribbon-content'))pane.hidden=show||pane.id!=='ribbon-home'};$('closeFileMenu').onclick=()=>ribbonTab('home');$('quickSave').onclick=()=>$('downloadDb').click();$('collapseNavigation').onclick=()=>{const shell=document.querySelector('.shell');shell.classList.toggle('navigation-collapsed');$('collapseNavigation').textContent=shell.classList.contains('navigation-collapsed')?'»':'«'};
+const ribbonActions={data:()=>tab('data'),design:()=>tab('design'),query:()=>tab('query'),forms:()=>tab('forms'),reports:()=>tab('reports'),relations:()=>tab('relations'),table:()=>$('addTable').click(),addrow:()=>$('addRow').click(),deletehint:()=>status('Aby usunąć rekord, wybierz Usuń przy wierszu w tabeli.'),savequery:()=>$('saveQuery').click(),importdb:()=>$('loadDb').click(),exportdb:()=>$('downloadDb').click(),importcsv:()=>$('importCsv').click(),exportcsv:()=>$('exportCsv').click(),newdb:()=>$('newDb').click(),sample:()=>$('sampleDb').click()};
+document.querySelectorAll('[data-ribbon-action]').forEach(b=>b.onclick=()=>{const action=ribbonActions[b.dataset.ribbonAction];if(action)action()});
+$('objectSearch').addEventListener('input',()=>{const q=$('objectSearch').value.toLocaleLowerCase('pl-PL');for(const b of document.querySelectorAll('#projectTree button,#tables button'))b.hidden=!b.textContent.toLocaleLowerCase('pl-PL').includes(q)});
+for(const [id,edge] of [['recordFirst','first'],['recordPrevious','previous'],['recordNext','next'],['recordLast','last']])$(id).onclick=()=>{const rows=[...document.querySelectorAll('#dataTable tbody tr')];if(!rows.length)return;const idx=rows.findIndex(x=>x.classList.contains('selected-row'));const next=edge==='first'?0:edge==='last'?rows.length-1:edge==='next'?Math.min(idx+1,rows.length-1):Math.max(idx-1,0);rows.forEach(x=>x.classList.remove('selected-row'));rows[next].classList.add('selected-row');rows[next].scrollIntoView({block:'nearest'});$('recordCounter').textContent=(next+1)+' z '+rows.length};$('recordNew').onclick=()=>$('addRow').click();window.addEventListener('load',init);
+</script>
+</body></html>
