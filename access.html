@@ -241,59 +241,135 @@ td.row-selector,th.row-selector{min-width:25px;width:25px;text-align:center;padd
 #designProperties div{display:grid;grid-template-columns:minmax(90px,31%) 1fr;border-bottom:1px solid #ddd}
 #designProperties dt,#designProperties dd{padding:4px 8px;margin:0;overflow-wrap:anywhere}#designProperties dt{background:#f2f2f2}
 </style>
+<style id="office-frame">
+:root{--office:#a4373a;--office-deep:#84232d;--office-paper:#fff;--office-soft:#f5f5f5;--office-ui:#ededed;--office-line:#c8c8c8;--office-text:#242424;--office-hover:#f6e5e6;--office-selected:#f4d0d2;--navw:218px}
+body{margin:0;background:var(--office-ui);color:var(--office-text)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.office-icon{width:24px;height:24px;flex:none;color:var(--office)}
+.access-titlebar{min-height:37px;padding:2px 9px;background:var(--office);gap:8px}
+.access-titlebar .app-symbol{width:23px;height:25px;border:1px solid #fff9;border-radius:1px;font-size:17px;background:#822932}.access-titlebar strong{font-size:12px}
+.quick-actions button{display:inline-grid;place-items:center;padding:3px!important}.quick-actions .office-icon{width:17px;height:17px;color:white}
+.ribbon-tabs{position:relative;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:0;padding:0;background:var(--office-soft);border-color:var(--office-line)}
+.ribbon-tabs button{flex:none;padding:7px 12px;color:var(--office-text);border-radius:0;white-space:nowrap;box-shadow:none}
+.ribbon-tabs button.selected{box-shadow:inset 0 -2px var(--office);background:var(--office-paper);color:var(--office);font-weight:600}
+.ribbon-tabs .file-tab{padding:7px 14px;background:var(--office);color:white}
+.ribbon-tabs .context-tab{border-top:2px solid #c46a72;background:var(--office-hover)}
+#ribbonCollapse{margin-left:auto;font-size:18px;line-height:1;padding:3px 11px}
+.ribbon-content{display:flex;align-items:stretch;gap:2px;min-height:84px;padding:2px 6px 0;background:var(--office-paper);border-bottom:1px solid var(--office-line);overflow:auto}
+.ribbon-content[hidden],.ribbon-folded .ribbon-content,.ribbon-tabs button[hidden],#accessShell [hidden],#fileView [hidden]{display:none!important}
+.ribbon-group{position:relative;flex:none;display:flex;align-items:flex-start;gap:2px;padding:2px 6px 17px;border-right:1px solid var(--office-line)}
+.ribbon-group .office-command{height:60px;min-width:57px;max-width:94px;padding:3px 5px;font-family:inherit;font-size:11px;line-height:1.1;border:1px solid transparent;color:var(--office-text);background:transparent;border-radius:1px;display:grid;align-content:center;justify-items:center;gap:5px}
+.ribbon-group .office-command:hover{background:var(--office-hover);border-color:var(--office-line)}
+.ribbon-group .office-command span{font-size:11px;line-height:1.15;text-align:center}
+.ribbon-group small{color:#555;bottom:2px;font-size:10px;white-space:nowrap}
+.file-view{position:relative;min-height:calc(100dvh - 38px);grid-template-columns:176px 1fr;border:0;background:var(--office-paper)}
+.file-menu{padding:13px 0;background:var(--office);gap:0;grid-auto-rows:max-content;align-content:start}
+.file-menu button{padding:9px 16px;width:100%;text-align:left;color:#fff}.file-menu button[aria-current=true],.file-menu button:hover{background:var(--office-deep)}
+#closeFileMenu{border:1px solid #fff9;border-radius:50%;margin:1px 14px 15px;width:34px;height:34px;padding:0;text-align:center;font-size:21px}
+.file-info{padding:28px 30px;background:var(--office-paper);color:var(--office-text)}.file-info h2{color:inherit;font-size:28px;margin:0 0 19px;font-weight:400}.file-info h3{margin:4px 0}
+.file-info label{display:flex;gap:10px;align-items:center;margin:10px 0;flex-wrap:wrap}
+.file-cards{display:flex;gap:12px;flex-wrap:wrap;margin:15px 0}.file-cards button{min-height:75px;max-width:180px;padding:10px;display:grid;justify-items:center;align-content:center;gap:5px;background:var(--office-soft);color:var(--office-text);border:1px solid var(--office-line);border-radius:0}
+.file-cards button:hover{background:var(--office-hover)}
+body.file-open main,body.file-open .access-status,body.file-open .access-ribbon,body.file-open .footnote{display:none!important}
+main{width:100%;max-width:none;padding:0;margin:0}
+.shell{grid-template-columns:var(--navw) 5px minmax(0,1fr);background:var(--office-ui);min-height:calc(100dvh - 176px)}
+.shell.navigation-collapsed{grid-template-columns:29px 0 minmax(0,1fr)!important}
+#accessNavigation{background:var(--office-soft);border:0;padding:0;min-width:0}
+#accessNavigation .nav-title{background:var(--office-ui);padding:3px 4px;gap:3px;border-color:var(--office-line);min-height:30px}
+#navType{min-width:0;flex:1;padding:3px 1px;border-radius:0;border:1px solid transparent;background:transparent;color:var(--office-text);font-size:12px}
+#collapseNavigation{color:var(--office-text);background:transparent;border:0;font-size:18px;min-width:20px;line-height:1.2}
+.navigation-collapsed #navType,.navigation-collapsed #navResize{display:none}
+.nav-content{display:flex;flex-direction:column;gap:3px;min-width:0}
+.nav-search{display:flex;align-items:center;position:relative;margin:5px 5px 1px;color:var(--office)}
+.nav-search span{position:absolute;right:5px;pointer-events:none}
+#objectSearch{width:100%;margin:0;padding:4px 19px 4px 5px;min-height:25px;color:var(--office-text);background:var(--office-paper);border-color:var(--office-line)}
+#projectTree{margin:0 0 8px}#projectTree summary{background:var(--office-ui);border-bottom:1px solid var(--office-line);padding:4px 7px;color:var(--office-text);font-weight:600}
+#projectTree details>div{padding:0}
+#projectTree details button{display:flex;align-items:center;gap:5px;padding:4px 8px 4px 15px;min-height:24px;color:var(--office-text);overflow-wrap:anywhere}
+#projectTree details button:hover{background:var(--office-hover)}#projectTree details button.active{background:var(--office-selected)}
+.object-glyph{display:inline-grid;place-items:center;color:var(--office);font-size:13px;width:16px;flex:none}
+.nav-foot{padding:6px;color:#666;font-size:11px;border-top:1px solid var(--office-line)}
+.nav-resize{background:var(--office-line);cursor:ew-resize;touch-action:none}.nav-resize:hover,.nav-resize:focus-visible{background:var(--office)}
+.access-workspace{position:relative;min-width:0;border:0;background:var(--office-paper);padding:0}
+.object-tabs{display:flex;gap:0;min-height:29px;background:var(--office-ui);border-bottom:1px solid var(--office-line);padding-left:0}
+.object-tab{border:0;border-right:1px solid var(--office-line);border-top:2px solid transparent;min-height:27px;background:var(--office-ui);color:var(--office-text)}
+.object-tab.selected{border-top:2px solid var(--office);border-bottom:0;background:var(--office-paper)}
+.object-tab.selected:before{content:none}
+.object-tab button{color:var(--office-text);display:inline-flex;gap:5px;align-items:center;padding:4px 7px;min-height:25px}
+.object-tab button:hover{background:var(--office-hover)}.object-tab .close-object{padding:2px 7px;font-size:16px;color:var(--office-text)}
+.document-menu{position:absolute;top:31px;left:8px;display:grid;min-width:155px;border:1px solid var(--office-line);background:var(--office-paper);z-index:10;box-shadow:0 3px 9px #0003}
+.document-menu button{background:transparent;color:var(--office-text);border:0;border-radius:0;text-align:left;padding:6px}.document-menu button:hover{background:var(--office-hover)}
+.no-document-tabs .object-tabs{display:none}
+#emptyDocument{min-height:65vh;background:var(--office-soft);padding:22px;color:var(--office-text)}#emptyDocument p{margin:0 0 5px;font-size:17px}
+#status{font-size:11px;min-height:18px;padding:2px 8px;margin:0;background:var(--office-paper);color:#345749;border-bottom:1px solid var(--office-line)}
+#status.error{color:#9e1d26}#status:empty{display:none}
+#tab-data{padding:0}#tab-data #tableTitle{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.datasheet-tools{padding:0;margin:0;display:block}.compat-command{display:none}
+.datasheet-find{padding:4px 8px;background:var(--office-soft);border-bottom:1px solid var(--office-line)}
+#dataTable{min-height:240px;border:0;max-height:calc(100dvh - 255px);overflow:auto}
+#dataTable table{border-collapse:collapse;min-width:100%}#dataTable th{position:sticky;top:0;background:#e6e7ea;z-index:1}
+#dataTable th:not(.row-selector){cursor:pointer}.record-navigator{padding:3px 7px;border-top:1px solid var(--office-line);background:var(--office-soft)}
+#tab-design,#tab-relations,#tab-forms,#tab-reports{padding:8px 11px}.access-status{background:var(--office-ui);color:var(--office-text);border-color:var(--office-line);padding:3px 8px;font-size:11px}
+body[data-theme=white]{--office:#97353c;--office-soft:#fff;--office-ui:#f5f5f5;--office-line:#d7d7d7}
+body[data-theme=white] .access-titlebar{background:#f8f8f8;color:#242424}body[data-theme=white] .access-titlebar a,body[data-theme=white] .quick-actions .office-icon{color:var(--office)}
+body[data-theme=dark]{--office:#a4373a;--office-paper:#e7e7e7;--office-soft:#dadada;--office-ui:#c8c8c8;--office-line:#a4a4a4;--office-text:#212121}body[data-theme=dark] .access-titlebar{background:#363636}
+@media(max-width:670px){:root{--navw:156px}.shell{grid-template-columns:min(38vw,var(--navw)) 4px minmax(0,1fr)}.ribbon-tabs button{padding:8px 8px}.ribbon-content{min-height:71px}.ribbon-group .office-command{height:49px}.ribbon-group .office-icon{width:20px;height:20px}.file-view{grid-template-columns:105px minmax(0,1fr)}.file-menu button{padding:8px;font-size:12px}.file-info{padding:17px 12px}.file-info h2{font-size:22px}.object-tab button{padding:4px 5px}.access-status{gap:4px}.access-titlebar{min-height:34px}.access-titlebar strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.object-tabs{max-width:100%}}
+@media print{body.file-open main{display:none!important}.access-titlebar,.nav-resize,.document-menu,#status{display:none!important}.shell{display:block}.access-workspace{padding:0!important}}
+</style>
 </head>
 <body>
-<header class="access-titlebar"><div class="quick-actions"><button type="button" id="quickSave" title="Eksport bazy">▣</button></div><div class="app-symbol">A</div><strong>S8t1a3 Database Studio — Baza danych</strong><span class="badge">SQLite</span><span class="grow"></span><a href="./">Portfolio</a></header>
+<header class="access-titlebar"><div class="app-symbol" aria-hidden="true">A</div><div class="quick-actions"><button type="button" id="quickSave" aria-label="Zapisz lub wyeksportuj"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h13l3 3v15H4z M8 3v6h8V3 M8 21v-7h8v7"/></svg></button></div><strong id="windowTitle">S8t1a3 Database Studio</strong><span class="grow"></span><a href="./">Portfolio</a></header>
 <div class="access-ribbon" aria-label="Wstążka poleceń">
-<div class="ribbon-tabs" role="tablist" aria-label="Karty wstążki"><button type="button" id="fileTab" class="file-tab" aria-expanded="false">Plik</button>
-<button type="button" class="selected" data-ribbon-tab="home" aria-selected="true">Narzędzia główne</button><button type="button" data-ribbon-tab="create" aria-selected="false">Tworzenie</button><button type="button" data-ribbon-tab="external" aria-selected="false">Dane zewnętrzne</button><button type="button" data-ribbon-tab="tools" aria-selected="false">Narzędzia bazy danych</button><button type="button" data-ribbon-tab="query-design" aria-selected="false" hidden>Projekt kwerendy</button>
+<div class="ribbon-tabs" id="ribbonTabs" aria-label="Karty wstążki">
+<button type="button" id="fileTab" class="file-tab" aria-expanded="false">Plik</button>
+<button type="button" data-ribbon-tab="home" class="selected" aria-pressed="true">Narzędzia główne</button><button type="button" data-ribbon-tab="create" aria-pressed="false">Tworzenie</button><button type="button" data-ribbon-tab="external" aria-pressed="false">Dane zewnętrzne</button><button type="button" data-ribbon-tab="tools" aria-pressed="false">Narzędzia bazy danych</button><button type="button" data-ribbon-tab="query-design" aria-pressed="false" class="context-tab" hidden>Projekt kwerendy</button><button type="button" data-ribbon-tab="table-data" aria-pressed="false" class="context-tab" hidden>Arkusz danych</button><button type="button" data-ribbon-tab="table-design" aria-pressed="false" class="context-tab" hidden>Projekt tabeli</button><button type="button" data-ribbon-tab="form-layout" aria-pressed="false" class="context-tab" hidden>Formularz</button><button type="button" data-ribbon-tab="report-layout" aria-pressed="false" class="context-tab" hidden>Podgląd wydruku</button><button type="button" data-ribbon-tab="relationships" aria-pressed="false" class="context-tab" hidden>Projekt relacji</button>
+<button type="button" id="ribbonCollapse" aria-expanded="true" aria-label="Zwiń wstążkę" title="Zwiń wstążkę">⌃</button>
 </div>
-<div class="file-view" id="fileView" hidden><div class="file-menu"><h2>Plik</h2><button data-ribbon-action="newdb">Nowy</button><button data-ribbon-action="importdb">Otwórz SQLite</button><button data-ribbon-action="exportdb">Zapisz kopię</button><button id="closeFileMenu">← Powrót</button></div><div class="file-info"><h2>Informacje o bazie danych</h2><p>Baza SQLite przechowywana w tej przeglądarce. Eksportuj kopię, aby zachować dane.</p></div></div><div class="ribbon-content" id="ribbon-home">
-<div class="ribbon-group"><button data-ribbon-action="data"><span class="ribbon-icon">▦</span>Widok arkusza</button><button data-ribbon-action="design"><span class="ribbon-icon">▤</span>Widok projektu</button><small>Widoki</small></div>
-<div class="ribbon-group"><button data-ribbon-action="addrow"><span class="ribbon-icon">＋</span>Nowy rekord</button><button data-ribbon-action="deletehint"><span class="ribbon-icon">⌫</span>Usuń rekord</button><small>Rekordy</small></div>
-<div class="ribbon-group"><button data-ribbon-action="query"><span class="ribbon-icon">⌕</span>Kwerendy SQL</button><button data-ribbon-action="forms"><span class="ribbon-icon">▣</span>Formularz</button><small>Narzędzia</small></div>
+<div class="ribbon-content" id="ribbon-home"><div class="ribbon-group"><button type="button" class="office-command" data-ribbon-action="currentdata"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M3 9h18 M3 14h18 M9 9v10 M15 9v10"/></svg><span>Widok arkusza</span></button><button type="button" class="office-command" data-ribbon-action="currentdesign"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M3 9h18 M3 14h10 M9 9v10 M16 17l5-5 M14 19l2-2"/></svg><span>Widok projektu</span></button><small>Widoki</small></div><div class="ribbon-group"><button type="button" class="office-command" data-ribbon-action="sortasc"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v17 M2 17l3 3 3-3 M12 6h9 M12 11h7 M12 16h4"/></svg><span>Rosnąco</span></button><button type="button" class="office-command" data-ribbon-action="sortdesc"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v17 M2 17l3 3 3-3 M12 6h9 M12 11h7 M12 16h4"/></svg><span>Malejąco</span></button><button type="button" class="office-command" data-ribbon-action="clearfilter"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></svg><span>Wyczyść filtr</span></button><small>Sortowanie i filtrowanie</small></div><div class="ribbon-group"><button type="button" class="office-command" data-ribbon-action="addrow"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16 M4 12h16"/></svg><span>Nowy</span></button><button type="button" class="office-command" data-ribbon-action="deleterow"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg><span>Usuń</span></button><button type="button" class="office-command" data-ribbon-action="refresh"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6v5h-5 M20 11a8 8 0 1 0-1 6"/></svg><span>Odśwież</span></button><small>Rekordy</small></div><div class="ribbon-group"><button type="button" class="office-command" data-ribbon-action="finddata"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4a6 6 0 1 0 0 12a6 6 0 0 0 0-12 M14 14l6 6"/></svg><span>Znajdź</span></button><small>Znajdowanie</small></div></div>
+<div class="ribbon-content" id="ribbon-create" hidden><div class="ribbon-group"><button type="button" class="office-command" data-ribbon-action="table"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M3 9h18 M3 14h18 M9 9v10 M15 9v10"/></svg><span>Tabela</span></button><button type="button" class="office-command" data-ribbon-action="newtableproject"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M3 9h18 M3 14h10 M9 9v10 M16 17l5-5 M14 19l2-2"/></svg><span>Projekt tabeli</span></button><small>Tabele</small></div><div class="ribbon-group"><button type="button" class="office-command" data-ribbon-action="query"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h12v10H3z M3 9h12 M7 9v6 M17 13c4-3 7 3 3 5l-2 2 M18 23h.1"/></svg><span>Projekt kwerendy</span></button><button type="button" class="office-command" data-ribbon-action="querysql"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-6 6 6 6 M16 6l6 6-6 6 M14 5l-4 14"/></svg><span>Widok SQL</span></button><small>Kwerendy</small></div><div class="ribbon-group"><button type="button" class="office-command" data-ribbon-action="forms"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18H5z M8 7h8 M8 11h8 M8 15h8"/></svg><span>Formularz</span></button><small>Formularze</small></div><div class="ribbon-group"><button type="button" class="office-command" data-ribbon-action="reports"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18H5z M8 17v-4 M12 17V9 M16 17v-6"/></svg><span>Raport</span></button><small>Raporty</small></div></div>
+<div class="ribbon-content" id="ribbon-external" hidden><div class="ribbon-group"><button type="button" class="office-command" data-ribbon-action="importdb"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13v7h18v-7 M12 3v12 M8 11l4 4 4-4"/></svg><span>Baza SQLite</span></button><button type="button" class="office-command" data-ribbon-action="importcsv"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z M14 3v5h4"/></svg><span>Plik CSV</span></button><small>Importowanie</small></div><div class="ribbon-group"><button type="button" class="office-command" data-ribbon-action="exportdb"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13v7h18v-7 M12 15V3 M8 7l4-4 4 4"/></svg><span>Baza SQLite</span></button><button type="button" class="office-command" data-ribbon-action="exportcsv"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z M14 3v5h4"/></svg><span>Plik CSV</span></button><small>Eksportowanie</small></div></div>
+<div class="ribbon-content" id="ribbon-tools" hidden><div class="ribbon-group"><button type="button" class="office-command" data-ribbon-action="relations"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h8v6H2z M14 15h8v6h-8z M6 9v5h12v1"/></svg><span>Relacje</span></button><button type="button" class="office-command" data-ribbon-action="fkcheck"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l9-3 9 3v6c0 4-4 7-9 10-5-3-9-6-9-10z M8 12l3 3 5-6"/></svg><span>Sprawdź relacje</span></button><small>Relacje</small></div><div class="ribbon-group"><button type="button" class="office-command" data-ribbon-action="integrity"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l9-3 9 3v6c0 4-4 7-9 10-5-3-9-6-9-10z M8 12l3 3 5-6"/></svg><span>Sprawdź bazę</span></button><button type="button" class="office-command" data-ribbon-action="backup"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h13l3 3v15H4z M8 3v6h8V3 M8 21v-7h8v7"/></svg><span>Kopia zapasowa</span></button><small>Zarządzanie</small></div></div>
+<div class="ribbon-content" id="ribbon-query-design" hidden><div class="ribbon-group"><button class="office-command" type="button" data-query-mode="design"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M3 9h18 M3 14h10 M9 9v10 M16 17l5-5 M14 19l2-2"/></svg><span>Widok projektu</span></button><button class="office-command" type="button" data-query-mode="sql"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-6 6 6 6 M16 6l6 6-6 6 M14 5l-4 14"/></svg><span>Widok SQL</span></button><button class="office-command" type="button" data-query-mode="results"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M3 9h18 M3 14h18 M9 9v10 M15 9v10"/></svg><span>Arkusz danych</span></button><small>Widoki</small></div><div class="ribbon-group"><button type="button" class="office-command" data-ribbon-action="queryrun"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h12v10H3z M3 9h12 M7 9v6 M17 13c4-3 7 3 3 5l-2 2 M18 23h.1"/></svg><span>Uruchom</span></button><button type="button" class="office-command" data-ribbon-action="savequery"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h13l3 3v15H4z M8 3v6h8V3 M8 21v-7h8v7"/></svg><span>Zapisz</span></button><small>Wyniki</small></div><div class="ribbon-group"><button type="button" class="office-command" data-ribbon-action="querysources"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16 M4 12h16"/></svg><span>Dodaj tabele</span></button><small>Konfiguracja kwerendy</small></div></div>
+<div class="ribbon-content" id="ribbon-table-data" hidden><div class="ribbon-group"><button type="button" class="office-command" data-ribbon-action="data"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M3 9h18 M3 14h18 M9 9v10 M15 9v10"/></svg><span>Arkusz danych</span></button><button type="button" class="office-command" data-ribbon-action="design"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M3 9h18 M3 14h10 M9 9v10 M16 17l5-5 M14 19l2-2"/></svg><span>Widok projektu</span></button><small>Widoki</small></div><div class="ribbon-group"><button type="button" class="office-command" data-ribbon-action="addrow"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16 M4 12h16"/></svg><span>Nowy rekord</span></button><button type="button" class="office-command" data-ribbon-action="deleterow"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg><span>Usuń rekord</span></button><button type="button" class="office-command" data-ribbon-action="finddata"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4a6 6 0 1 0 0 12a6 6 0 0 0 0-12 M14 14l6 6"/></svg><span>Znajdź</span></button><small>Pola i rekordy</small></div></div>
+<div class="ribbon-content" id="ribbon-table-design" hidden><div class="ribbon-group"><button type="button" class="office-command" data-ribbon-action="data"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M3 9h18 M3 14h18 M9 9v10 M15 9v10"/></svg><span>Widok arkusza</span></button><button type="button" class="office-command" data-ribbon-action="design"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M3 9h18 M3 14h10 M9 9v10 M16 17l5-5 M14 19l2-2"/></svg><span>Widok projektu</span></button><small>Widoki</small></div><div class="ribbon-group"><button type="button" class="office-command" data-ribbon-action="addfield"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16 M4 12h16"/></svg><span>Dodaj pole</span></button><button type="button" class="office-command" data-ribbon-action="renamecurrent"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M3 9h18 M3 14h18 M9 9v10 M15 9v10"/></svg><span>Zmień nazwę tabeli</span></button><button type="button" class="office-command" data-ribbon-action="deletetable" title="Usuń wybraną tabelę"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 6h14m-12 0l1 14h8l1-14M10 6V3h4v3m-3 5v6m2-6v6"/></svg><span>Usuń tabelę</span></button><small>Narzędzia</small></div></div>
+<div class="ribbon-content" id="ribbon-form-layout" hidden><div class="ribbon-group"><button type="button" class="office-command" data-ribbon-action="data"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M3 9h18 M3 14h18 M9 9v10 M15 9v10"/></svg><span>Arkusz danych</span></button><button type="button" class="office-command" data-ribbon-action="forms"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18H5z M8 7h8 M8 11h8 M8 15h8"/></svg><span>Formularz</span></button><small>Widoki</small></div><div class="ribbon-group"><button type="button" class="office-command" data-ribbon-action="addrow"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16 M4 12h16"/></svg><span>Nowy rekord</span></button><small>Rekordy</small></div></div>
+<div class="ribbon-content" id="ribbon-report-layout" hidden><div class="ribbon-group"><button type="button" class="office-command" data-ribbon-action="makereport"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18H5z M8 17v-4 M12 17V9 M16 17v-6"/></svg><span>Generuj raport</span></button><button type="button" class="office-command" data-ribbon-action="printreport"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V3h12v5 M6 17H3V8h18v9h-3 M6 14h12v7H6z"/></svg><span>Drukuj</span></button><button type="button" class="office-command" data-ribbon-action="reportcsv"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13v7h18v-7 M12 15V3 M8 7l4-4 4 4"/></svg><span>Eksport CSV</span></button><small>Wyniki</small></div></div>
+<div class="ribbon-content" id="ribbon-relationships" hidden><div class="ribbon-group"><button type="button" class="office-command" data-ribbon-action="refreshrelations"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6v5h-5 M20 11a8 8 0 1 0-1 6"/></svg><span>Odśwież diagram</span></button><button type="button" class="office-command" data-ribbon-action="fkcheck"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l9-3 9 3v6c0 4-4 7-9 10-5-3-9-6-9-10z M8 12l3 3 5-6"/></svg><span>Sprawdź klucze obce</span></button><small>Relacje</small></div></div>
 </div>
-<div class="ribbon-content" id="ribbon-create" hidden>
-<div class="ribbon-group"><button data-ribbon-action="table"><span class="ribbon-icon">▦</span>Tabela</button><button data-ribbon-action="design"><span class="ribbon-icon">▤</span>Projekt tabeli</button><small>Tabele</small></div>
-<div class="ribbon-group"><button data-ribbon-action="query"><span class="ribbon-icon">⌕</span>Projekt kwerendy</button><button data-ribbon-action="savequery"><span class="ribbon-icon">▣</span>Zapisz kwerendę</button><small>Kwerendy</small></div>
-<div class="ribbon-group"><button data-ribbon-action="forms"><span class="ribbon-icon">☷</span>Formularz</button><button data-ribbon-action="reports"><span class="ribbon-icon">▤</span>Raport</button><small>Obiekty</small></div>
-</div>
-<div class="ribbon-content" id="ribbon-external" hidden>
-<div class="ribbon-group"><button data-ribbon-action="importdb"><span class="ribbon-icon">⇩</span>Import SQLite</button><button data-ribbon-action="exportdb"><span class="ribbon-icon">⇧</span>Eksport SQLite</button><small>Baza</small></div>
-<div class="ribbon-group"><button data-ribbon-action="importcsv"><span class="ribbon-icon">⇩</span>Import CSV</button><button data-ribbon-action="exportcsv"><span class="ribbon-icon">⇧</span>Eksport CSV</button><small>Pliki tekstowe</small></div>
-</div>
-<div class="ribbon-content" id="ribbon-tools" hidden>
-<div class="ribbon-group"><button data-ribbon-action="relations"><span class="ribbon-icon">⇄</span>Relacje</button><button data-ribbon-action="querysql"><span class="ribbon-icon">⌘</span>SQL</button><small>Analiza</small></div>
-<div class="ribbon-group"><button data-ribbon-action="sample"><span class="ribbon-icon">◈</span>Baza przykładowa</button><button data-ribbon-action="newdb"><span class="ribbon-icon">＋</span>Nowa baza</button><small>Baza danych</small></div>
-</div>
-<div class="ribbon-content" id="ribbon-query-design" hidden>
-<div class="ribbon-group"><button data-query-mode="design"><span class="ribbon-icon" aria-hidden="true">▤</span>Widok projektu</button><button data-query-mode="sql"><span class="ribbon-icon" aria-hidden="true">‹›</span>Widok SQL</button><button data-query-mode="results"><span class="ribbon-icon" aria-hidden="true">▦</span>Arkusz danych</button><small>Widoki</small></div>
-<div class="ribbon-group"><button data-ribbon-action="queryrun"><span class="ribbon-icon" aria-hidden="true">!</span>Uruchom</button><button data-ribbon-action="savequery"><span class="ribbon-icon" aria-hidden="true">▣</span>Zapisz</button><small>Wyniki</small></div>
-<div class="ribbon-group"><button data-ribbon-action="querysources"><span class="ribbon-icon" aria-hidden="true">⊞</span>Dodaj tabele</button><small>Konfiguracja kwerendy</small></div>
-</div></div>
+<section class="file-view" id="fileView" aria-label="Plik" hidden>
+<nav class="file-menu" aria-label="Menu Plik">
+<button id="closeFileMenu" type="button" aria-label="Wróć do bazy">←</button>
+<button type="button" data-file-tab="info">Informacje</button><button type="button" data-file-tab="new">Nowy</button><button type="button" data-file-tab="open">Otwórz</button><button type="button" data-file-tab="save">Zapisz jako</button><button type="button" data-file-tab="options">Opcje</button>
+</nav>
+<div class="file-info">
+<section data-file-pane="info"><h2>Informacje</h2><h3 id="fileDbName">Baza lokalna</h3><p id="fileDbInfo"></p><p>Baza jest zapisywana w tej przeglądarce. Wyeksportuj plik, aby przenieść dane lub zrobić kopię.</p><div class="file-cards"><button type="button" class="office-command" data-ribbon-action="backup"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h13l3 3v15H4z M8 3v6h8V3 M8 21v-7h8v7"/></svg><span>Utwórz kopię zapasową</span></button><button type="button" class="office-command" data-ribbon-action="integrity"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l9-3 9 3v6c0 4-4 7-9 10-5-3-9-6-9-10z M8 12l3 3 5-6"/></svg><span>Sprawdź integralność bazy</span></button></div></section>
+<section data-file-pane="new" hidden><h2>Nowy</h2><div class="file-cards"><button type="button" class="office-command" data-ribbon-action="newdb"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M3 9h18 M3 14h18 M9 9v10 M15 9v10"/></svg><span>Pusta baza danych</span></button><button type="button" class="office-command" data-ribbon-action="sample"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h8v6H2z M14 15h8v6h-8z M6 9v5h12v1"/></svg><span>Baza przykładowa</span></button></div><p>Utworzenie nowej lub przykładowej bazy wymaga potwierdzenia, ponieważ zastępuje otwartą bazę.</p></section>
+<section data-file-pane="open" hidden><h2>Otwórz</h2><div class="file-cards"><button type="button" class="office-command" data-ribbon-action="importdb"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13v7h18v-7 M12 3v12 M8 11l4 4 4-4"/></svg><span>Przeglądaj pliki SQLite</span></button><button type="button" class="office-command" data-ribbon-action="fileback"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M3 9h18 M3 14h18 M9 9v10 M15 9v10"/></svg><span>Wróć do bieżącej bazy</span></button></div><p>Obsługiwane pliki: .sqlite, .sqlite3 i .db. Pliki .accdb i .mdb nie są otwierane.</p></section>
+<section data-file-pane="save" hidden><h2>Zapisz jako</h2><div class="file-cards"><button type="button" class="office-command" data-ribbon-action="exportdb"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h13l3 3v15H4z M8 3v6h8V3 M8 21v-7h8v7"/></svg><span>Zapisz bazę jako .sqlite</span></button><button type="button" class="office-command" data-ribbon-action="backup"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13v7h18v-7 M12 15V3 M8 7l4-4 4 4"/></svg><span>Utwórz kopię zapasową</span></button></div></section>
+<section data-file-pane="options" hidden><h2>Opcje bazy danych</h2><label><input id="prefDocumentTabs" type="checkbox" checked> Wyświetlaj karty dokumentów</label><label><input id="prefNav" type="checkbox" checked> Wyświetlaj okienko nawigacji</label><label>Motyw pakietu Office<select id="prefTheme"><option value="colorful">Kolorowy</option><option value="white">Biały</option><option value="dark">Ciemnoszary</option></select></label></section>
+</div></section>
 <main>
-<section class="hero"><h1>Baza danych</h1><p>Arkusz danych · Projekt tabeli · Kwerendy · SQLite</p></section>
-<div class="shell">
-<aside class="panel">
-<h2 class="nav-title"><span>Wszystkie obiekty programu</span><button id="collapseNavigation" type="button" aria-label="Zwiń panel">«</button></h2><div id="dbInfo" class="muted">Ładowanie silnika…</div>
-<div class="actions"><button id="newDb" type="button">Nowa baza</button><button id="sampleDb" type="button">Przykład</button></div><div class="actions"><button id="backupNow" type="button">Kopia bezpieczeństwa</button></div>
-<div class="actions"><button id="downloadDb" class="primary" type="button">Eksport .sqlite</button><button id="loadDb" type="button">Import .sqlite</button><input id="dbFile" type="file" accept=".sqlite,.db,.sqlite3,application/vnd.sqlite3" hidden></div>
-<div class="navigation-filter">Wszystkie obiekty ▾</div><input id="objectSearch" type="search" placeholder="Szukaj..." aria-label="Szukaj obiektów"><div id="projectTree"><details open><summary>Tabele</summary><div id="tables"></div></details><details open><summary>Kwerendy</summary><div id="projectQueries"></div></details><details><summary>Formularze</summary><div id="projectForms"></div></details><details><summary>Raporty</summary><div id="projectReports"></div></details></div><div class="actions"><button id="addTable" class="primary">+ Tabela</button><button id="openDesign" type="button">Widok projektu</button></div>
-<p class="muted">Automatyczny zapis w pamięci tej przeglądarki (IndexedDB). Eksportuj kopię, jeśli dane są ważne.</p>
+<div class="shell" id="accessShell">
+<aside class="panel" id="accessNavigation" aria-label="Okienko nawigacji">
+<h2 class="nav-title"><label class="sr-only" for="navType">Kategoria obiektów</label><select id="navType"><option value="all">Wszystkie obiekty programu</option><option value="tables">Tabele</option><option value="queries">Kwerendy</option><option value="forms">Formularze</option><option value="reports">Raporty</option></select><button id="collapseNavigation" type="button" aria-label="Zwiń panel" title="Zwiń panel (F11)">«</button></h2>
+<div class="nav-content"><div class="nav-search"><input id="objectSearch" type="search" placeholder="Szukaj…" aria-label="Szukaj obiektów"><span aria-hidden="true">⌕</span></div>
+<div id="projectTree"><details data-nav-group="tables" open><summary>Tabele</summary><div id="tables"></div></details><details data-nav-group="queries" open><summary>Kwerendy</summary><div id="projectQueries"></div></details><details data-nav-group="forms"><summary>Formularze</summary><div id="projectForms"></div></details><details data-nav-group="reports"><summary>Raporty</summary><div id="projectReports"></div></details></div>
+<div class="nav-foot" id="dbInfo">Ładowanie silnika…</div></div>
 </aside>
+<div class="nav-resize" id="navResize" role="separator" aria-label="Szerokość okienka nawigacji" aria-orientation="vertical" aria-valuemin="156" aria-valuemax="420" aria-valuenow="218" tabindex="0"></div>
 <section class="panel access-workspace">
-<div class="object-tabs" id="objectTabs" role="tablist" aria-label="Otwarte obiekty"><span class="object-hint">Otwórz tabelę albo inny obiekt</span></div>
-<div class="tabs" role="tablist" aria-label="Widoki i typy obiektów">
-<button class="active" data-tab="data" aria-selected="true">Tabele</button>
-<button data-tab="query" aria-selected="false">Kwerendy SQL</button>
-<button data-tab="design" aria-selected="false">Projekt tabeli</button><button data-tab="relations" aria-selected="false">Relacje</button>
-<button data-tab="forms" aria-selected="false">Formularze</button>
-<button data-tab="reports" aria-selected="false">Raporty</button>
-</div>
+<div id="objectTabs" class="object-tabs" role="tablist" aria-label="Otwarte obiekty"></div>
+<nav id="documentMenu" class="document-menu" aria-label="Menu karty dokumentu" hidden>
+<button type="button" data-doc-action="view">Przełącz widok</button><button type="button" data-doc-action="close">Zamknij</button><button type="button" data-doc-action="others">Zamknij pozostałe</button><button type="button" data-doc-action="all">Zamknij wszystkie</button>
+</nav>
+<div id="emptyDocument" hidden><p>Nie ma otwartych dokumentów.</p><span>Otwórz obiekt w okienku nawigacji lub wybierz kartę „Tworzenie”.</span></div>
 <div id="status" class="status" role="status" aria-live="polite"></div>
+<div id="commandTargets" hidden>
+<button id="newDb" type="button">Nowa baza</button><button id="sampleDb" type="button">Przykład</button><button id="backupNow" type="button">Kopia bezpieczeństwa</button><button id="downloadDb" type="button">Eksport .sqlite</button><button id="loadDb" type="button">Import .sqlite</button><input id="dbFile" type="file" accept=".sqlite,.db,.sqlite3,application/vnd.sqlite3" hidden><button id="addTable" type="button">Tabela</button><button id="openDesign" type="button">Widok projektu</button>
+</div>
 <section class="tab" id="tab-data">
 <h2 id="tableTitle">Dane tabeli</h2>
-<div class="toolbar"><button id="addRow" class="primary">+ Dodaj rekord</button><button id="renameTable" type="button">Zmień nazwę tabeli</button><button id="deleteTable" type="button" class="danger">Usuń tabelę</button><button id="importCsv">Import CSV</button><button id="exportCsv">Eksport CSV</button><input id="csvFile" type="file" accept=".csv,text/csv" hidden><label>Wyszukiwanie w rekordach<input id="filter" type="search" placeholder="Filtruj widoczne wiersze"></label></div>
+<div class="toolbar datasheet-tools"><button id="addRow" class="primary compat-command">+ Dodaj rekord</button><button id="renameTable" class="compat-command" type="button">Zmień nazwę tabeli</button><button id="deleteTable" type="button" class="danger compat-command">Usuń tabelę</button><button class="compat-command" id="importCsv">Import CSV</button><button class="compat-command" id="exportCsv">Eksport CSV</button><input id="csvFile" type="file" accept=".csv,text/csv" hidden><label class="datasheet-find" id="findControl" hidden>Znajdź w rekordach<input id="filter" type="search" placeholder="Filtruj widoczne wiersze"></label></div>
 <div id="newTableForm" hidden>
 <fieldset><legend>Nowa tabela</legend><label>Nazwa tabeli<input id="tableName" placeholder="np. Klienci"></label><p class="muted">Każdy wiersz definicji to: <code>nazwa | typ | opcjonalny klucz obcy</code>. Dostępne: Krótki tekst, Długi tekst, Liczba, Duża liczba, Dziesiętna, Waluta, Data, Data/Godzina, Tak/Nie, Hiperłącze, GUID oraz typy SQLite. Wpisz nazwę typu z poniższej listy. Pole ID ma już autonumerowanie.</p><label>Przykładowe typy do skopiowania<select id="typePreset"><option value="">Wybierz typ</option></select></label><p class="muted" id="typeDescription">Typy Access są odwzorowywane na SQLite, nie są natywnymi typami Access.</p><textarea id="tableFields" spellcheck="false" placeholder="Imie | TEXT&#10;Wiek | INTEGER&#10;Miasto | TEXT&#10;KlientID | INTEGER | Klienci.ID"></textarea><p class="muted">Przykład: <code>Nazwa | SHORT_TEXT</code>, <code>Opis | LONG_TEXT</code>, <code>Cena | CURRENCY</code>, <code>DataZakupu | DATE</code>, <code>Aktywny | YESNO</code>.</p><div class="actions"><button id="saveTable" class="primary">Utwórz tabelę</button><button id="cancelTable">Anuluj</button></div></fieldset></div>
 <div class="tablewrap" id="dataTable"></div><div class="record-navigator"><span>Rekordy:</span><button id="recordFirst">|◀</button><button id="recordPrevious">◀</button><span id="recordCounter">—</span><button id="recordNext">▶</button><button id="recordLast">▶|</button><button id="recordNew">✳</button><span id="dataInfo" class="muted"></span></div>
@@ -367,7 +443,7 @@ function fieldKind(type){const t=String(type||'').toUpperCase();if(/YESNO|BOOLEA
 function setupTypes(){for(const def of FIELD_TYPES){const opt=document.createElement('option');opt.value=def[0];opt.textContent=def[1];$('designType').append(opt);const p=opt.cloneNode(true);$('typePreset').append(p)}$('designType').value='SHORT_TEXT';$('typePreset').onchange=()=>{const def=TYPE_BY_NAME[$('typePreset').value];$('typeDescription').textContent=def?def[3]:'Typy Access są odwzorowywane na SQLite, nie są natywnymi typami Access.'}}
 
 function status(message,error=false){$('status').textContent=message;$('status').classList.toggle('error',error)}
-function saveQueries(){try{localStorage.setItem(storageName+':queries',JSON.stringify(storedQueries));localStorage.setItem(storageName+':query-designs',JSON.stringify(queryDesigns))}catch{}renderQueryList();if(db)renderProjectObjects()}
+function saveQueries(){try{localStorage.setItem(storageName+':queries',JSON.stringify(storedQueries));localStorage.setItem(storageName+':query-designs',JSON.stringify(queryDesigns))}catch{}renderQueryList();if(db){renderProjectObjects();filterNavigation();refreshNavigationHighlight()}}
 function readQueries(){try{Object.assign(queryDesigns,JSON.parse(localStorage.getItem(storageName+':query-designs')||'{}'))}catch{}try{storedQueries=Object.assign(Object.create(null),JSON.parse(localStorage.getItem(storageName+':queries')||'{}'))}catch{storedQueries=Object.create(null)}}
 function openStorage(){return new Promise((resolve,reject)=>{const r=indexedDB.open(storageName,version);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 async function persisted(){const s=await openStorage();return new Promise((resolve,reject)=>{const tx=s.transaction('files','readonly'),r=tx.objectStore('files').get('main');r.onsuccess=()=>{resolve(r.result);s.close()};r.onerror=()=>{reject(r.error);s.close()}})}
@@ -379,11 +455,34 @@ function bytes(content,name,type='application/octet-stream'){const url=URL.creat
 function csvEncode(rows){return rows.map(row=>row.map(v=>{const s=v===null||v===undefined?'':String(v);return /[";\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(';')).join('\r\n')}
 function csvParse(text){const lines=[];let row=[],field='',quotes=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(quotes&&text[i+1]==='"'){field+='"';i++}else quotes=!quotes}else if(!quotes&&(c===';'||c===','&&text.indexOf(';')<0)){row.push(field);field=''}else if(!quotes&&(c==='\n'||c==='\r')){if(c==='\r'&&text[i+1]==='\n')i++;row.push(field);if(row.some(x=>x!==''))lines.push(row);row=[];field=''}else field+=c}if(quotes)throw Error('Niepoprawny plik CSV: niedomknięty cudzysłów');row.push(field);if(row.some(x=>x!==''))lines.push(row);return lines}
 function drawGrid(target,head,rows,actions){const el=$(target);el.replaceChildren();if(!head.length){const p=document.createElement('p');p.className='muted';p.textContent='Brak danych do wyświetlenia.';el.append(p);return}const table=document.createElement('table'),thead=document.createElement('thead'),tr=document.createElement('tr');for(const h of head){const th=document.createElement('th');th.textContent=h;tr.append(th)}if(actions){const th=document.createElement('th');th.textContent='Akcje';tr.append(th)}if(target==='dataTable'){const th=document.createElement('th');th.className='row-selector';tr.prepend(th)}thead.append(tr);table.append(thead);const body=document.createElement('tbody');for(const [rowIndex,row] of rows.entries()){const tr=document.createElement('tr');if(target==='dataTable'){const td=document.createElement('td');td.className='row-selector';td.textContent=rowIndex===0?'▶':'';tr.append(td)}for(const value of row){const td=document.createElement('td');td.textContent=value===null?'NULL':value instanceof Uint8Array?'BLOB ('+value.length+' B)':String(value);tr.append(td)}if(actions){const td=document.createElement('td');actions(td,row,rowIndex);tr.append(td);if(target==='dataTable'){tr.tabIndex=0;tr.addEventListener('click',e=>{if(e.target.closest('button'))return;for(const item of body.children)item.classList.remove('selected-row');tr.classList.add('selected-row');$('recordCounter').textContent=(rowIndex+1)+' z '+rows.length});tr.addEventListener('dblclick',e=>{if(!e.target.closest('button'))td.querySelector('button')?.click()})}}body.append(tr)}table.append(body);el.append(table)}
-function selectTable(name){current=name;renderTables();renderData();renderForm();renderDesign();rememberObject('data',name)}
-function renderTables(){const box=$('tables');box.replaceChildren();const all=tables();if(!all.includes(current))current=all[0]||'';for(const name of all){const b=document.createElement('button');b.textContent='▤ '+name;b.className=name===current?'active':'';b.onclick=()=>{selectTable(name);tab('data')};box.append(b)}$('dbInfo').textContent=all.length+' tabel · zapis lokalny';renderReportSources();renderProjectObjects();renderQueryBuilderTables();qbeRefresh()}
-function tab(id){activeTab=id;for(const b of document.querySelectorAll('[data-tab]')){const on=b.dataset.tab===id;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on))}for(const section of document.querySelectorAll('.tab'))section.hidden=section.id!=='tab-'+id;if(id==='design')renderDesign();if(id==='relations')renderSchema();if(id==='forms')renderForm();if(id==='reports')renderReportSources();rememberObject(id,id==='query'?'':current);const queryRibbon=document.querySelector('[data-ribbon-tab="query-design"]');queryRibbon.hidden=id!=='query';if(id!=='query'&&queryRibbon.classList.contains('selected'))ribbonTab('home');$('accessViewStatus').textContent=({data:'Widok arkusza danych',design:'Widok projektu tabeli',query:'Widok SQL',relations:'Relacje',forms:'Widok formularza',reports:'Widok raportu'})[id]||id;if(id==='query')queryView(queryMode)}
+function selectTable(name){current=name;renderTables();renderData();renderForm();renderDesign()}
+function renderTables(){const box=$('tables');box.replaceChildren();const all=tables();if(!all.includes(current))current=all[0]||'';for(const name of all){const b=document.createElement('button');decorateNav(b,name,'table');b.onclick=()=>{selectTable(name);tab('data')};box.append(b)}$('dbInfo').textContent=all.length+' tabel · zapis lokalny';renderReportSources();renderProjectObjects();renderQueryBuilderTables();qbeRefresh();filterNavigation();refreshNavigationHighlight()}
+
+function tab(id, explicitName){
+ const family=id==='data'||id==='design'?'table':id;
+ const name=explicitName??(family==='query'?(selectedDoc()?.family==='query'?selectedDoc().name:'Kwerenda1'):family==='relations'?'Relacje':current);
+ const key=family+':'+name;
+ const old=selectedDoc();
+ if(old?.family==='query'&&old.key!==key)old.query=snapshotQueryTab();
+ let doc=openedObjects.find(x=>x.key===key);
+ if(!doc){doc={key,family,name,view:id};openedObjects.push(doc)}
+ selectedObject=key;doc.view=id;activeTab=id;
+ if(doc.query&&old?.key!==key)restoreQueryTab(doc.query);
+ document.querySelectorAll('.access-workspace > .tab').forEach(section=>section.hidden=section.id!=='tab-'+id);
+ $('emptyDocument').hidden=true;
+ if(id==='data')renderData();
+ if(id==='design')renderDesign();
+ if(id==='relations')renderSchema();
+ if(id==='forms')renderForm();
+ if(id==='reports'){renderReportSources();if(doc.name&&tables().includes(doc.name)){$('reportSource').value='table:'+doc.name;report()}}
+ syncRibbonContext(id);
+ $('accessViewStatus').textContent=({data:'Widok arkusza danych',design:'Widok projektu tabeli',query:'Widok SQL',relations:'Relacje',forms:'Widok formularza',reports:'Widok raportu'})[id]||id;
+ if(id==='query')queryView(queryMode);
+ renderObjectTabs();
+ if(db){refreshNavigationHighlight()}
+}
 function rowData(table){const cols=columns(table),hasRowid=db.exec("SELECT sql FROM sqlite_master WHERE name="+JSON.stringify(table))[0]?.values[0]?.[0]||'';if(/WITHOUT\s+ROWID/i.test(hasRowid))throw Error('Edycja tabel WITHOUT ROWID jest dostępna poprzez SQL');const stmt=db.prepare('SELECT rowid, * FROM '+q(table)+' LIMIT 500'),rows=[];while(stmt.step())rows.push(stmt.get());stmt.free();return {cols,rows}}
-function renderData(){const el=$('dataTable');el.replaceChildren();$('tableTitle').textContent=current?'Tabela: '+current:'Wybierz tabelę';if(!current){$('dataInfo').textContent='Utwórz tabelę, aby rozpocząć.';$('recordCounter').textContent='—';return}try{const {cols,rows}=rowData(current),needle=$('filter').value.toLocaleLowerCase('pl-PL');const filtered=rows.filter(row=>!needle||row.slice(1).some(v=>String(v??'').toLocaleLowerCase('pl-PL').includes(needle)));drawGrid('dataTable',cols.map(x=>x.name),filtered.map(row=>row.slice(1)),(td,unused,rowIndex)=>{const key=filtered[rowIndex]?.[0];const edit=document.createElement('button');edit.textContent='Edytuj';edit.onclick=()=>{tab('forms');editForm(key)};const del=document.createElement('button');del.className='danger';del.textContent='Usuń';del.onclick=()=>{if(!confirm('Usunąć rekord?'))return;try{db.run('DELETE FROM '+q(current)+' WHERE rowid=?',[key]);persist();renderData();status('Rekord usunięty')}catch(e){status(e.message,true)}};td.append(edit,del)});enableDatasheetEditing(filtered,cols,current);$('dataInfo').textContent='Widoczne: '+filtered.length+' · maks. 500';$('recordCounter').textContent=filtered.length?'1 z '+filtered.length:'0 z 0'}catch(e){$('dataInfo').textContent=e.message}}
+function renderData(){const el=$('dataTable');el.replaceChildren();$('tableTitle').textContent=current?'Tabela: '+current:'Wybierz tabelę';if(!current){$('dataInfo').textContent='Utwórz tabelę, aby rozpocząć.';$('recordCounter').textContent='—';return}try{const {cols,rows}=rowData(current),needle=$('filter').value.toLocaleLowerCase('pl-PL');const filtered=rows.filter(row=>!needle||row.slice(1).some(v=>String(v??'').toLocaleLowerCase('pl-PL').includes(needle)));const sorting=tableSort.get(current);if(sorting&&sorting.index<cols.length){const collator=new Intl.Collator('pl',{numeric:true,sensitivity:'base'});filtered.sort((a,b)=>sorting.direction*collator.compare(String(a[sorting.index+1]??''),String(b[sorting.index+1]??'')))}drawGrid('dataTable',cols.map(x=>x.name),filtered.map(row=>row.slice(1)),(td,unused,rowIndex)=>{const key=filtered[rowIndex]?.[0];const edit=document.createElement('button');edit.textContent='Edytuj';edit.onclick=()=>{tab('forms');editForm(key)};const del=document.createElement('button');del.className='danger';del.textContent='Usuń';del.onclick=()=>{if(!confirm('Usunąć rekord?'))return;try{db.run('DELETE FROM '+q(current)+' WHERE rowid=?',[key]);persist();renderData();status('Rekord usunięty')}catch(e){status(e.message,true)}};td.append(edit,del)});enableDatasheetEditing(filtered,cols,current);document.querySelectorAll('#dataTable th:not(.row-selector)').forEach((th,i)=>{if(i>=cols.length)return;th.tabIndex=0;th.title='Sortuj według: '+cols[i].name;th.onclick=()=>sortDatasheet(i);th.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sortDatasheet(i)}}});$('dataInfo').textContent='Widoczne: '+filtered.length+' · maks. 500';$('recordCounter').textContent=filtered.length?'1 z '+filtered.length:'0 z 0'}catch(e){$('dataInfo').textContent=e.message}}
 
 function enableDatasheetEditing(filtered,cols,tableName){
  const trs=[...document.querySelectorAll('#dataTable tbody tr')];
@@ -471,7 +570,7 @@ function drawRelationLines(){
 function renderSchema(){renderRelationDiagram();const el=$('schema');el.replaceChildren();for(const name of tables()){const div=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent=name;div.append(legend);const cols=columns(name);const ul=document.createElement('ul');for(const c of cols){const li=document.createElement('li');li.textContent=c.name+' — '+(c.type||'TEXT')+(c.pk?' · PRIMARY KEY':'')+(c.notnull?' · NOT NULL':'');ul.append(li)}div.append(ul);const rel=db.exec('PRAGMA foreign_key_list('+q(name)+')');if(rel.length){const title=document.createElement('strong');title.textContent='Relacje:';div.append(title);const list=document.createElement('ul');for(const row of rel[0].values){const li=document.createElement('li');li.textContent=row[3]+' → '+row[2]+'.'+row[4]+' · ON DELETE '+row[6];list.append(li)}div.append(list)}el.append(div)}if(!tables().length)el.textContent='Brak tabel.'}
 function runSQL(){const sql=$('queryCode').value.trim();if(!sql)return;const readOnly=/^\s*(?:SELECT|EXPLAIN)\b/i.test(sql)&&!/(?:;\s*[^\s-]|\b(?:INSERT|UPDATE|DELETE|DROP|ALTER|REPLACE|CREATE|ATTACH|DETACH|VACUUM)\b)/i.test(sql);if(!readOnly&&!confirm('To polecenie SQL może zmienić lub usunąć dane. Czy chcesz je wykonać? Warto najpierw pobrać kopię .sqlite.'))return;try{const before=db.getRowsModified();const result=db.exec(sql);lastQuery=result.length?result[result.length-1]:null;renderQueryResult();if(db.getRowsModified()!==before||!/^\s*(SELECT|PRAGMA|EXPLAIN)\b/i.test(sql)){persist();renderTables();renderData()}$('queryInfo').textContent='Kwerenda wykonana · wyniki: '+(lastQuery?.values.length??0)+' · zmienionych rekordów: '+db.getRowsModified();status('SQL wykonany pomyślnie');return true}catch(e){status('Błąd SQL: '+e.message,true);$('queryInfo').textContent=e.message;return false}}
 function renderQueryResult(){const v=lastQuery;drawGrid('queryResult',v?.columns||[],(v?.values||[]).slice(0,500));}
-function renderProjectObjects(){for(const [id,names,onclick] of [['projectQueries',Object.keys(storedQueries).sort(),name=>openSavedQuery(name)],['projectForms',tables(),name=>{selectTable(name);tab('forms')}],['projectReports',tables(),name=>{selectTable(name);tab('reports');$('reportSource').value='table:'+name;report()}]]){const box=$(id);box.replaceChildren();if(!names.length){const p=document.createElement('span');p.className='muted';p.textContent='Brak obiektów';box.append(p)}for(const name of names){const b=document.createElement('button');b.textContent=name;b.onclick=()=>onclick(name);box.append(b)}}}
+function renderProjectObjects(){for(const [id,names,onclick] of [['projectQueries',Object.keys(storedQueries).sort(),name=>openSavedQuery(name)],['projectForms',tables(),name=>{selectTable(name);tab('forms')}],['projectReports',tables(),name=>{selectTable(name);tab('reports');$('reportSource').value='table:'+name;report()}]]){const box=$(id);box.replaceChildren();if(!names.length){const p=document.createElement('span');p.className='muted';p.textContent='Brak obiektów';box.append(p)}for(const name of names){const b=document.createElement('button');decorateNav(b,name,id==='projectQueries'?'query':id==='projectForms'?'forms':'reports');b.onclick=()=>onclick(name);box.append(b)}}}
 function renderQueryBuilderTables(){const s=$('builderTable'),prev=s.value;s.replaceChildren();for(const name of tables()){const o=document.createElement('option');o.value=name;o.textContent=name;s.append(o)}if(tables().includes(prev))s.value=prev;renderBuilderColumns()}
 function renderBuilderColumns(){const box=$('builderColumns'),join=$('builderJoin'),group=$('builderGroup'),sort=$('builderSort');box.replaceChildren();join.replaceChildren();group.replaceChildren();sort.replaceChildren();for(const [select,label] of [[join,'Bez połączenia'],[group,'Nie grupuj'],[sort,'Bez sortowania']]){const opt=document.createElement('option');opt.value='';opt.textContent=label;select.append(opt)}const base=$('builderTable').value;if(!base)return;for(const col of columns(base)){const o=document.createElement('option');o.value=col.name;o.textContent=col.name;o.selected=true;box.append(o);for(const select of [group,sort]){const opt=document.createElement('option');opt.value=col.name;opt.textContent=col.name;select.append(opt)}}for(const other of tables().filter(x=>x!==base)){const connection=findJoin(base,other);if(connection){const opt=document.createElement('option');opt.value=other;opt.textContent=other+' (relacja FK)';join.append(opt)}}}
 function findJoin(left,right){const fk=(table)=>db.exec('PRAGMA foreign_key_list('+q(table)+')')[0]?.values||[];for(const r of fk(left)){if(r[2]===right)return {left:left,leftField:r[3],right,rightField:r[4]||'ID'}}for(const r of fk(right)){if(r[2]===left)return {left:right,leftField:r[3],right:left,rightField:r[4]||'ID'}}return null}
@@ -487,7 +586,7 @@ function qbeLiteral(v){const s=qbeUnquote(String(v));if(/^-?(?:\d+(?:\.\d*)?|\.\
 let queryMode='design',qbeReady=false,qbeLastSQL='',queryDesigns=Object.create(null),loadedQueryName='';
 const qbeColumns=[],qbeSources=[],qbePositions=new Map(),qbeManual=[],qbeRows=['field','table','sort','show','criteria','or'];
 function queryView(mode,open=false){
- if(open&&activeTab!=='query')tab('query');
+ if(open&&activeTab!=='query'){openQueryDesign();}
  queryMode=mode;
  document.querySelectorAll('[data-query-pane]').forEach(p=>p.hidden=p.dataset.queryPane!==mode);
  document.querySelectorAll('[data-query-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.queryMode===mode)));
@@ -495,7 +594,7 @@ function queryView(mode,open=false){
  if(mode==='design'&&qbeReady)requestAnimationFrame(qbeDrawLinks);
 }
 function openQueryDesign(){tab('query');queryView('design');ribbonTab('query-design')}
-function openQuerySQL(){tab('query');queryView('sql')}
+function openQuerySQL(){tab('query');queryView('sql');ribbonTab('query-design')}
 function queryRunCurrent(){
  if(queryMode==='design'){try{qbeBuildSQL()}catch(e){status(e.message,true);return}}
  if(!db)return status('Baza jeszcze się ładuje.',true);
@@ -715,7 +814,10 @@ document.querySelectorAll('[data-field-properties]').forEach(b=>b.onclick=()=>{
 
 function openSavedQuery(name,forceSQL=false){
  if(!Object.hasOwn(storedQueries,name))return;
- const sql=storedQueries[name],saved=queryDesigns[name];loadedQueryName=name;
+ const prev=openedObjects.find(d=>d.key==='query:'+name);
+ if(prev?.key===selectedObject&&!forceSQL){openQueryDesign();return}
+ if(prev?.query&&!forceSQL){openDoc(prev);return}
+ const sql=storedQueries[name],saved=queryDesigns[name];tab('query',name);loadedQueryName=name;
  if(!forceSQL&&saved?.sql===sql&&qbeReady&&saved.sources.every(t=>tables().includes(t))){
   qbeSources.splice(0,qbeSources.length,...saved.sources);qbeManual.splice(0,qbeManual.length,...saved.joins);
   qbePositions.clear();for(const [t,pos] of saved.positions)qbePositions.set(t,pos);
@@ -736,18 +838,18 @@ function report(){const source=$('reportSource').value;if(!source)return status(
 async function init(){try{if(typeof initSqlJs!=='function')throw Error('Nie udało się pobrać biblioteki sql.js — sprawdź połączenie z internetem');SQL=await initSqlJs({locateFile:n=>'https://cdn.jsdelivr.net/npm/sql.js@1.17.0/dist/'+n});const saved=await persisted().catch(()=>null);db=saved?new SQL.Database(new Uint8Array(saved)):new SQL.Database();db.exec('PRAGMA foreign_keys=ON');readQueries();renderQueryList();renderTables();renderData();status(saved?'Wczytano bazę zapisaną w przeglądarce':'Nowa baza gotowa · utwórz tabelę lub wczytaj plik')}catch(e){status('Nie można uruchomić bazy danych: '+e.message,true);$('dbInfo').textContent='Błąd uruchamiania'}}
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>b.dataset.tab==='query'?openQueryDesign():tab(b.dataset.tab));
 document.querySelectorAll('[data-query-mode]').forEach(b=>b.onclick=()=>queryView(b.dataset.queryMode,true));
-$('newDb').onclick=()=>{if(!confirm('Utworzyć pustą bazę? Niezapisane do pliku dane bieżącej bazy zostaną zastąpione.'))return;db.close();db=new SQL.Database();db.exec('PRAGMA foreign_keys=ON');current='';persist();renderTables();renderData();status('Utworzono pustą bazę')};
-$('sampleDb').onclick=()=>{if(!confirm('Wczytać przykładową bazę? Zastąpi ona bieżącą bazę.'))return;db.close();db=new SQL.Database();db.exec('PRAGMA foreign_keys=ON');db.exec("CREATE TABLE Klienci(ID INTEGER PRIMARY KEY,Imie TEXT NOT NULL,Miasto TEXT); CREATE TABLE Zgloszenia(ID INTEGER PRIMARY KEY,KlientID INTEGER NOT NULL,Opis TEXT,Status TEXT,FOREIGN KEY(KlientID) REFERENCES Klienci(ID)); INSERT INTO Klienci(Imie,Miasto) VALUES('Anna','Warszawa'),('Marek','Kraków'); INSERT INTO Zgloszenia(KlientID,Opis,Status) VALUES(1,'Pralka','Nowe'),(2,'Lodówka','W toku');");current='Klienci';persist();renderTables();renderData();status('Załadowano przykładową bazę: Klienci i Zgloszenia')};
+$('newDb').onclick=()=>{if(!confirm('Utworzyć pustą bazę? Niezapisane do pliku dane bieżącej bazy zostaną zastąpione.'))return;db.close();db=new SQL.Database();db.exec('PRAGMA foreign_keys=ON');current='';shellDbName('Baza lokalna');closeAllDocs();persist();renderTables();status('Utworzono pustą bazę')};
+$('sampleDb').onclick=()=>{if(!confirm('Wczytać przykładową bazę? Zastąpi ona bieżącą bazę.'))return;db.close();db=new SQL.Database();db.exec('PRAGMA foreign_keys=ON');db.exec("CREATE TABLE Klienci(ID INTEGER PRIMARY KEY,Imie TEXT NOT NULL,Miasto TEXT); CREATE TABLE Zgloszenia(ID INTEGER PRIMARY KEY,KlientID INTEGER NOT NULL,Opis TEXT,Status TEXT,FOREIGN KEY(KlientID) REFERENCES Klienci(ID)); INSERT INTO Klienci(Imie,Miasto) VALUES('Anna','Warszawa'),('Marek','Kraków'); INSERT INTO Zgloszenia(KlientID,Opis,Status) VALUES(1,'Pralka','Nowe'),(2,'Lodówka','W toku');");current='Klienci';shellDbName('Baza przykładowa');closeAllDocs();persist();renderTables();tab('data');status('Załadowano przykładową bazę: Klienci i Zgloszenia')};
 $('downloadDb').onclick=()=>{bytes(db.export(),'s8t1a3-baza.sqlite');status('Wyeksportowano plik SQLite')};
 $('loadDb').onclick=()=>$('dbFile').click();
-$('dbFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const test=new SQL.Database(new Uint8Array(await f.arrayBuffer()));const result=test.exec('PRAGMA integrity_check');if(result[0]?.values[0]?.[0]!=='ok'){test.close();throw Error('Uszkodzony plik SQLite')}test.exec('PRAGMA foreign_keys=ON');db.close();db=test;current='';persist();renderTables();renderData();status('Zaimportowano '+f.name)}catch(ex){status('Błąd importu: '+ex.message,true)}e.target.value=''};
+$('dbFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const test=new SQL.Database(new Uint8Array(await f.arrayBuffer()));const result=test.exec('PRAGMA integrity_check');if(result[0]?.values[0]?.[0]!=='ok'){test.close();throw Error('Uszkodzony plik SQLite')}test.exec('PRAGMA foreign_keys=ON');db.close();db=test;current='';shellDbName(f.name);closeAllDocs();persist();renderTables();if(current)tab('data');status('Zaimportowano '+f.name)}catch(ex){status('Błąd importu: '+ex.message,true)}e.target.value=''};
 $('openDesign').onclick=()=>tab('design');
 $('builderTable').onchange=renderBuilderColumns;
 $('buildSql').onclick=()=>{const table=$('builderTable').value;if(!table)return status('Wybierz tabelę',true);const join=$('builderJoin').value,relationship=join?findJoin(table,join):null;if(join&&!relationship)return status('Nie znaleziono relacji FK — użyj ręcznie JOIN w SQL',true);const cols=[...$('builderColumns').selectedOptions].map(x=>q(table)+'.'+q(x.value));const group=$('builderGroup').value,sort=$('builderSort').value,where=$('builderWhere').value.trim();const limit=Number($('builderLimit').value);if(!Number.isSafeInteger(limit)||limit<1||limit>10000)return status('Limit musi wynosić od 1 do 10000',true);const sql='SELECT '+(cols.length?cols.join(', '):q(table)+'.*')+(join?', '+q(join)+'.*':'')+' FROM '+q(table)+(relationship?' LEFT JOIN '+q(join)+' ON '+q(relationship.left)+'.'+q(relationship.leftField)+' = '+q(relationship.right)+'.'+q(relationship.rightField):'')+(where?' WHERE '+where:'')+(group?' GROUP BY '+q(table)+'.'+q(group):'')+(sort?' ORDER BY '+q(table)+'.'+q(sort)+' '+$('builderDirection').value:'')+' LIMIT '+limit+';';$('queryCode').value=sql;openQuerySQL();status('Utworzono zapytanie. Sprawdź SQL i kliknij Uruchom kwerendę.')};
 $('designAdd').onclick=()=>{if(!current)return status('Wybierz tabelę',true);const name=$('designField').value.trim();if(!/^[\p{L}_][\p{L}\p{N}_ ]{0,55}$/u.test(name))return status('Niepoprawna nazwa pola',true);if(columns(current).some(c=>c.name.toLowerCase()===name.toLowerCase()))return status('Pole już istnieje',true);try{db.run('ALTER TABLE '+q(current)+' ADD COLUMN '+q(name)+' '+resolveFieldType($('designType').value,name).sql);persist();renderDesign();renderData();renderForm();renderBuilderColumns();$('designField').value='';status('Pole dodane: '+name)}catch(e){status(e.message,true)}};
-$('addTable').onclick=()=>{$('newTableForm').hidden=false;tab('data');$('tableName').focus()};
+$('addTable').onclick=()=>beginTable('data');
 $('cancelTable').onclick=()=>$('newTableForm').hidden=true;
-$('saveTable').onclick=()=>{try{const name=$('tableName').value.trim();if(!/^[\p{L}_][\p{L}\p{N}_ ]{0,55}$/u.test(name))throw Error('Nieprawidłowa nazwa tabeli');if(tables().includes(name))throw Error('Tabela już istnieje');const lines=$('tableFields').value.split('\n').map(x=>x.trim()).filter(Boolean),parts=['"ID" INTEGER PRIMARY KEY AUTOINCREMENT'],foreign=[];for(const line of lines){const [field,type='TEXT',target='']=line.split('|').map(x=>x.trim());if(!/^[\p{L}_][\p{L}\p{N}_ ]{0,55}$/u.test(field)||field.toLowerCase()==='id')throw Error('Niepoprawna nazwa pola: '+field);parts.push(q(field)+' '+resolveFieldType(type,field).sql);if(target){const m=target.match(/^([\p{L}_][\p{L}\p{N}_ ]*)\.([\p{L}_][\p{L}\p{N}_ ]*)$/u);if(!m)throw Error('Relacja musi mieć postać Tabela.Pole');foreign.push('FOREIGN KEY ('+q(field)+') REFERENCES '+q(m[1])+'('+q(m[2])+')')}}db.run('CREATE TABLE '+q(name)+' ('+[...parts,...foreign].join(',')+')');current=name;persist();renderTables();renderData();$('newTableForm').hidden=true;status('Utworzono tabelę '+name)}catch(e){status(e.message,true)}};
+$('saveTable').onclick=()=>{try{const name=$('tableName').value.trim();if(!/^[\p{L}_][\p{L}\p{N}_ ]{0,55}$/u.test(name))throw Error('Nieprawidłowa nazwa tabeli');if(tables().includes(name))throw Error('Tabela już istnieje');const lines=$('tableFields').value.split('\n').map(x=>x.trim()).filter(Boolean),parts=['"ID" INTEGER PRIMARY KEY AUTOINCREMENT'],foreign=[];for(const line of lines){const [field,type='TEXT',target='']=line.split('|').map(x=>x.trim());if(!/^[\p{L}_][\p{L}\p{N}_ ]{0,55}$/u.test(field)||field.toLowerCase()==='id')throw Error('Niepoprawna nazwa pola: '+field);parts.push(q(field)+' '+resolveFieldType(type,field).sql);if(target){const m=target.match(/^([\p{L}_][\p{L}\p{N}_ ]*)\.([\p{L}_][\p{L}\p{N}_ ]*)$/u);if(!m)throw Error('Relacja musi mieć postać Tabela.Pole');foreign.push('FOREIGN KEY ('+q(field)+') REFERENCES '+q(m[1])+'('+q(m[2])+')')}}db.run('CREATE TABLE '+q(name)+' ('+[...parts,...foreign].join(',')+')');current=name;persist();renderTables();$('newTableForm').hidden=true;tab(newTableView);status('Utworzono tabelę '+name)}catch(e){status(e.message,true)}};
 $('addRow').onclick=()=>{if(!current)return status('Wybierz tabelę',true);tab('forms');renderForm()};
 $('filter').oninput=renderData;
 $('importCsv').onclick=()=>{if(!current)return status('Wybierz tabelę',true);$('csvFile').click()};
@@ -759,26 +861,217 @@ $('backupNow').onclick=()=>$('downloadDb').click();
 $('backupBeforeSql').onclick=()=>$('downloadDb').click();
 $('explainQuery').onclick=()=>{try{const sql=$('queryCode').value.trim();if(!/^SELECT\b/i.test(sql)||/;\s*\S/.test(sql.slice(0,-1)))throw Error('Plan jest dostępny dla pojedynczej kwerendy SELECT');const v=db.exec('EXPLAIN QUERY PLAN '+sql)[0];$('queryPlan').hidden=false;$('queryPlan').textContent=v? v.values.map(row=>row.map((x,i)=>v.columns[i]+': '+x).join(' | ')).join('\n'):'Brak danych planu';status('Plan zapytania wygenerowany')}catch(e){$('queryPlan').hidden=true;status('Nie można pokazać planu: '+e.message,true)}};
 $('validateDb').onclick=()=>{try{const v=db.exec('PRAGMA integrity_check')[0]?.values||[];const fk=db.exec('PRAGMA foreign_key_check')[0]?.values||[];const ok=v.length===1&&v[0][0]==='ok'&&fk.length===0;status(ok?'Integralność bazy i relacji: OK':'Wykryto problemy: '+v.slice(0,3).map(x=>x[0]).join('; ')+'; błędne relacje: '+fk.length,!ok)}catch(e){status('Kontrola integralności nie powiodła się: '+e.message,true)}};
-$('renameTable').onclick=()=>{if(!current)return status('Najpierw wybierz tabelę',true);const old=current,name=prompt('Nowa nazwa tabeli:',old)?.trim();if(!name||name===old)return;if(!/^[\p{L}_][\p{L}\p{N}_ ]{0,55}$/u.test(name))return status('Niepoprawna nazwa tabeli',true);if(tables().some(x=>x.toLowerCase()===name.toLowerCase()))return status('Tabela o tej nazwie istnieje',true);try{db.run('ALTER TABLE '+q(old)+' RENAME TO '+q(name));current=name;persist();renderTables();renderData();renderForm();renderDesign();status('Zmieniono nazwę tabeli '+old+' na '+name)}catch(e){status('Nie można zmienić nazwy: '+e.message,true)}};
-$('deleteTable').onclick=()=>{if(!current)return status('Najpierw wybierz tabelę',true);const name=current;const confirmation=prompt('Usunięcie tabeli jest nieodwracalne. Aby usunąć tabelę, wpisz dokładnie jej nazwę: '+name);if(confirmation!==name)return;try{db.run('DROP TABLE '+q(name));current='';persist();renderTables();renderData();renderSchema();renderForm();status('Tabela '+name+' została usunięta. Przywracanie wymaga kopii zapasowej.')}catch(e){status('Nie można usunąć tabeli: '+e.message,true)}};
+$('renameTable').onclick=()=>{if(!current)return status('Najpierw wybierz tabelę',true);const old=current,name=prompt('Nowa nazwa tabeli:',old)?.trim();if(!name||name===old)return;if(!/^[\p{L}_][\p{L}\p{N}_ ]{0,55}$/u.test(name))return status('Niepoprawna nazwa tabeli',true);if(tables().some(x=>x.toLowerCase()===name.toLowerCase()))return status('Tabela o tej nazwie istnieje',true);try{db.run('ALTER TABLE '+q(old)+' RENAME TO '+q(name));current=name;renameTableDocs(old,name);persist();renderTables();renderData();renderForm();renderDesign();status('Zmieniono nazwę tabeli '+old+' na '+name)}catch(e){status('Nie można zmienić nazwy: '+e.message,true)}};
+$('deleteTable').onclick=()=>{if(!current)return status('Najpierw wybierz tabelę',true);const name=current;const confirmation=prompt('Usunięcie tabeli jest nieodwracalne. Aby usunąć tabelę, wpisz dokładnie jej nazwę: '+name);if(confirmation!==name)return;try{db.run('DROP TABLE '+q(name));current='';dropTableDocs(name);persist();renderTables();renderData();renderSchema();renderForm();status('Tabela '+name+' została usunięta. Przywracanie wymaga kopii zapasowej.')}catch(e){status('Nie można usunąć tabeli: '+e.message,true)}};
 
 $('queryCsv').onclick=()=>{if(!lastQuery)return status('Najpierw uruchom kwerendę SELECT',true);bytes('\uFEFF'+csvEncode([lastQuery.columns,...lastQuery.values]),'wynik-kwerendy.csv','text/csv;charset=utf-8')};
-$('saveQuery').onclick=()=>{if(queryMode==='design'){try{qbeBuildSQL()}catch(e){status(e.message,true);return}}const name=prompt('Nazwa kwerendy:',loadedQueryName)?.trim();if(!name)return;const sql=$('queryCode').value;if(Object.hasOwn(storedQueries,name)&&!confirm('Zastąpić zapisaną kwerendę '+name+'?'))return;storedQueries[name]=sql;if(sql===qbeLastSQL&&qbeSources.length){queryDesigns[name]={sql,sources:qbeSources.slice(),joins:qbeManual.map(x=>({...x})),positions:[...qbePositions],fields:qbeColumns.map(x=>({...x}))}}else delete queryDesigns[name];loadedQueryName=name;saveQueries();status('Zapisano kwerendę '+name)};
+$('saveQuery').onclick=()=>{if(queryMode==='design'){try{qbeBuildSQL()}catch(e){status(e.message,true);return}}const name=prompt('Nazwa kwerendy:',loadedQueryName)?.trim();if(!name)return;const sql=$('queryCode').value;if(Object.hasOwn(storedQueries,name)&&!confirm('Zastąpić zapisaną kwerendę '+name+'?'))return;storedQueries[name]=sql;if(sql===qbeLastSQL&&qbeSources.length){queryDesigns[name]={sql,sources:qbeSources.slice(),joins:qbeManual.map(x=>({...x})),positions:[...qbePositions],fields:qbeColumns.map(x=>({...x}))}}else delete queryDesigns[name];loadedQueryName=name;renameActiveQuery(name);saveQueries();status('Zapisano kwerendę '+name)};
 $('loadQuery').onclick=()=>{const name=$('queryList').value;if(name)openSavedQuery(name,true)};
-$('deleteQuery').onclick=()=>{const name=$('queryList').value;if(!name||!confirm('Usunąć zapisaną kwerendę?'))return;delete storedQueries[name];delete queryDesigns[name];if(loadedQueryName===name)loadedQueryName='';saveQueries();status('Usunięto zapis kwerendy')};
+$('deleteQuery').onclick=()=>{const name=$('queryList').value;if(!name||!confirm('Usunąć zapisaną kwerendę?'))return;delete storedQueries[name];delete queryDesigns[name];if(loadedQueryName===name)loadedQueryName='';const savedTab=openedObjects.find(d=>d.family==='query'&&d.name===name);if(savedTab)closeDoc(savedTab.key);saveQueries();status('Usunięto zapis kwerendy')};
 document.querySelectorAll('[data-sql]').forEach(b=>b.onclick=()=>{$('queryCode').value=b.dataset.sql});
 $('buildReport').onclick=report;$('printReport').onclick=()=>window.print();$('reportCsv').onclick=()=>{if(!lastReport)return status('Najpierw wygeneruj raport',true);bytes('\uFEFF'+csvEncode([lastReport.columns,...lastReport.values]),'raport.csv','text/csv;charset=utf-8')};
 
-const openedObjects=[];let selectedObject='';
-function rememberObject(view,name){if(!db)return;const label=({data:'Tabela',design:'Projekt',query:'Kwerenda',relations:'Relacje',forms:'Formularz',reports:'Raport'})[view]||view;const key=view+':'+(name||'');if(!openedObjects.some(o=>o.key===key))openedObjects.push({key,view,name,label});selectedObject=key;renderObjectTabs()}
-function renderObjectTabs(){const root=$('objectTabs');root.replaceChildren();for(const obj of openedObjects){const outer=document.createElement('span');outer.className='object-tab'+(obj.key===selectedObject?' selected':'');const b=document.createElement('button');b.textContent=obj.label+(obj.name?' · '+obj.name:'');b.onclick=()=>{if(obj.name&&tables().includes(obj.name))current=obj.name;tab(obj.view);renderTables();renderData()};const close=document.createElement('button');close.type='button';close.className='close-object';close.textContent='×';close.setAttribute('aria-label','Zamknij kartę '+(obj.name||obj.label));close.onclick=()=>{const ix=openedObjects.findIndex(o=>o.key===obj.key);if(ix>=0)openedObjects.splice(ix,1);if(selectedObject===obj.key){selectedObject='';const last=openedObjects.at(-1);if(last){if(last.name&&tables().includes(last.name))current=last.name;tab(last.view)}else renderObjectTabs()}else renderObjectTabs()};outer.append(b,close);root.append(outer)}if(!openedObjects.length){const p=document.createElement('span');p.className='object-hint';p.textContent='Brak otwartych obiektów';root.append(p)}}
-function ribbonTab(id){$('fileView').hidden=true;$('fileTab').setAttribute('aria-expanded','false');for(const b of document.querySelectorAll('[data-ribbon-tab]')){const on=b.dataset.ribbonTab===id;b.classList.toggle('selected',on);b.setAttribute('aria-selected',String(on))}for(const pane of document.querySelectorAll('.ribbon-content'))pane.hidden=pane.id!=='ribbon-'+id}
-document.querySelectorAll('[data-ribbon-tab]').forEach(b=>b.onclick=()=>ribbonTab(b.dataset.ribbonTab));$('fileTab').onclick=()=>{const show=$('fileView').hidden;$('fileView').hidden=!show;$('fileTab').setAttribute('aria-expanded',String(show));for(const pane of document.querySelectorAll('.ribbon-content'))pane.hidden=show||pane.id!=='ribbon-home'};$('closeFileMenu').onclick=()=>ribbonTab('home');$('quickSave').onclick=()=>$('downloadDb').click();$('collapseNavigation').onclick=()=>{const shell=document.querySelector('.shell');shell.classList.toggle('navigation-collapsed');$('collapseNavigation').textContent=shell.classList.contains('navigation-collapsed')?'»':'«'};
-const ribbonActions={data:()=>tab('data'),design:()=>tab('design'),query:openQueryDesign,querysql:openQuerySQL,queryrun:queryRunCurrent,querysources:()=>{openQueryDesign();if($('qbePane').hidden)$('qbeSourcesToggle').click();$('qbeSourcePicker').querySelector('button:not(:disabled)')?.focus()},forms:()=>tab('forms'),reports:()=>tab('reports'),relations:()=>tab('relations'),table:()=>$('addTable').click(),addrow:()=>$('addRow').click(),deletehint:()=>status('Aby usunąć rekord, wybierz Usuń przy wierszu w tabeli.'),savequery:()=>$('saveQuery').click(),importdb:()=>$('loadDb').click(),exportdb:()=>$('downloadDb').click(),importcsv:()=>$('importCsv').click(),exportcsv:()=>$('exportCsv').click(),newdb:()=>$('newDb').click(),sample:()=>$('sampleDb').click()};
-document.querySelectorAll('[data-ribbon-action]').forEach(b=>b.onclick=()=>{const action=ribbonActions[b.dataset.ribbonAction];if(action)action()});
-$('objectSearch').addEventListener('input',()=>{const q=$('objectSearch').value.toLocaleLowerCase('pl-PL');for(const b of document.querySelectorAll('#projectTree button,#tables button'))b.hidden=!b.textContent.toLocaleLowerCase('pl-PL').includes(q)});
-for(const [id,edge] of [['recordFirst','first'],['recordPrevious','previous'],['recordNext','next'],['recordLast','last']])$(id).onclick=()=>{const rows=[...document.querySelectorAll('#dataTable tbody tr')];if(!rows.length)return;const idx=rows.findIndex(x=>x.classList.contains('selected-row'));const next=edge==='first'?0:edge==='last'?rows.length-1:edge==='next'?Math.min(idx+1,rows.length-1):Math.max(idx-1,0);rows.forEach(x=>x.classList.remove('selected-row'));rows[next].classList.add('selected-row');rows[next].scrollIntoView({block:'nearest'});$('recordCounter').textContent=(next+1)+' z '+rows.length};$('recordNew').onclick=()=>$('addRow').click();document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(db)$('downloadDb').click()}if(e.key==='F5'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();if(db){renderTables();renderData();status('Widok odświeżony')}}});
-window.addEventListener('load',()=>{setupTypes();init().then(()=>{if(db)qbeSetUp()})});
+
+const openedObjects=[],tableSort=new Map();let selectedObject='',ribbonCurrent='home',newTableView='data',docMenuKey='';
+const contextRibbons={data:'table-data',design:'table-design',query:'query-design',forms:'form-layout',reports:'report-layout',relations:'relationships'};
+const glyph={table:'▦',query:'▤',forms:'▣',reports:'▥',relations:'⇄'};
+const selectedDoc=()=>openedObjects.find(x=>x.key===selectedObject);
+function shellDbName(name){
+ const value=name?.trim()||'Baza lokalna';
+ $('windowTitle').textContent=value+' · S8t1a3 Database Studio';
+ $('fileDbName').textContent=value;
+ try{localStorage.setItem(storageName+':db-name',value)}catch{}
+}
+function snapshotQueryTab(){
+ if(!qbeReady)return null;
+ return {mode:queryMode,sql:$('queryCode').value,last:vClone(lastQuery),name:loadedQueryName,lastSQL:qbeLastSQL,
+ sources:qbeSources.slice(),joins:qbeManual.map(x=>({...x})),positions:[...qbePositions].map(([t,p])=>[t,{...p}]),fields:qbeColumns.map(x=>({...x}))};
+}
+function vClone(o){return o?structuredClone(o):null}
+function restoreQueryTab(snap){
+ if(!qbeReady||!snap)return;
+ qbeSources.splice(0,qbeSources.length,...snap.sources);qbeManual.splice(0,qbeManual.length,...snap.joins);
+ qbePositions.clear();for(const [t,pos] of snap.positions)qbePositions.set(t,pos);
+ qbeColumns.length=0;document.querySelectorAll('#qbeGrid td').forEach(td=>td.remove());
+ for(const [i,c] of snap.fields.entries()){
+  qbeAddColumn(c.table,c.field);Object.assign(qbeColumns[i],c);
+  for(const k of ['sort','criteria','or'])qbeCell(k,i).firstElementChild.value=c[k];
+  qbeCell('show',i).firstElementChild.checked=c.show;
+ }
+ $('queryCode').value=snap.sql;loadedQueryName=snap.name;qbeLastSQL=snap.lastSQL;queryMode=snap.mode;lastQuery=snap.last;
+ $('queryInfo').textContent=lastQuery?('Wyniki: '+lastQuery.values.length):'Uruchom kwerendę, aby wyświetlić wyniki.';
+ qbeRefresh();renderQueryResult()
+}
+function newQuery(mode){
+ if(!qbeReady)return status('Baza jeszcze się ładuje.',true);
+ let ix=1;while(openedObjects.some(d=>d.family==='query'&&d.name==='Kwerenda'+ix)||Object.hasOwn(storedQueries,'Kwerenda'+ix))ix++;
+ tab('query','Kwerenda'+ix);$('qbeClear').click();
+ $('queryCode').value='SELECT name FROM sqlite_master WHERE type=\'table\' ORDER BY name;';
+ lastQuery=null;renderQueryResult();$('queryInfo').textContent='Uruchom kwerendę, aby wyświetlić wyniki.';
+ queryView(mode);ribbonTab('query-design')
+}
+function renameActiveQuery(name){
+ const doc=selectedDoc();if(doc?.family!=='query')return;
+ const next='query:'+name;
+ const index=openedObjects.findIndex(x=>x.key===next&&x!==doc);if(index>=0)openedObjects.splice(index,1);
+ doc.name=name;doc.key=next;selectedObject=next;renderObjectTabs();refreshNavigationHighlight()
+}
+function decorateNav(b,name,family){
+ b.type='button';b.dataset.objectName=name;b.dataset.family=family;
+ const symbol=document.createElement('span');symbol.className='object-glyph';symbol.setAttribute('aria-hidden','true');symbol.textContent=glyph[family];
+ b.replaceChildren(symbol,document.createTextNode(name))
+}
+function refreshNavigationHighlight(){
+ const active=selectedDoc();for(const b of document.querySelectorAll('[data-object-name]')){
+  const on=active?.name===b.dataset.objectName&&active.family===b.dataset.family;b.classList.toggle('active',on);
+  if(on)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')
+ }
+}
+function filterNavigation(){
+ const kind=$('navType').value,needle=$('objectSearch').value.toLocaleLowerCase('pl-PL');
+ for(const d of document.querySelectorAll('[data-nav-group]')){
+  d.hidden=kind!=='all'&&kind!==d.dataset.navGroup;
+  if(!d.hidden&&(kind!=='all'||needle))d.open=true;
+  for(const b of d.querySelectorAll('button[data-object-name]'))b.hidden=!!needle&&!b.dataset.objectName.toLocaleLowerCase('pl-PL').includes(needle)
+ }
+}
+function openDoc(doc){
+ if(['table','forms','reports'].includes(doc.family)&&doc.name&&tables().includes(doc.name))current=doc.name;
+ tab(doc.view,doc.name);
+}
+function closeDoc(key){
+ const index=openedObjects.findIndex(x=>x.key===key);if(index<0)return;
+ const [doc]=openedObjects.splice(index,1);
+ if(selectedObject!==doc.key){renderObjectTabs();return}
+ selectedObject='';
+ const next=openedObjects[Math.min(index,openedObjects.length-1)];
+ if(next)openDoc(next);else showNoDocument()
+}
+function showNoDocument(){
+ activeTab='';selectedObject='';
+ document.querySelectorAll('.access-workspace > .tab').forEach(x=>x.hidden=true);
+ $('emptyDocument').hidden=false;$('accessViewStatus').textContent='Brak otwartego obiektu';
+ syncRibbonContext('');renderObjectTabs();refreshNavigationHighlight()
+}
+function closeAllDocs(){openedObjects.length=0;hideDocMenu();showNoDocument()}
+function renameTableDocs(old,name){
+ const sorting=tableSort.get(old);if(sorting){tableSort.set(name,sorting);tableSort.delete(old)}
+ for(const d of openedObjects)if(d.name===old&&['table','reports','forms'].includes(d.family)){
+  const key=d.family+':'+name;if(selectedObject===d.key)selectedObject=key;d.key=key;d.name=name
+ }
+ renderObjectTabs()
+}
+function dropTableDocs(name){for(const d of openedObjects.slice())if(d.name===name&&['table','reports','forms'].includes(d.family))closeDoc(d.key);tableSort.delete(name)}
+function hideDocMenu(){$('documentMenu').hidden=true;docMenuKey=''}
+function showDocMenu(doc,focus=false){
+ docMenuKey=doc.key;const m=$('documentMenu');m.hidden=false;
+ m.querySelector('[data-doc-action=view]').disabled=!['table','query'].includes(doc.family);
+ m.querySelector('[data-doc-action=others]').disabled=openedObjects.length<2;
+ if(focus)m.querySelector('button:not(:disabled)')?.focus()
+}
+function renderObjectTabs(){
+ const root=$('objectTabs');root.replaceChildren();
+ for(const d of openedObjects){
+  const outer=document.createElement('span');outer.className='object-tab'+(d.key===selectedObject?' selected':'');outer.setAttribute('role','presentation');
+  const b=document.createElement('button');decorateNav(b,d.name||'Nowy obiekt',d.family);delete b.dataset.objectName;
+  b.setAttribute('role','tab');b.setAttribute('aria-selected',String(d.key===selectedObject));b.setAttribute('aria-controls','tab-'+d.view);b.onclick=()=>openDoc(d);
+  b.onkeydown=e=>{if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){e.preventDefault();showDocMenu(d,true)}};
+  outer.oncontextmenu=e=>{e.preventDefault();showDocMenu(d,true)};
+  const more=document.createElement('button');more.className='doc-more';more.type='button';more.textContent='⋯';more.setAttribute('aria-label','Menu karty '+d.name);more.onclick=()=>docMenuKey===d.key?hideDocMenu():showDocMenu(d,true);
+  const close=document.createElement('button');close.type='button';close.className='close-object';close.textContent='×';close.setAttribute('aria-label','Zamknij kartę '+(d.name||'obiekt'));close.onclick=()=>closeDoc(d.key);
+  outer.append(b,more,close);root.append(outer)
+ }
+ if(!openedObjects.length){const p=document.createElement('span');p.className='object-hint';p.textContent='Brak otwartych dokumentów';root.append(p)}
+}
+$('documentMenu').addEventListener('click',e=>{
+ const action=e.target.closest('button')?.dataset.docAction,d=openedObjects.find(x=>x.key===docMenuKey);if(!action||!d)return;
+ hideDocMenu();if(action==='close')closeDoc(d.key);
+ if(action==='all')closeAllDocs();
+ if(action==='others'){openDoc(d);openedObjects.splice(0,openedObjects.length,d);renderObjectTabs()}
+ if(action==='view'){openDoc(d);if(d.family==='query')queryView(queryMode==='design'?'sql':'design');if(d.family==='table')tab(d.view==='design'?'data':'design')}
+});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#documentMenu,.doc-more'))hideDocMenu()});
+function syncRibbonContext(view){
+ const visible=contextRibbons[view];for(const b of document.querySelectorAll('.context-tab'))b.hidden=b.dataset.ribbonTab!==visible;
+ if(ribbonCurrent!=='home'&&Object.values(contextRibbons).includes(ribbonCurrent)&&ribbonCurrent!==visible)ribbonTab(visible||'home');
+}
+function ribbonTab(id){
+ ribbonCurrent=id;
+ for(const b of document.querySelectorAll('[data-ribbon-tab]')){const on=b.dataset.ribbonTab===id;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',String(on))}
+ for(const pane of document.querySelectorAll('.ribbon-content'))pane.hidden=pane.id!=='ribbon-'+id
+}
+function showFilePage(id){
+ for(const b of document.querySelectorAll('[data-file-tab]'))b.setAttribute('aria-current',String(b.dataset.fileTab===id));
+ for(const section of document.querySelectorAll('[data-file-pane]'))section.hidden=section.dataset.filePane!==id;
+ $('fileDbInfo').textContent=$('dbInfo').textContent+' · SQLite';
+}
+function setFile(open){
+ $('fileView').hidden=!open;$('fileTab').setAttribute('aria-expanded',String(open));document.body.classList.toggle('file-open',open);
+ if(open){showFilePage('info');$('closeFileMenu').focus()}else $('fileTab').focus()
+}
+function navVisible(show,save=true){
+ $('accessShell').classList.toggle('navigation-collapsed',!show);$('prefNav').checked=show;
+ const button=$('collapseNavigation');button.textContent=show?'«':'»';button.setAttribute('aria-label',show?'Zwiń panel':'Rozwiń panel');
+ if(save)saveOfficePrefs()
+}
+function setNavWidth(x){const w=Math.round(Math.max(156,Math.min(420,x)));document.documentElement.style.setProperty('--navw',w+'px');$('navResize').setAttribute('aria-valuenow',String(w));return w}
+function saveOfficePrefs(){
+ try{localStorage.setItem(storageName+':office-prefs',JSON.stringify({navigation:$('prefNav').checked,tabs:$('prefDocumentTabs').checked,theme:$('prefTheme').value,width:Number($('navResize').getAttribute('aria-valuenow'))}))}catch{}
+}
+function applyOfficePrefs(){
+ let p={};try{p=JSON.parse(localStorage.getItem(storageName+':office-prefs')||'{}')}catch{}
+ navVisible(p.navigation??innerWidth>550,false);$('prefDocumentTabs').checked=p.tabs??true;
+ document.body.classList.toggle('no-document-tabs',!$('prefDocumentTabs').checked);
+ $('prefTheme').value=['colorful','white','dark'].includes(p.theme)?p.theme:'colorful';document.body.dataset.theme=$('prefTheme').value;
+ if(Number.isFinite(p.width))setNavWidth(p.width);
+ try{shellDbName(localStorage.getItem(storageName+':db-name'))}catch{shellDbName('Baza lokalna')}
+}
+function sortDatasheet(index=0,direction){
+ if(!current)return status('Najpierw otwórz tabelę.',true);
+ const prev=tableSort.get(current);
+ tableSort.set(current,{index,direction:direction??(prev?.index===index?-prev.direction:1)});renderData();
+}
+function beginTable(view){newTableView=view;tab('data');$('newTableForm').hidden=false;$('tableName').focus()}
+document.querySelectorAll('[data-ribbon-tab]').forEach(b=>b.onclick=()=>{ribbonTab(b.dataset.ribbonTab);document.querySelector('.access-ribbon').classList.remove('ribbon-folded');$('ribbonCollapse').setAttribute('aria-expanded','true');$('ribbonCollapse').textContent='⌃'});
+document.querySelectorAll('[data-file-tab]').forEach(b=>b.onclick=()=>showFilePage(b.dataset.fileTab));
+$('fileTab').onclick=()=>setFile(true);$('closeFileMenu').onclick=()=>setFile(false);
+$('quickSave').onclick=()=>{if(!db)return;const d=selectedDoc();if(d?.family==='query')$('saveQuery').click();else $('downloadDb').click()};
+$('ribbonCollapse').onclick=()=>{const folded=document.querySelector('.access-ribbon').classList.toggle('ribbon-folded');$('ribbonCollapse').textContent=folded?'⌄':'⌃';$('ribbonCollapse').setAttribute('aria-expanded',String(!folded));$('ribbonCollapse').setAttribute('aria-label',folded?'Rozwiń wstążkę':'Zwiń wstążkę')};
+$('collapseNavigation').onclick=()=>navVisible(!$('prefNav').checked);
+$('navType').onchange=filterNavigation;$('objectSearch').oninput=filterNavigation;
+$('prefNav').onchange=()=>navVisible($('prefNav').checked);
+$('prefDocumentTabs').onchange=()=>{document.body.classList.toggle('no-document-tabs',!$('prefDocumentTabs').checked);saveOfficePrefs()};
+$('prefTheme').onchange=()=>{document.body.dataset.theme=$('prefTheme').value;saveOfficePrefs()};
+const navHandle=$('navResize');
+navHandle.onpointerdown=e=>{if(e.button!==0)return;navHandle.setPointerCapture(e.pointerId);navHandle.onpointermove=m=>setNavWidth(m.clientX-$('accessShell').getBoundingClientRect().left)};
+navHandle.onlostpointercapture=()=>{navHandle.onpointermove=null;saveOfficePrefs()};
+navHandle.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();setNavWidth(Number(navHandle.getAttribute('aria-valuenow'))+(e.key==='ArrowRight'?12:-12));saveOfficePrefs()}};
+const ribbonActions={
+ data:()=>tab('data'),design:()=>tab('design'),currentdata:()=>selectedDoc()?.family==='query'?queryView('results'):tab('data'),
+ currentdesign:()=>selectedDoc()?.family==='query'?queryView('design'):tab('design'),
+ query:()=>newQuery('design'),querysql:()=>newQuery('sql'),queryrun:queryRunCurrent,
+ querysources:()=>{openQueryDesign();if($('qbePane').hidden)$('qbeSourcesToggle').click();$('qbeSourcePicker').querySelector('button:not(:disabled)')?.focus()},
+ forms:()=>tab('forms'),reports:()=>tab('reports'),relations:()=>{tab('relations');ribbonTab('relationships')},
+ table:()=>beginTable('data'),newtableproject:()=>beginTable('design'),addrow:()=>$('addRow').click(),
+ deleterow:()=>{tab('data');const row=$('dataTable').querySelector('tr.selected-row')||$('dataTable').querySelector('tbody tr');if(!row)return status('Nie ma zaznaczonego rekordu.',true);[...row.querySelectorAll('button')].find(x=>x.textContent==='Usuń')?.click()},
+ sortasc:()=>{tab('data');sortDatasheet(tableSort.get(current)?.index??0,1)},sortdesc:()=>{tab('data');sortDatasheet(tableSort.get(current)?.index??0,-1)},
+ clearfilter:()=>{$('filter').value='';$('findControl').hidden=true;renderData()},
+ finddata:()=>{tab('data');$('findControl').hidden=false;$('filter').focus()},
+ refresh:()=>{renderTables();if(activeTab==='data')renderData();if(activeTab==='relations')renderSchema();status('Odświeżono obiekty.')},
+ savequery:()=>$('saveQuery').click(),importdb:()=>{$('loadDb').click();if(!$('fileView').hidden)setFile(false)},exportdb:()=>$('downloadDb').click(),
+ importcsv:()=>$('importCsv').click(),exportcsv:()=>$('exportCsv').click(),newdb:()=>{setFile(false);$('newDb').click()},sample:()=>{setFile(false);$('sampleDb').click()},
+ integrity:()=>$('validateDb').click(),backup:()=>$('downloadDb').click(),fileback:()=>setFile(false),
+ fkcheck:()=>$('relationCheck').click(),refreshrelations:()=>$('relationRefresh').click(),addfield:()=>{tab('design');$('designField').focus()},
+ renamecurrent:()=>$('renameTable').click(),deletetable:()=>$('deleteTable').click(),makereport:()=>$('buildReport').click(),printreport:()=>$('printReport').click(),reportcsv:()=>$('reportCsv').click()
+};
+document.querySelectorAll('[data-ribbon-action]').forEach(b=>b.onclick=()=>{const action=ribbonActions[b.dataset.ribbonAction];if(!db&&b.dataset.ribbonAction!=='fileback')return status('Baza jeszcze się ładuje.',true);action?.()});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){if(!$('fileView').hidden){e.preventDefault();setFile(false)}else hideDocMenu()}
+ if(e.key==='F11'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();navVisible(!$('prefNav').checked)}
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='w'&&selectedObject){e.preventDefault();closeDoc(selectedObject)}
+});
+for(const [id,edge] of [['recordFirst','first'],['recordPrevious','previous'],['recordNext','next'],['recordLast','last']])$(id).onclick=()=>{const rows=[...document.querySelectorAll('#dataTable tbody tr')];if(!rows.length)return;const idx=rows.findIndex(x=>x.classList.contains('selected-row'));const next=edge==='first'?0:edge==='last'?rows.length-1:edge==='next'?Math.min(idx+1,rows.length-1):Math.max(idx-1,0);rows.forEach(x=>x.classList.remove('selected-row'));rows[next].classList.add('selected-row');rows[next].scrollIntoView({block:'nearest'});$('recordCounter').textContent=(next+1)+' z '+rows.length};$('recordNew').onclick=()=>$('addRow').click();document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(db)$('quickSave').click()}if(e.key==='F5'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();if(db){renderTables();renderData();status('Widok odświeżony')}}});
+window.addEventListener('load',()=>{applyOfficePrefs();setupTypes();init().then(()=>{if(db){qbeSetUp();if(current)tab('data');else showNoDocument()}})});
 $('relationRefresh').onclick=renderRelationDiagram;
 $('relationCheck').onclick=()=>{try{const errors=db.exec('PRAGMA foreign_key_check')[0]?.values||[];status(errors.length?'Relacje z błędami: '+errors.length:'Wszystkie klucze obce są poprawne',errors.length>0)}catch(e){status(e.message,true)}};
 window.addEventListener('resize',()=>{if(!$('tab-relations').hidden)requestAnimationFrame(drawRelationLines)});
