@@ -174,6 +174,15 @@ td.row-selector,th.row-selector{min-width:25px;width:25px;text-align:center;padd
 .qbe-grid input[type=checkbox]{display:block;margin:auto;accent-color:rgb(152,46,74)}
 .qbe-grid tr[data-qbe=criteria],.qbe-grid tr[data-qbe=or]{background:rgb(255,255,255)}
 .legacy-builder{margin:11px 0}.legacy-builder>summary{cursor:pointer;color:rgb(117,43,61);font-weight:bold;padding:10px}
+
+/* Relationship map */
+.relation-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.relation-diagram{position:relative;background:rgb(240,243,247);border:1px solid rgb(182,193,206);min-height:230px;overflow:auto;padding:16px}
+.relation-cards{display:flex;flex-wrap:wrap;gap:30px 65px;align-items:flex-start;position:relative;z-index:1}
+.relation-card{min-width:170px;max-width:225px;background:white;border:1px solid rgb(158,174,191);box-shadow:0 2px 6px rgba(0,0,0,.1);font:12px "Segoe UI",Arial,sans-serif}
+.relation-card strong{display:block;color:white;background:rgb(152,41,66);padding:7px 10px}
+.relation-field{padding:5px 9px;border-bottom:1px solid rgb(236,236,236);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#relationLines{position:absolute;top:0;left:0;pointer-events:none;z-index:2}
 </style>
 </head>
 <body>
@@ -251,7 +260,7 @@ td.row-selector,th.row-selector{min-width:25px;width:25px;text-align:center;padd
 </section>
 <section class="tab" id="tab-relations" hidden>
 <h2>Relacje i struktura</h2><p>Relacje tworzą ograniczenia <code>FOREIGN KEY</code> silnika SQLite. Zdefiniuj je podczas tworzenia tabeli lub za pomocą SQL. Istniejącej relacji nie można dodać w SQLite bez przebudowania tabeli.</p>
-<div id="schema"></div>
+<div class="relation-actions"><button type="button" id="relationRefresh">Odśwież diagram relacji</button><button type="button" id="relationCheck">Sprawdź klucze obce</button></div><div id="relationDiagram" class="relation-diagram"><svg id="relationLines" aria-hidden="true"></svg><div id="relationCards" class="relation-cards"></div></div><h3>Definicje tabel i kluczy obcych</h3><div id="schema"></div>
 </section>
 <section class="tab" id="tab-forms" hidden>
 <h2>Formularze rekordów</h2><p>Formularz generuje się automatycznie dla wybranej tabeli. Pozwala dodawać i aktualizować rekordy.</p><div id="formEditor"></div>
@@ -341,7 +350,34 @@ function renderForm(){
  el._setEdit=(key)=>{editing=key;const stmt=db.prepare('SELECT * FROM '+q(current)+' WHERE rowid=?');stmt.bind([key]);if(stmt.step()){const values=stmt.get();cols.forEach((c,i)=>{const entry=inputs.get(c.name);if(entry.kind==='blob')return;let v=values[i]??'';if(entry.kind==='datetime')v=String(v).replace(' ','T').slice(0,16);entry.input.value=String(v)})}stmt.free();save.textContent='Zapisz zmiany'};
 }
 function editForm(key){$('formEditor')._setEdit?.(key)}
-function renderSchema(){const el=$('schema');el.replaceChildren();for(const name of tables()){const div=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent=name;div.append(legend);const cols=columns(name);const ul=document.createElement('ul');for(const c of cols){const li=document.createElement('li');li.textContent=c.name+' — '+(c.type||'TEXT')+(c.pk?' · PRIMARY KEY':'')+(c.notnull?' · NOT NULL':'');ul.append(li)}div.append(ul);const rel=db.exec('PRAGMA foreign_key_list('+q(name)+')');if(rel.length){const title=document.createElement('strong');title.textContent='Relacje:';div.append(title);const list=document.createElement('ul');for(const row of rel[0].values){const li=document.createElement('li');li.textContent=row[3]+' → '+row[2]+'.'+row[4]+' · ON DELETE '+row[6];list.append(li)}div.append(list)}el.append(div)}if(!tables().length)el.textContent='Brak tabel.'}
+
+function renderRelationDiagram(){
+ const host=$('relationCards');if(!host||!db)return;host.replaceChildren();
+ const names=tables();for(const name of names){const card=document.createElement('div');card.className='relation-card';card.dataset.table=name;
+ const title=document.createElement('strong');title.textContent='▦ '+name;card.append(title);
+ for(const col of columns(name)){const row=document.createElement('div');row.className='relation-field';row.dataset.field=col.name;row.textContent=(col.pk?'🔑 ':'')+col.name+'  ·  '+(col.type||'TEXT');card.append(row)}host.append(card)}
+ requestAnimationFrame(drawRelationLines)
+}
+function drawRelationLines(){
+ const svg=$('relationLines'),host=$('relationDiagram');if(!svg||!host||host.offsetWidth===0)return;svg.replaceChildren();
+ const root=host.getBoundingClientRect();const width=host.clientWidth,height=Math.max(host.scrollHeight,200);
+ svg.setAttribute('viewBox','0 0 '+width+' '+height);svg.setAttribute('width',String(width));svg.setAttribute('height',String(height));
+ const rows=tables();
+ for(const child of rows){const refs=db.exec('PRAGMA foreign_key_list('+q(child)+')')[0]?.values||[];
+ for(const ref of refs){const parent=String(ref[2]),field=String(ref[3]),target=String(ref[4]||'ID');
+ const c=[...host.querySelectorAll('.relation-card')].find(x=>x.dataset.table===child);
+ const p=[...host.querySelectorAll('.relation-card')].find(x=>x.dataset.table===parent);if(!c||!p)continue;
+ const a=[...c.querySelectorAll('.relation-field')].find(x=>x.dataset.field===field),b=[...p.querySelectorAll('.relation-field')].find(x=>x.dataset.field===target);if(!a||!b)continue;
+ const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect(),left=ar.left<=br.left;
+ const x1=(left?ar.right:ar.left)-root.left,y1=ar.top+ar.height/2-root.top+host.scrollTop;
+ const x2=(left?br.left:br.right)-root.left,y2=br.top+br.height/2-root.top+host.scrollTop;
+ const mid=(x1+x2)/2,path=document.createElementNS('http://www.w3.org/2000/svg','path');
+ path.setAttribute('d','M'+x1+' '+y1+' L'+mid+' '+y1+' L'+mid+' '+y2+' L'+x2+' '+y2);
+ path.setAttribute('fill','none');path.setAttribute('stroke','rgb(151,47,72)');path.setAttribute('stroke-width','2');
+ const title=document.createElementNS('http://www.w3.org/2000/svg','title');title.textContent=child+'.'+field+' → '+parent+'.'+target;path.append(title);svg.append(path);
+ }}}
+
+function renderSchema(){renderRelationDiagram();const el=$('schema');el.replaceChildren();for(const name of tables()){const div=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent=name;div.append(legend);const cols=columns(name);const ul=document.createElement('ul');for(const c of cols){const li=document.createElement('li');li.textContent=c.name+' — '+(c.type||'TEXT')+(c.pk?' · PRIMARY KEY':'')+(c.notnull?' · NOT NULL':'');ul.append(li)}div.append(ul);const rel=db.exec('PRAGMA foreign_key_list('+q(name)+')');if(rel.length){const title=document.createElement('strong');title.textContent='Relacje:';div.append(title);const list=document.createElement('ul');for(const row of rel[0].values){const li=document.createElement('li');li.textContent=row[3]+' → '+row[2]+'.'+row[4]+' · ON DELETE '+row[6];list.append(li)}div.append(list)}el.append(div)}if(!tables().length)el.textContent='Brak tabel.'}
 function runSQL(){const sql=$('queryCode').value.trim();if(!sql)return;const readOnly=/^\s*(?:SELECT|EXPLAIN)\b/i.test(sql)&&!/(?:;\s*[^\s-]|\b(?:INSERT|UPDATE|DELETE|DROP|ALTER|REPLACE|CREATE|ATTACH|DETACH|VACUUM)\b)/i.test(sql);if(!readOnly&&!confirm('To polecenie SQL może zmienić lub usunąć dane. Czy chcesz je wykonać? Warto najpierw pobrać kopię .sqlite.'))return;try{const before=db.getRowsModified();const result=db.exec(sql);lastQuery=result.length?result[result.length-1]:null;renderQueryResult();if(db.getRowsModified()!==before||!/^\s*(SELECT|PRAGMA|EXPLAIN)\b/i.test(sql)){persist();renderTables();renderData()}$('queryInfo').textContent='Kwerenda wykonana · wyniki: '+(lastQuery?.values.length??0)+' · zmienionych rekordów: '+db.getRowsModified();status('SQL wykonany pomyślnie')}catch(e){status('Błąd SQL: '+e.message,true);$('queryInfo').textContent=e.message}}
 function renderQueryResult(){const v=lastQuery;drawGrid('queryResult',v?.columns||[],(v?.values||[]).slice(0,500));}
 function renderProjectObjects(){for(const [id,names,onclick] of [['projectQueries',Object.keys(storedQueries).sort(),name=>{$('queryCode').value=storedQueries[name];tab('query')}],['projectForms',tables(),name=>{selectTable(name);tab('forms')}],['projectReports',tables(),name=>{selectTable(name);tab('reports');$('reportSource').value='table:'+name;report()}]]){const box=$(id);box.replaceChildren();if(!names.length){const p=document.createElement('span');p.className='muted';p.textContent='Brak obiektów';box.append(p)}for(const name of names){const b=document.createElement('button');b.textContent=name;b.onclick=()=>onclick(name);box.append(b)}}}
@@ -436,6 +472,9 @@ const ribbonActions={data:()=>tab('data'),design:()=>tab('design'),query:()=>tab
 document.querySelectorAll('[data-ribbon-action]').forEach(b=>b.onclick=()=>{const action=ribbonActions[b.dataset.ribbonAction];if(action)action()});
 $('objectSearch').addEventListener('input',()=>{const q=$('objectSearch').value.toLocaleLowerCase('pl-PL');for(const b of document.querySelectorAll('#projectTree button,#tables button'))b.hidden=!b.textContent.toLocaleLowerCase('pl-PL').includes(q)});
 for(const [id,edge] of [['recordFirst','first'],['recordPrevious','previous'],['recordNext','next'],['recordLast','last']])$(id).onclick=()=>{const rows=[...document.querySelectorAll('#dataTable tbody tr')];if(!rows.length)return;const idx=rows.findIndex(x=>x.classList.contains('selected-row'));const next=edge==='first'?0:edge==='last'?rows.length-1:edge==='next'?Math.min(idx+1,rows.length-1):Math.max(idx-1,0);rows.forEach(x=>x.classList.remove('selected-row'));rows[next].classList.add('selected-row');rows[next].scrollIntoView({block:'nearest'});$('recordCounter').textContent=(next+1)+' z '+rows.length};$('recordNew').onclick=()=>$('addRow').click();document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(db)$('downloadDb').click()}if(e.key==='F5'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();if(db){renderTables();renderData();status('Widok odświeżony')}}});
-window.addEventListener('load',()=>{setupTypes();init().then(()=>qbeSetUp())});
+window.addEventListener('load',()=>{setupTypes();init().then(()=>{if(db)qbeSetUp()})});
+$('relationRefresh').onclick=renderRelationDiagram;
+$('relationCheck').onclick=()=>{try{const errors=db.exec('PRAGMA foreign_key_check')[0]?.values||[];status(errors.length?'Relacje z błędami: '+errors.length:'Wszystkie klucze obce są poprawne',errors.length>0)}catch(e){status(e.message,true)}};
+window.addEventListener('resize',()=>{if(!$('tab-relations').hidden)requestAnimationFrame(drawRelationLines)});
 </script>
 </body></html>
