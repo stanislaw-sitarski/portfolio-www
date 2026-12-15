@@ -15,6 +15,9 @@
   ['ice','Błękitny świt','Jasny błękit i granatowe akcenty.'],
   ['rose','Różowy kwarc','Pudrowy róż i śliwkowe akcenty.'],
  ];
+ const wallpapers=Object.freeze({
+  'stachu-night':'https://stanislaw-sitarski.github.io/assets/stachu-night.webp',
+ });
  const pageUrl = new URL(location.href);
  const key = 's8-theme:'+scope;
  const variables = ['base','panel','card','input','border','text','muted','accent','selected','string','keyword','number','error'];
@@ -33,14 +36,16 @@
   try{
    const bytes=Uint8Array.from(atob(token.slice(2).replace(/-/g,'+').replace(/_/g,'/')), x=>x.charCodeAt(0));
    const obj=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
-   if(!Array.isArray(obj)||obj.length!==5||obj[0]!==1)return null;
-   const [,rawName,base,panel,accent]=obj;
+   if(!Array.isArray(obj)||!((obj[0]===1&&obj.length===5)||(obj[0]===2&&obj.length===6)))return null;
+   const [,rawName,base,panel,accent,wallpaperId]=obj;
+   if(obj[0]===2&&(typeof wallpaperId!=='string'||!Object.hasOwn(wallpapers,wallpaperId)))return null;
+   const wallpaper=obj[0]===2?wallpapers[wallpaperId]:null;
    if(typeof rawName!=='string'||!rawName.trim()||rawName.length>44||/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(rawName))return null;
    if(![base,panel,accent].every(c=>typeof c==='string'&&/^#[a-f0-9]{6}$/i.test(c)))return null;
    if([base,panel].some(c=>contrast(c,accent)<4.5))return null;
    const ink=['#ffffff','#151515'].find(t=>[base,panel].every(c=>contrast(t,c)>=4.5));
-   if(!ink)return null;
-   return {id:'custom',token,name:rawName.trim(),description:'Indywidualny motyw z linku.',colors:[base,panel,accent],scheme:ink==='#ffffff'?'dark':'light',
+   if(!ink||(wallpaper&&ink!=='#ffffff'))return null;
+   return {id:'custom',token,name:rawName.trim(),description:wallpaper?'Indywidualny motyw z linku · zdjęcie w tle.':'Indywidualny motyw z linku.',wallpaper,colors:[base,panel,accent],scheme:ink==='#ffffff'?'dark':'light',
     palette:[base,panel,panel,panel,accent,ink,ink,accent,panel,ink,accent,accent,ink]};
   }catch{return null;}
  }
@@ -52,11 +57,14 @@
  const show = theme => {
   for(const name of variables)root.style.removeProperty('--theme-'+name);
   root.style.removeProperty('color-scheme');
+  root.style.removeProperty('--theme-wallpaper');
+  delete root.dataset.themeWallpaper;
   if(theme.id==='default'){delete root.dataset.theme;return;}
   root.dataset.theme=theme.id;
   if(theme.palette){
    variables.forEach((v,i)=>root.style.setProperty('--theme-'+v,theme.palette[i]));
    root.style.colorScheme=theme.scheme;
+   if(theme.wallpaper){root.dataset.themeWallpaper='on';root.style.setProperty('--theme-wallpaper','url("'+theme.wallpaper+'")');}
   }
  };
  show(active());

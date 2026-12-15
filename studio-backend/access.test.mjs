@@ -140,7 +140,7 @@ test('script marketplace checks the approved account on each request',async()=>{
 test('both theme assets are public via the Studio Worker', async t => {
  const e=env();
  t.mock.method(globalThis,'fetch',async url=>{
-  assert.match(String(url),/^https:\/\/stanislaw-sitarski\.github\.io\/assets\/theme-market\.(css|js)\?rev=theme-links-v2$/);
+  assert.match(String(url),/^https:\/\/stanislaw-sitarski\.github\.io\/assets\/theme-market\.(css|js)\?rev=theme-wallpaper-v3$/);
   return new Response('asset');
  });
  for(const [file,mime] of [['theme-market.css','text/css'],['theme-market.js','text/javascript']]){
