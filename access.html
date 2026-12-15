@@ -1,11 +1,9 @@
 <!DOCTYPE html>
 <html lang="pl">
 <head>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%226%22%20fill%3D%22%239e343e%22%2F%3E%3Cg%20transform%3D%22translate(0%202)%22%3E%3Cg%20fill%3D%22%23fff%22%20stroke%3D%22%23812735%22%20stroke-width%3D%221.1%22%3E%3Cpath%20d%3D%22M5%2018v4c0%202.4%204.9%204.3%2011%204.3s11-1.9%2011-4.3v-4z%22%2F%3E%3Cellipse%20cx%3D%2216%22%20cy%3D%2218%22%20rx%3D%2211%22%20ry%3D%224.3%22%2F%3E%3Cpath%20d%3D%22M5%2012v4c0%202.4%204.9%204.3%2011%204.3s11-1.9%2011-4.3v-4z%22%2F%3E%3Cellipse%20cx%3D%2216%22%20cy%3D%2212%22%20rx%3D%2211%22%20ry%3D%224.3%22%2F%3E%3Cpath%20d%3D%22M5%206v4c0%202.4%204.9%204.3%2011%204.3s11-1.9%2011-4.3V6z%22%2F%3E%3Cellipse%20cx%3D%2216%22%20cy%3D%226%22%20rx%3D%2211%22%20ry%3D%224.3%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="S8t1a3 Database Studio — program bazodanowy z SQL, tabelami, relacjami, formularzami, kwerendami i raportami.">
 <title>S8t1a3 Database Studio</title>
-<link rel="icon" href="assets/logo.png" type="image/png">
 <script defer src="https://cdn.jsdelivr.net/npm/sql.js@1.17.0/dist/sql-wasm.js"></script>
 <style>
 *{box-sizing:border-box}:root{color-scheme:dark;--bg:rgb(10,15,26);--panel:rgb(25,34,51);--surface:rgb(34,45,65);--line:rgb(69,83,111);--txt:rgb(231,237,251);--muted:rgb(169,185,210);--cyan:rgb(73,219,229);--violet:rgb(166,143,255)}
@@ -407,6 +405,25 @@ nav .navigation-filter{min-width:0}
  #fileView .file-menu button{min-height:32px}
  .record-navigator{gap:1px}
  .query-views{gap:0;padding-inline:3px}
+}
+</style>
+<link rel="icon" type="image/svg+xml" sizes="any" href="./assets/access-database-icon.svg">
+<style id="ribbon-command-spacing">
+.access-ribbon .ribbon-content{align-items:stretch}
+.access-ribbon .ribbon-group{display:flex;align-items:flex-start;column-gap:5px;padding:3px 7px 30px}
+.access-ribbon .ribbon-group>small{position:absolute;bottom:3px;left:2px;right:2px;line-height:11px;min-height:11px;text-align:center}
+.access-ribbon .ribbon-stack{display:grid;grid-auto-rows:minmax(22px,auto);align-content:start;gap:2px}
+.access-ribbon .ribbon-group .ribbon-stack .ribbon-small{display:flex;flex-flow:row nowrap;justify-content:flex-start;align-items:center;gap:5px;padding:2px 4px;height:auto;min-height:22px;max-width:none;line-height:1.15}
+.access-ribbon .ribbon-group .ribbon-stack .ribbon-small>.office-icon{display:block;width:15px;height:15px;flex:0 0 15px}
+.access-ribbon .ribbon-group .ribbon-stack .ribbon-small>span{display:block;flex:0 0 auto;text-align:left;white-space:nowrap;line-height:1.15}
+.access-ribbon .ribbon-group>.office-command{height:auto;min-height:63px;grid-template-rows:auto auto;align-content:center;justify-items:center;row-gap:5px}
+.access-ribbon .ribbon-group>.office-command>.office-icon{display:block;align-self:center}
+.access-ribbon .ribbon-group>.office-command>span{display:block;min-width:0;line-height:1.15}
+.access-ribbon .ribbon-format button{display:inline-grid;place-items:center;line-height:1}
+@media(max-width:760px){
+ .access-ribbon .ribbon-stack{grid-auto-rows:minmax(24px,auto)}
+ .access-ribbon .ribbon-group .ribbon-stack .ribbon-small{min-height:24px;padding:3px 4px}
+ .access-ribbon .ribbon-group>.office-command{min-height:66px}
 }
 </style>
 </head>
