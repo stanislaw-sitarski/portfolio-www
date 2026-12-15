@@ -22,7 +22,7 @@
  function resolve(token){
   if(token==='default')return defaultTheme;
   const built=themes.find(([id])=>id===token);
-  if(built)return {token,name:built[1],description:built[2],id:token};
+  if(built)return {token,name:built[1],description:built[2],id:token,exclusive:token.startsWith('owner-')};
   if(typeof token!=='string'||!/^x-[A-Za-z0-9_-]{1,400}$/.test(token))return null;
   try{
    const bytes=Uint8Array.from(atob(token.slice(2).replace(/-/g,'+').replace(/_/g,'/')), x=>x.charCodeAt(0));
@@ -42,7 +42,7 @@
  }
  const standard=resolve('default');
  let linkToken=pageUrl.searchParams.get('motyw');
- const fromLink=()=>resolve(linkToken);
+ const fromLink=()=>linkToken?.startsWith('owner-')?null:resolve(linkToken);
  const worker='https://portfolio-www.stachu-sitarski.workers.dev';
  const portfolio='https://stanislaw-sitarski.github.io';
  const supported=scope==='studio'?location.origin===worker:location.origin===portfolio;
@@ -67,7 +67,7 @@
  function acceptAccount(data,via){
   if(!Array.isArray(data?.themes))throw Error('Missing theme catalog');
   themes=data.themes.filter(row=>Array.isArray(row)&&row.length===3&&
-   row.every(v=>typeof v==='string')&&/^[a-z]{1,20}$/.test(row[0]));
+   row.every(v=>typeof v==='string')&&/^(?:[a-z]{1,20}|owner-[a-z0-9]{1,16})$/.test(row[0]));
   method=via;
   const personal=resolve(data.personal);
   account={personal:personal?.id==='custom'?personal:null,selected:resolve(data.selected)};
@@ -153,7 +153,7 @@
     const checked=dialog.querySelector('input[name=theme]:checked')?.value;
     renderOptions();
     const radio=controls.get(checked)||controls.get(active().token);
-    if(radio){radio.checked=true;show(resolve(radio.value)||active());}
+    if(radio){radio.checked=true;const theme=resolve(radio.value)||active();show(theme);updateCopy(theme);}
    }else show(active());
   }
   async function loadAccount(){
@@ -209,7 +209,7 @@
     radio.value=theme.token;controls.set(theme.token,radio);
     row.querySelector('strong').textContent=theme.name;
     row.querySelector('small').textContent=account?.personal?.token===theme.token?'Indywidualny motyw przypisany do konta.':theme.description;
-    radio.addEventListener('change',()=>show(theme));
+    radio.addEventListener('change',()=>{show(theme);updateCopy(theme);});
     group.append(row);
    }
   }
@@ -225,8 +225,7 @@
     opener = trigger;
     renderOptions();
     controls.get(active().token).checked = true;
-    dialog.querySelector('.theme-market-manual').hidden=true;
-    dialog.querySelector('.theme-market-copy-status').textContent='';
+    updateCopy(active());
     dialog.showModal();
     controls.get(active().token).focus();
    });
@@ -270,9 +269,16 @@
   });
   const copyState=dialog.querySelector('.theme-market-copy-status');
   const manual=dialog.querySelector('.theme-market-manual');
-  dialog.querySelector('.theme-market-copy').onclick=async()=>{
+  const copyButton=dialog.querySelector('.theme-market-copy');
+  function updateCopy(theme){
+   copyButton.disabled=theme.exclusive===true;
+   manual.hidden=true;
+   copyState.textContent=theme.exclusive?'Motyw tylko dla tego konta. Nie ma linku do udostępnienia.':'';
+  }
+  copyButton.onclick=async()=>{
    const value=dialog.querySelector('input[name=theme]:checked')?.value;
-   if(!account||!resolve(value))return;
+   const theme=resolve(value);
+   if(!account||!theme||theme.exclusive)return;
    const target=new URL(scope==='portfolio'?'https://stanislaw-sitarski.github.io/':'https://portfolio-www.stachu-sitarski.workers.dev/studio/');
    if(scope==='studio') {
     if(location.pathname.endsWith('/cpp.html'))target.pathname='/studio/cpp.html';

@@ -17,3 +17,5 @@ Motyw z tłem używa wariantu `[2, nazwa, tło, panel, akcent, identyfikatorTła
 W Studiu HTML/CSS i C++ przycisk **Prywatny warsztat** pojawia się po zweryfikowaniu konta zaufanego przez Workera. Ręcznie zapisane wersje kodu i fragmenty można odczytać na innym urządzeniu po zalogowaniu tym samym kontem GitHub; treści nie są publikowane w repozytorium i nie są współdzielone z innymi kontami. Zapis wersji obejmuje nazwę pliku i kod (nie wejście konsoli ani bloki generatora). Limit to 24 zapisy i 480 KiB łącznie na konto; wersja do 64 KiB, fragment do 16 KiB. Nie umieszczaj w zapisach haseł ani kluczy.
 
 **Przegląd przed oddaniem** to lokalna lista kontrolna HTML/CSS i C++. Bez kompilacji, bez uruchamiania kodu i bez przesyłania treści do zewnętrznych usług. Szkice lokalne i publiczne edytory pozostają bez zmian.
+
+Katalog właściciela zawiera dodatkową ciemną serię Blueprint i motywy nocne. Pozycje `owner-*` zwraca i zapisuje tylko zweryfikowany profil właściciela. Nie mają linku do udostępniania. Wzory lotnicze i pozostałe są dekoracją, nie dokumentacją techniczną.

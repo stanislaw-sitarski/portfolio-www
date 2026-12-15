@@ -1,3 +1,81 @@
+const ownerCatalog = [
+ [
+  "owner-pitstop",
+  "Nocny pit stop",
+  "Grafit, bursztyn i dyskretne pasy boksu."
+ ],
+ [
+  "owner-hangar",
+  "Hangar po zmroku",
+  "Grafit morski i zielonkawe światło hangaru."
+ ],
+ [
+  "owner-rally",
+  "Leśny rajd",
+  "Mokra zieleń i jasnozielone odblaski."
+ ],
+ [
+  "owner-circuit",
+  "Fioletowy obwód",
+  "Śliwkowe panele i lawendowe ścieżki."
+ ],
+ [
+  "owner-terminalsql",
+  "Terminal SQL",
+  "Czarny granat i miętowy tekst terminala."
+ ],
+ [
+  "owner-bluef15",
+  "Blueprint · F-15",
+  "Dekoracyjna sylwetka F-15 na grafitowo-błękitnej siatce."
+ ],
+ [
+  "owner-blueb52",
+  "Blueprint · B-52",
+  "Szeroka, dekoracyjna sylwetka z chłodnym turkusem."
+ ],
+ [
+  "owner-blue747",
+  "Blueprint · Boeing 747",
+  "Dekoracyjny kontur szerokokadłubowego samolotu."
+ ],
+ [
+  "owner-bluef14",
+  "Blueprint · F-14",
+  "Dekoracyjna sylwetka na siatce w kolorze indygo."
+ ],
+ [
+  "owner-blueconcorde",
+  "Blueprint · Concorde",
+  "Smukły dekoracyjny kontur i jasny cyjan."
+ ],
+ [
+  "owner-blueglider",
+  "Blueprint · Szybowiec",
+  "Prosty kontur skrzydeł i lodowoniebieskie akcenty."
+ ],
+ [
+  "owner-bluerally",
+  "Blueprint · Rajdówka",
+  "Rysunkowa sylwetka auta na granatowej siatce."
+ ],
+ [
+  "owner-bluepikes",
+  "Blueprint · Pikes Peak",
+  "Stylizowana górska serpentyna; wzór, nie mapa trasy."
+ ],
+ [
+  "owner-bluewheel",
+  "Blueprint · Simracing",
+  "Symbol kierownicy z błękitnymi ścieżkami."
+ ],
+ [
+  "owner-bluerunway",
+  "Blueprint · Pas startowy",
+  "Stylizowane oznaczenia pasa, z białoniebieskim światłem."
+ ]
+];
+const ownerTokens=new Set(ownerCatalog.map(([id])=>id));
 const themeCatalog = [
   ['default', 'Spectrum', 'Oryginalny wygląd.'],
   ['ocean','Głęboki ocean','Granatowe tło i turkusowe akcenty.'],
@@ -16,6 +94,7 @@ const ownerTheme='x-WzIsIk5vY255IHByemVqYXpkIFM4IiwiIzA5MGYxZCIsIiMxMDFiMmMiLCIj
 const codes=/^[a-f0-9]{64}$/;
 export const themeChallenge=c=>typeof c==='string'&&codes.test(c);
 const basic=new Set(themeCatalog.map(([id])=>id));
+const selectable=(id,token)=>basic.has(token)||(id===verifiedOwner&&ownerTokens.has(token));
 const json=(value,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'no-store'}});
 const fail=(message,status)=>json({error:message},status);
 const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
@@ -119,8 +198,8 @@ export async function handleThemeAccounts(ctx,input) {
  const view=()=>{
   const row=get('SELECT personal,selected FROM theme_accounts WHERE id=?',id);
   const personal=row?.personal||(id===verifiedOwner?ownerTheme:null);
-  const selected=row?.selected&&(basic.has(row.selected)||row.selected===personal)?row.selected:personal;
-  return {personal,selected:selected||null,themes:themeCatalog};
+  const selected=row?.selected&&(selectable(id,row.selected)||row.selected===personal)?row.selected:personal;
+  return {personal,selected:selected||null,themes:id===verifiedOwner?[...ownerCatalog,...themeCatalog]:themeCatalog};
  };
  if(operation==='inspect-token'){
   if(!themeChallenge(token))return fail('Konto nie jest połączone.',401);
@@ -159,7 +238,7 @@ export async function handleThemeAccounts(ctx,input) {
   return json(view());
  }
  if(operation==='select'){
-  if(typeof token!=='string'||(!basic.has(token)&&token!==view().personal))return fail('Motyw nie jest przypisany do tego konta.',403);
+  if(typeof token!=='string'||(!selectable(id,token)&&token!==view().personal))return fail('Motyw nie jest przypisany do tego konta.',403);
   ctx.sql.exec('INSERT INTO theme_accounts VALUES(?,NULL,?) ON CONFLICT(id) DO UPDATE SET selected=excluded.selected',id,token);
   return json(view());
  }

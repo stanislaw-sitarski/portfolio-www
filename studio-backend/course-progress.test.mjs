@@ -181,28 +181,30 @@ test('only the owner can assign a personal theme; it syncs by verified account a
  const e=env();await seed(e);
  const ownerResult=await (await tm(e,owner)).json();
  assert.equal(ownerResult.personal,ownerResult.selected);assert.ok(ownerResult.personal.startsWith('x-'));
- assert.deepEqual(ownerResult.themes.map(t=>t[0]),['default','ocean','paper','contrast','forest','ember','violet','ice','rose']);
+ const commonThemes=ownerResult.themes.filter(t=>!t[0].startsWith('owner-'));
+ assert.deepEqual(commonThemes.map(t=>t[0]),['default','ocean','paper','contrast','forest','ember','violet','ice','rose']);
+ assert.equal(ownerResult.themes.filter(t=>t[0].startsWith('owner-')).length,15);
  const guest=await tm(e,null);
  assert.equal(guest.status,401);assert.equal((await guest.json()).themes,undefined);
  assert.equal((await (await tm(e,member)).json()).personal,null);
  assert.equal((await tm(e,member,{action:'assign',id:1234,token:sampleTheme})).status,403);
  assert.equal((await tm(e,owner,{action:'assign',id:999,token:sampleTheme})).status,400);
  assert.equal((await tm(e,owner,{action:'assign',id:1234,token:sampleTheme})).status,200);
- assert.deepEqual(await (await tm(e,member)).json(),{personal:sampleTheme,selected:sampleTheme,themes:ownerResult.themes});
+ assert.deepEqual(await (await tm(e,member)).json(),{personal:sampleTheme,selected:sampleTheme,themes:commonThemes});
  assert.equal((await tm(e,member,{action:'select',token:otherTheme})).status,403);
  assert.equal((await tm(e,member,{action:'select',token:'ocean'})).status,200);
- assert.deepEqual(await (await tm(e,member)).json(),{personal:sampleTheme,selected:'ocean',themes:ownerResult.themes});
+ assert.deepEqual(await (await tm(e,member)).json(),{personal:sampleTheme,selected:'ocean',themes:commonThemes});
  const initial=await (await course(e,'create',{body:{label:'Gość'}})).json();
  assert.equal((await pt(e,{action:'get',device:true},initial.token)).status,401);
  const paired=await (await call(e,'/api/course-trusted-pair',{origin:workerOrigin,cookie:cookie(member)})).json();
  const linked=await (await course(e,'redeem',{body:{code:paired.code,label:'Telefon'}})).json();
- assert.deepEqual(await (await pt(e,{action:'get',device:true},linked.token)).json(),{personal:sampleTheme,selected:'ocean',themes:ownerResult.themes});
+ assert.deepEqual(await (await pt(e,{action:'get',device:true},linked.token)).json(),{personal:sampleTheme,selected:'ocean',themes:commonThemes});
  assert.equal((await pt(e,{action:'select',device:true,token:sampleTheme},linked.token)).status,200);
  assert.equal((await (await tm(e,member)).json()).selected,sampleTheme);
  assert.equal((await pt(e,{action:'assign',id:1234,token:otherTheme},linked.token)).status,400);
  assert.equal((await call(e,'/api/studio-theme',{cookie:cookie(member),body:{action:'select',token:'contrast'}})).status,403);
  assert.equal((await tm(e,owner,{action:'assign',id:1234,token:null})).status,200);
- assert.deepEqual(await (await tm(e,member)).json(),{personal:null,selected:null,themes:ownerResult.themes});
+ assert.deepEqual(await (await tm(e,member)).json(),{personal:null,selected:null,themes:commonThemes});
  await e.SESSIONS.delete('studio:ai-member:1234');
  const revoked=await pt(e,{action:'get',device:true},linked.token);
  assert.equal(revoked.status,403);assert.equal((await revoked.json()).themes,undefined);
@@ -333,4 +335,20 @@ test('synthetic GitHub identity: owner approval, OAuth login, trusted entitlemen
  assert.equal((await browserPosts(workshop,read,sid)).status,403);
  assert.equal((await browserPosts('/api/studio-theme',{action:'select',token:'rose'},newSession)).status,403);
  assert.match((await signIn()).headers.get('Location'),/auth=denied/);
+});
+
+
+test('owner collection is selectable only by the owner and syncs to paired owner device',async()=>{
+ const e=env();await seed(e);
+ const token='owner-bluef15';
+ const ownerOpts={origin:workerOrigin,cookie:cookie(owner)};
+ const ownerClub=await (await tm(e,owner)).json();
+ assert.ok(ownerClub.themes.some(t=>t[0]===token));
+ assert.ok(!(await(await tm(e,member)).json()).themes.some(t=>t[0].startsWith('owner-')));
+ assert.equal((await tm(e,member,{action:'select',token})).status,403);
+ assert.equal((await tm(e,owner,{action:'assign',id:1234,token})).status,400);
+ assert.equal((await tm(e,owner,{action:'select',token})).status,200);
+ const code=(await (await call(e,'/api/course-owner-pair',ownerOpts)).json()).code;
+ const linked=await (await course(e,'redeem',{body:{code,label:'Tablet testowy'}})).json();
+ assert.equal((await (await pt(e,{action:'get',device:true},linked.token)).json()).selected,token);
 });
