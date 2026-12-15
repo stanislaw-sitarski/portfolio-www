@@ -1,0 +1,99 @@
+:root {
+  color-scheme: dark;
+  --bg: #0e151d;
+  --surface: #17222c;
+  --field: #101922;
+  --line: #405763;
+  --muted: #b6c8c8;
+  --text: #f1f8f6;
+  --accent: #9de9bf;
+  --highlight: #ffd58a;
+  --bad: #ffc0ca;
+  --cut: #ffd58a;
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--text) }
+.wrap { width: min(1050px, calc(100% - 32px)); margin-inline: auto }
+[hidden] { display: none !important }
+a { color: var(--accent); text-underline-offset: .2em }
+:focus-visible { outline: 3px solid var(--highlight); outline-offset: 3px }
+.skip { position: absolute; z-index: 1; inset: .5rem auto auto .5rem; transform: translateY(-180%); background: var(--surface); padding: .5rem }
+.skip:focus { transform: none }
+.top { background: var(--surface); border-bottom: 1px solid var(--line) }
+.top-inner { min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap }
+.back { min-height: 44px; display: inline-flex; align-items: center; gap: .55rem; font-weight: 720; text-decoration: none }
+.home { font-size: .9rem }
+main { padding-block: 1.6rem 2rem }
+main > section + section { margin-top: clamp(2.2rem, 6vw, 4.8rem) }
+.hero { background: radial-gradient(ellipse at 92% 10%, #255046, transparent 70%), #152d2c; padding: clamp(1.25rem, 6vw, 3.8rem); border: 1px solid #375c52; border-radius: 24px }
+h1, h2, h3 { line-height: 1.12; text-wrap: balance }
+h1 { margin: .15em 0; font-size: clamp(2.15rem, 7vw, 4.7rem); letter-spacing: -.035em }
+h2 { margin: .25em 0 .45em; font-size: clamp(1.65rem, 4vw, 2.45rem) }
+h3 { margin: .45em 0; font-size: clamp(1.2rem, 3vw, 1.65rem) }
+.hero > p:not(.eyebrow), section > p { max-width: 70ch }
+p { margin: .55em 0 .85em }
+.eyebrow { font-size: .8rem; font-weight: 800; letter-spacing: .11em; color: var(--accent); margin: 0 0 .35rem; text-wrap: balance }
+.hero nav, .legend { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem .85rem }
+.hero nav { margin-top: 1.05rem }
+.hero nav a { display: inline-flex; align-items: center; min-height: 44px; padding: .38rem .75rem; border-radius: 10px; text-decoration: none; font-weight: 700; border: 1px solid #618f81; background: #182f2c }
+.hero nav a:hover, .back:hover { text-decoration: underline }
+.panel { background: var(--surface); border: 1px solid var(--line); padding: clamp(1rem, 3vw, 1.6rem); border-radius: 16px }
+.drawing { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: .85rem 1.5rem; align-items: start; margin: 1rem 0 }
+.tag { display: inline-block; font-size: .77rem; letter-spacing: .07em; font-weight: 780; border-radius: .5rem; background: #243d35; color: var(--accent); padding: .3rem .6rem }
+.diagram { display: block; width: 100%; max-height: 350px; background: #0d1822; border: 1px solid var(--line); border-radius: 11px }
+.diagram path { stroke-linecap: round; stroke-linejoin: round }
+.diagram text { font-family: system-ui, sans-serif }
+.wall { fill: none; stroke: #e4f5ef; stroke-width: 7 }
+.face { fill: #152431; stroke: #c3d6d3; stroke-width: 2 }
+.feature { fill: none; stroke: #85d9f6; stroke-width: 2.5 }
+.faint { stroke-dasharray: 4 3 }
+.dimension, .scale, .gridline { fill: none; stroke: #a8c0c2; stroke-width: 1.25 }
+.gridline { stroke: #203647; stroke-width: 1 }
+.cut, .cutarrow { fill: none; stroke: var(--cut); stroke-width: 1.8 }
+.cut { stroke-dasharray: 12 4 2 4 }
+.markfill { fill: var(--cut) }
+.inkfill { fill: #a8c0c2 }
+.dimlabel { fill: #d3e2e4; font-size: 15px }
+.room { fill: #f1f8f6; font-size: 14.5px; font-weight: 650 }
+.cutlabel { fill: var(--cut); font-size: 15px; font-weight: 800 }
+.featurelabel { fill: #85d9f6; font-size: 15px; font-weight: 780 }
+.legend { grid-column: 1 / -1; color: var(--muted); font-size: .88rem }
+.legend span { display: inline-flex; align-items: center; gap: .36rem }
+.swatch { display: inline-block; width: 1.1rem; border-top: 2px solid currentColor }
+.wall-swatch { color: #e4f5ef; border-top-width: 4px }
+.feature-swatch { color: #85d9f6 }
+.cut-swatch { color: var(--cut); border-top-style: dashed }
+.note { color: var(--muted); border-inline-start: 2px solid #618b80; padding-inline-start: .7rem }
+.formula, .quiz-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .8rem }
+.formula > div { background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: .7rem }
+.formula dt { color: var(--accent); font-weight: 700 }
+.formula dd { margin: .3rem 0 0; overflow-wrap: anywhere }
+.quiz-score { display: inline-block; border-radius: 10px; background: #243d35; padding: .35rem .7rem; color: var(--accent) }
+.quiz fieldset { border: 0; padding: 0; margin: 0 0 .45rem; min-inline-size: 0 }
+.quiz legend { padding: 0 0 .4rem; font-size: 1.06rem; font-weight: 720 }
+.quiz label { display: flex; align-items: center; min-height: 44px; gap: .55rem; cursor: pointer }
+.quiz input[type=radio] { accent-color: var(--accent); width: 1.12em; height: 1.12em; flex: none }
+.numeric { border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--text); font: inherit; padding: .4rem .65rem; min-height: 44px; width: min(13ch, 100%) }
+.quiz button { min-height: 44px; color: #10251c; background: var(--accent); border: 1px solid transparent; border-radius: 10px; padding: .4rem .8rem; font: inherit; font-weight: 750; cursor: pointer }
+.quiz button:hover { background: #c4f6db }
+.feedback { color: var(--muted); margin: .65rem 0 }
+.feedback:empty { display: none }
+.feedback[data-state=ok] { color: var(--accent) }
+.feedback[data-state=retry] { color: var(--bad) }
+details { border-top: 1px solid var(--line); margin-top: .8rem; padding-top: .45rem }
+summary { color: var(--accent); cursor: pointer; min-height: 36px }
+footer { border-top: 1px solid var(--line); padding-block: 1.1rem 2rem }
+.sources { overflow-wrap: anywhere }
+@media (max-width: 700px) {
+  .drawing, .formula, .quiz-grid { grid-template-columns: 1fr }
+  .diagram { max-height: none }
+}
+@media (max-width: 360px) {
+  .wrap { width: calc(100% - 22px) }
+  .top-inner { gap: .25rem .55rem }
+  .hero { border-radius: 16px }
+}
+@media (forced-colors: active) {
+  .diagram { forced-color-adjust: none; color-scheme: dark }
+}

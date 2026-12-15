@@ -33,3 +33,11 @@ body .s8-tour-dialog{color:var(--ink);background:var(--surface);border-color:var
 body .s8-tour-title h2{color:var(--ink)}
 body .s8-tour-dialog .s8-tour-note,body .s8-tour-dialog details{color:var(--muted)}
 body .s8-tour-dialog :focus-visible,body .s8-tour-trigger:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+
+.arch-paths{margin-block:20px;padding:clamp(14px,3vw,22px);border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.arch-paths h2{margin:0 0 12px;font-size:clamp(1.2rem,4vw,1.55rem)}
+.arch-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.arch-picks a{display:grid;gap:3px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--field);text-decoration:none}
+.arch-picks a:hover{background:var(--soft);border-color:var(--green)}
+.arch-picks a>span{color:var(--muted);font-size:.875rem}
+@media(max-width:600px){.arch-picks{grid-template-columns:1fr}}

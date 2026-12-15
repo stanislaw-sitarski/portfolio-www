@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0e151d">
+  <meta name="description" content="Naucz się czytać rzut, przekrój, elewację i skalę. Ćwiczenia na jednym rysunku pawilonu.">
+  <title>Rysunek architektoniczny · Na lekcję</title>
+  <link rel="icon" href="assets/logo.png">
+  <link rel="stylesheet" href="assets/rysunek-architektoniczny.css">
+  <script type="module" src="assets/rysunek-architektoniczny.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#tresc">Przejdź do treści</a>
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="back" href="nauka.html" aria-label="Wróć do Na lekcję">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Na lekcję
+    </a>
+    <a class="home" href="./#home">Portfolio S8t1a3</a>
+  </div>
+</header>
+<main id="tresc" class="wrap">
+  <section class="hero" aria-labelledby="tytul">
+    <p class="eyebrow">ARCHITEKTURA · LEKCJA 01</p>
+    <h1 id="tytul">Jeden budynek,<br>trzy rysunki</h1>
+    <p>Jak odczytać z rysunku, gdzie jest wejście, dokąd patrzymy na przekroju i jak wysoki jest pokój? Sprawdź to na przykładzie małego pawilonu.</p>
+    <nav aria-label="W tej lekcji">
+      <a href="#rysunki">Zobacz rysunki</a>
+      <a href="#skala">Przelicz skalę</a>
+      <a href="#cwiczenia">Zrób ćwiczenia</a>
+    </nav>
+  </section>
+
+  <section id="rysunki" aria-labelledby="rysunki-tytul">
+    <p class="eyebrow">01 · PORÓWNAJ</p>
+    <h2 id="rysunki-tytul">Rzut, przekrój, elewacja</h2>
+    <p>Na wszystkich trzech rysunkach oglądasz ten sam pawilon. Zacznij od wejścia i znajdź je na każdym widoku.</p>
+
+    <figure class="panel drawing">
+      <div>
+        <span class="tag">RZUT PARTERU</span>
+        <h3>Gdzie są pomieszczenia?</h3>
+        <p>Wyobraź sobie poziome przecięcie budynku i spojrzenie z góry. Na rzucie widać układ pomieszczeń, ścian i otworów.</p>
+        <p>Wejście <strong>D1</strong> jest na południu, po stronie przedsionka. Łuk przy drzwiach pokazuje kierunek otwierania. Linia <strong>A–A</strong> wskazuje miejsce pionowego przecięcia; strzałki kierują wzrok na południe.</p>
+      </div>
+      <svg class="diagram" viewBox="0 0 430 316" role="img" aria-labelledby="rzut-title rzut-desc">
+        <title id="rzut-title">Rzut parteru pawilonu</title>
+        <desc id="rzut-desc">Prostokąt 6 na 4 metry. Sala jest po lewej, przedsionek po prawej. Na ścianie południowej sala ma okno O1, przedsionek ma wejście D1 do środka. Linia A–A przecina oba pomieszczenia poziomo na rysunku, a strzałki wskazują południe.</desc>
+        <defs>
+          <pattern id="grid-plan" width="22" height="22" patternUnits="userSpaceOnUse" x="80" y="72"><path class="gridline" d="M22 0H0V22"/></pattern>
+          <marker id="arrow-plan" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto" markerUnits="strokeWidth"><path class="markfill" d="M0 0l6 3-6 3z"/></marker>
+        </defs>
+        <rect x="80" y="72" width="264" height="176" fill="url(#grid-plan)"/>
+        <path class="dimension" d="M80 61V36M344 61V36M80 43H344M74 49l12-12M338 49l12-12M355 72h33M355 248h33M380 72v176m-6-170 12-12m-12 188 12-12"/>
+        <text class="dimlabel" x="212" y="36" text-anchor="middle">6,00 m</text>
+        <text class="dimlabel" x="402" y="160" text-anchor="middle" transform="rotate(-90 402 160)">4,00 m</text>
+        <path class="wall" d="M130 248H80V72h264v176h-24m-40 0h-86M256 72v102m0 37v37"/>
+        <path class="feature" d="M130 244h64m-64 8h64m126-4v-40m-40 40a40 40 0 0 1 40-40m-64 3h-37m37-37a37 37 0 0 0-37 37"/>
+        <text class="featurelabel" x="162" y="232" text-anchor="middle">O1</text>
+        <text class="featurelabel" x="300" y="267" text-anchor="middle">D1</text>
+        <text class="room" x="166" y="111" text-anchor="middle">Sala</text>
+        <text class="room" x="300" y="111" text-anchor="middle">Przedsionek</text>
+        <path class="cut" d="M53 152H366"/>
+        <path class="cutarrow" d="M55 151v29m310-29v29" marker-end="url(#arrow-plan)"/>
+        <path class="markfill" d="M52 175h6l-3 6z"/>
+        <text class="cutlabel" x="55" y="145" text-anchor="middle">A</text><text class="cutlabel" x="365" y="145" text-anchor="middle">A</text>
+        <path class="dimension" d="M31 106V78"/><path class="inkfill" d="m31 74-5 10h10z"/><text class="dimlabel" x="31" y="65" text-anchor="middle">N</text>
+        <path class="scale" d="M80 289h88m-88-4v8m44-8v8m44-8v8"/>
+        <text class="dimlabel" x="80" y="307" text-anchor="middle">0</text><text class="dimlabel" x="124" y="307" text-anchor="middle">1</text><text class="dimlabel" x="172" y="307" text-anchor="middle">2 m</text>
+      </svg>
+      <figcaption class="legend"><span><i class="swatch wall-swatch"></i> ściana</span><span><i class="swatch feature-swatch"></i> okna i drzwi</span><span><i class="swatch cut-swatch"></i> linia przekroju</span><span>N = północ</span></figcaption>
+    </figure>
+
+    <figure class="panel drawing">
+      <div>
+        <span class="tag">PRZEKRÓJ A–A</span>
+        <h3>Jak wygląda wnętrze w pionie?</h3>
+        <p>Przetnij pawilon wzdłuż linii A–A i spójrz w kierunku strzałek. Na przekroju czytasz wysokości i poziomy.</p>
+        <p>Tu <strong>±0,00</strong> to poziom podłogi; <strong>+2,70</strong> to poziom sufitu, czyli 2,70 m powyżej podłogi. Pogrubione linie pokazują elementy przecięte. Okno i wejście są widoczne w tle.</p>
+      </div>
+      <svg class="diagram" viewBox="0 0 430 234" role="img" aria-labelledby="sekcja-title sekcja-desc">
+        <title id="sekcja-title">Przekrój pionowy A–A, widok na południe</title>
+        <desc id="sekcja-desc">Elementy przecięte to dach, ściany po bokach, ściana między salą a przedsionkiem i podłoga. W tle jest okno po lewej i wejście po prawej. Poziom podłogi wynosi zero, poziom sufitu plus 2,70 metra.</desc>
+        <path class="wall" d="M80 78h264v119H80Zm176 0v119"/>
+        <path class="feature faint" d="M130 115h64v52h-64Zm32 0v52m118 30v-92h40v92"/>
+        <path class="dimension" d="M68 197h288m-1-119h35m-35 119h35M372 78v119m-5-114 10-10m-10 129 10-10"/>
+        <path class="inkfill" d="m63 78-6-6h12zm0 119-6-6h12z"/>
+        <text class="dimlabel" x="68" y="62" text-anchor="end">+2,70</text><text class="dimlabel" x="68" y="182" text-anchor="end">±0,00</text>
+        <text class="dimlabel" x="395" y="137" text-anchor="middle" transform="rotate(-90 395 137)">2,70 m</text>
+        <text class="dimlabel" x="212" y="223" text-anchor="middle">A–A · patrzymy na południe</text>
+      </svg>
+      <figcaption class="legend"><span><i class="swatch wall-swatch"></i> elementy przecięte</span><span><i class="swatch feature-swatch"></i> otwory widoczne w tle</span></figcaption>
+    </figure>
+
+    <figure class="panel drawing">
+      <div>
+        <span class="tag">ELEWACJA POŁUDNIOWA</span>
+        <h3>Co widać z zewnątrz?</h3>
+        <p>Stań po południowej stronie i spójrz na budynek na wprost. Elewacja pokazuje wygląd zewnętrzny: okno <strong>O1</strong> i drzwi <strong>D1</strong>, bez ściany działowej.</p>
+        <p>Stojąc na południu, patrzysz na północ. Dlatego na tym widoku drzwi są po lewej, a okno po prawej. Na przekroju patrzyliśmy odwrotnie.</p>
+      </div>
+      <svg class="diagram" viewBox="0 0 430 224" role="img" aria-labelledby="elewacja-title elewacja-desc">
+        <title id="elewacja-title">Elewacja południowa pawilonu</title>
+        <desc id="elewacja-desc">Widok budynku z południa. Prostokątna fasada; drzwi D1 znajdują się po lewej stronie, a okno O1 po prawej. Nie ma linii ściany między pomieszczeniami.</desc>
+        <path class="face" d="M80 78h264v119H80z"/>
+        <path class="wall" d="M74 78h276"/>
+        <path class="feature" d="M104 197v-92h40v92m-10-43h3m93-39h64v52h-64Zm32 0v52"/>
+        <path class="dimension" d="M55 197h320"/>
+        <text class="featurelabel" x="124" y="96" text-anchor="middle">D1</text><text class="featurelabel" x="262" y="105" text-anchor="middle">O1</text>
+        <text class="dimlabel" x="212" y="218" text-anchor="middle">Widok z południa</text>
+      </svg>
+      <figcaption class="legend"><span><i class="swatch feature-swatch"></i> okno i wejście od strony ulicy</span></figcaption>
+    </figure>
+    <p class="note">To uproszczony schemat do nauki czytania rysunków, nie dokumentacja do wykonania budynku.</p>
+  </section>
+
+  <section id="skala" class="panel scale-lesson" aria-labelledby="skala-tytul">
+    <p class="eyebrow">02 · PRZELICZ</p>
+    <h2 id="skala-tytul">Jak działa skala 1:50?</h2>
+    <p><strong>1 cm na papierze odpowiada 50 cm w rzeczywistości.</strong> Żeby nie pomylić jednostek, najpierw sprowadź obie długości do centymetrów albo do milimetrów.</p>
+    <dl class="formula">
+      <div><dt>Z papieru do rzeczywistości</dt><dd>8 cm × 50 = 400 cm = <strong>4 m</strong></dd></div>
+      <div><dt>Z rzeczywistości na papier</dt><dd>6 m = 600 cm; 600 cm ÷ 50 = <strong>12 cm</strong></dd></div>
+    </dl>
+    <p class="note">Na ekranie nie przykładaj linijki do grafiki. Zoom zmienia jej rozmiar. Czytaj zapisane wymiary albo porównuj odcinki z kreską skali pod rzutem. Przy wydruku też najpierw sprawdź, czy podziałka zgadza się z linijką.</p>
+  </section>
+
+  <section id="cwiczenia" aria-labelledby="cwiczenia-tytul">
+    <p class="eyebrow">03 · SPRAWDŹ SIĘ</p>
+    <h2 id="cwiczenia-tytul">Cztery krótkie zadania</h2>
+    <p>Możesz wracać do rysunków i poprawiać odpowiedzi. Wynik nie jest wysyłany ani zapisywany.</p>
+    <p class="quiz-score" id="quiz-score" hidden>Poprawne odpowiedzi: <strong>0 / 4</strong></p>
+    <p id="quiz-fallback">Żeby sprawdzać odpowiedzi na bieżąco, włącz JavaScript. Poniżej każdego zadania możesz też rozwinąć rozwiązanie.</p>
+    <div class="quiz-grid">
+      <article class="panel quiz">
+        <form data-task="wejscie">
+          <fieldset>
+            <legend>1. Dokąd trafiasz po wejściu przez D1?</legend>
+            <label><input type="radio" name="answer" value="sala" required> Do sali</label>
+            <label><input type="radio" name="answer" value="przedsionek" required> Do przedsionka</label>
+            <label><input type="radio" name="answer" value="polnoc" required> Na północną stronę budynku</label>
+          </fieldset>
+          <button type="submit" hidden>Sprawdź</button>
+          <p class="feedback" role="status"></p>
+        </form>
+        <details><summary>Rozwiązanie</summary><p>Do przedsionka. Na rzucie drzwi D1 są w południowej ścianie, obok podpisu „Przedsionek”.</p></details>
+      </article>
+      <article class="panel quiz">
+        <form data-task="widok">
+          <fieldset>
+            <legend>2. Gdzie odczytasz wysokość od podłogi do sufitu?</legend>
+            <label><input type="radio" name="answer" value="rzut" required> Na rzucie parteru</label>
+            <label><input type="radio" name="answer" value="elewacja" required> Na elewacji południowej</label>
+            <label><input type="radio" name="answer" value="przekroj" required> Na przekroju A–A</label>
+          </fieldset>
+          <button type="submit" hidden>Sprawdź</button>
+          <p class="feedback" role="status"></p>
+        </form>
+        <details><summary>Rozwiązanie</summary><p>Na przekroju A–A: +2,70 m − 0,00 m = 2,70 m. Elewacja przedstawia zewnętrze, nie poziom sufitu wewnątrz.</p></details>
+      </article>
+      <article class="panel quiz">
+        <form data-task="skala">
+          <fieldset>
+            <legend>3. Odcinek na wydruku 1:50 ma 3,6 cm. Ile to metrów w rzeczywistości?</legend>
+            <label for="metry">Długość rzeczywista w metrach</label>
+            <input id="metry" class="numeric" name="answer" inputmode="decimal" maxlength="24" placeholder="np. 2,5" required>
+          </fieldset>
+          <button type="submit" hidden>Sprawdź</button>
+          <p class="feedback" role="status"></p>
+        </form>
+        <details><summary>Rozwiązanie</summary><p>3,6 cm × 50 = 180 cm = 1,8 m.</p></details>
+      </article>
+      <article class="panel quiz">
+        <form data-task="elewacja">
+          <fieldset>
+            <legend>4. Po której stronie elewacji południowej są drzwi D1?</legend>
+            <label><input type="radio" name="answer" value="lewa" required> Po lewej</label>
+            <label><input type="radio" name="answer" value="prawa" required> Po prawej</label>
+            <label><input type="radio" name="answer" value="brak" required> Nie widać ich z tej strony</label>
+          </fieldset>
+          <button type="submit" hidden>Sprawdź</button>
+          <p class="feedback" role="status"></p>
+        </form>
+        <details><summary>Rozwiązanie</summary><p>Po lewej. Patrzysz od południa na północ, odwrotnie niż na przekroju A–A.</p></details>
+      </article>
+    </div>
+  </section>
+
+  <section class="panel next" aria-labelledby="praktyka">
+    <h2 id="praktyka">Spróbuj na kartce</h2>
+    <p>Narysuj prostokąt pawilonu 6 × 4 m w skali 1:50. Podpisz północ, dodaj okno i drzwi, a potem narysuj widok od południa. Sprawdź, czy oba otwory są po dobrej stronie.</p>
+    <details><summary>Co sprawdzić przed oddaniem?</summary><ul><li>Obrys na papierze ma 12 × 8 cm.</li><li>Rzut i elewacja mają nazwy, a wymiary mają jednostki.</li><li>Na rzucie wejście jest po prawej na dolnej ścianie; na elewacji południowej jest po lewej.</li><li>Linia A–A i strzałki pozwalają ustalić, skąd patrzysz na przekroju.</li></ul></details>
+  </section>
+
+  <section class="sources" aria-labelledby="zrodla">
+    <h2 id="zrodla">Materiały do dalszej nauki</h2>
+    <ul>
+      <li><a href="https://static.zpe.gov.pl/portal/f/res/R1aM7aZwcJJty/1611743583/2RmaGChtQTSsEO7YYYdfUfUXRILaF9c0.pdf#page=185">ZPE: rzuty poziome, elewacje i przekroje (PDF)</a></li>
+      <li><a href="https://zpe.gov.pl/a/zasady-rysunku-technicznego-tolerancji-i-pasowania-oraz-podstaw-normalizacji/DenZRNOAI">ZPE: zasady rysunku technicznego i podziałka</a></li>
+    </ul>
+  </section>
+</main>
+<footer class="wrap"><a href="nauka.html">← Wróć do „Na lekcję”</a></footer>
+</body>
+</html>

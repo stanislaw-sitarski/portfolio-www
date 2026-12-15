@@ -240,3 +240,97 @@ test('direct portfolio linking uses a short single-use challenge and a revocable
  assert.match(cb.headers.get('Location'),/^https:\/\/stanislaw-sitarski.github.io\/#theme-connect=[a-f0-9]{64}$/);
  assert.ok(cb.headers.getSetCookie().some(c=>c.startsWith('studio_session=')&&c.includes('HttpOnly')));
 });
+
+test('private workshop saves deliberately and isolates approved identities, locales, and languages',async()=>{
+ const e=env();await seed(e);
+ const opts={origin:workerOrigin,cookie:cookie(member)};
+ const api='/api/studio-workshop';
+ const list={action:'list',lang:'html'};
+ const callWorkshop=(data,over={})=>call(e,api,{...opts,body:data,...over});
+ assert.equal((await callWorkshop(list,{cookie:null})).status,401);
+ assert.equal((await callWorkshop(list,{origin:pages})).status,403);
+ assert.equal((await callWorkshop(list,{cookie:null,token:'a'.repeat(64)})).status,401);
+ assert.equal((await callWorkshop({...list,userId:326405309})).status,400);
+ assert.equal((await callWorkshop(list,{contentType:'text/plain',body:'{}'})).status,415);
+ const save={action:'save',lang:'html',kind:'version',title:'Mój szkic',filename:'moj.html',payload:{html:'<p>PRYWATNA TREŚĆ</p>',css:'p{color:#fff}'}};
+ const created=await callWorkshop(save);
+ assert.equal(created.status,201);
+ assert.equal(created.headers.get('Cache-Control'),'private, no-store');
+ const {item}=await created.json();
+ assert.equal(item.payload,undefined);
+ const metadata=await (await callWorkshop(list)).json();
+ assert.equal(metadata.items.length,1);
+ assert.equal(metadata.items[0].payload,undefined);
+ assert.ok(!JSON.stringify(metadata).includes('PRYWATNA TREŚĆ'));
+ const read={action:'read',lang:'html',id:item.id};
+ assert.deepEqual((await (await callWorkshop(read)).json()).item.payload,save.payload);
+ assert.equal((await callWorkshop(read,{cookie:cookie(owner)})).status,404);
+ assert.equal((await callWorkshop({action:'delete',lang:'html',id:item.id},{cookie:cookie(owner)})).status,404);
+ assert.equal((await callWorkshop({...read,lang:'cpp'})).status,404);
+ const newSession='c'.repeat(72);await e.SESSIONS.put('session:'+newSession,JSON.stringify({id:1234,login:'zmienionynick'}));
+ assert.equal((await callWorkshop(read,{cookie:cookie(newSession)})).status,200);
+ await e.SESSIONS.delete('studio:ai-member:1234');
+ assert.equal((await callWorkshop(read)).status,403);
+ assert.equal((await callWorkshop(save)).status,403);
+ await e.SESSIONS.put('studio:ai-member:1234',JSON.stringify({id:1234,login:'zmienionynick'}));
+ const drop=await callWorkshop({action:'delete',lang:'html',id:item.id});
+ assert.equal(drop.status,200);assert.equal((await callWorkshop(read)).status,404);
+});
+test('private workshop validates payload and caps storage without overwriting existing entries',async()=>{
+ const e=env();await seed(e);
+ const save={action:'save',lang:'cpp',kind:'snippet',title:'Pętla',filename:'p.cpp',payload:{code:'for (int i=0;i<5;i++) {}'}};
+ const req=body=>call(e,'/api/studio-workshop',{origin:workerOrigin,cookie:cookie(owner),body});
+ assert.equal((await req({...save,payload:{code:'ą'.repeat(8193)}})).status,413);
+ assert.equal((await req({...save,payload:{code:'x'.repeat(145*1024)}})).status,413);
+ assert.equal((await req({...save,payload:{...save.payload,stdin:'Nie zapisuj wejścia'}})).status,400);
+ assert.equal((await req({...save,filename:'../x.cpp'})).status,400);
+ for(let i=0;i<24;i++)assert.equal((await req(save)).status,201);
+ assert.equal((await req(save)).status,409);
+ const {items,usage}=await(await req({action:'list',lang:'cpp'})).json();
+ assert.equal(items.length,24);assert.equal(usage.count,24);
+});
+
+test('synthetic GitHub identity: owner approval, OAuth login, trusted entitlements and revocation',async t=>{
+ const e=env();await seed(e);
+ const candidate={id:94751,login:'studio-fixture-94751',type:'User'};
+ const account={origin:workerOrigin,cookie:cookie(owner)};
+ const browserPosts=async (path,body,user)=>call(e,path,{origin:workerOrigin,cookie:user,body});
+ t.mock.method(globalThis,'fetch',async target=>{
+  switch(String(target)){
+   case 'https://github.com/login/oauth/access_token':return Response.json({access_token:'fixture-token',scope:''});
+   case 'https://api.github.com/user':return Response.json(candidate);
+   case 'https://api.github.com/users/'+candidate.login:return Response.json(candidate);
+   default:throw Error('Unexpected request in test: '+target);
+  }
+ });
+ async function signIn(){
+  const start=await call(e,'/auth/login',{method:'GET',origin:workerOrigin});
+  const state=new URL(start.headers.get('Location')).searchParams.get('state');
+  return call(e,'/auth/callback?state='+state+'&code=fixture',{method:'GET',origin:workerOrigin,cookie:'oauth_state='+state});
+ }
+ const before=await signIn();
+ assert.match(before.headers.get('Location'),/auth=denied/);
+ assert.equal((await call(e,'/api/access',{...account,body:{action:'approve',login:candidate.login}})).status,201);
+ const sessionKey=res=>res.headers.getSetCookie().find(s=>s.startsWith('studio_session=')).split(';')[0];
+ const sid=sessionKey(await signIn());
+ const actor=path=>call(e,path,{origin:workerOrigin,method:'GET',cookie:sid});
+ assert.deepEqual((await (await actor('/api/session')).json()).capabilities,{ai:true,publish:false,manage:false,bridge:false,usage:false});
+ for(const path of ['/api/studio-theme','/api/studio-script-modules','/api/studio-usage'])assert.equal((await actor(path)).status,200,path);
+ assert.equal((await browserPosts('/api/studio-theme',{action:'select',token:'forest'},sid)).status,200);
+ const newSession=sessionKey(await signIn());
+ const again=await call(e,'/api/studio-theme',{origin:workerOrigin,method:'GET',cookie:newSession});
+ assert.equal((await again.json()).selected,'forest');
+ const create={action:'save',lang:'cpp',kind:'version',title:'Test uprawnień',filename:'lekcja.cpp',payload:{code:'int main(){return 0;}'}};
+ const workshop='/api/studio-workshop';
+ const saved=await browserPosts(workshop,create,sid);assert.equal(saved.status,201);
+ const id=(await saved.json()).item.id;
+ const read={action:'read',lang:'cpp',id};
+ assert.equal((await browserPosts(workshop,read,sid)).status,200);
+ for(const path of ['/api/access','/api/studio-ai-history','/api/bridge'])assert.equal((await actor(path)).status,[ '/api/bridge' ].includes(path)?401:403,path);
+ assert.equal((await browserPosts('/api/publish',{},sid)).status,403);
+ assert.equal((await call(e,'/api/access',{...account,body:{action:'revoke',id:candidate.id}})).status,200);
+ for(const path of ['/api/studio-theme','/api/studio-script-modules','/api/studio-usage'])assert.equal((await actor(path)).status,403,path);
+ assert.equal((await browserPosts(workshop,read,sid)).status,403);
+ assert.equal((await browserPosts('/api/studio-theme',{action:'select',token:'rose'},newSession)).status,403);
+ assert.match((await signIn()).headers.get('Location'),/auth=denied/);
+});
