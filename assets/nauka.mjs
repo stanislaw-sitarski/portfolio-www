@@ -1,5 +1,6 @@
 import {tracks} from './nauka-data.mjs';
 import {availableAt,isAvailable,grade} from './nauka-grade.mjs';
+import {keyFor as key,empty,normalize,merge,backup,parseBackup,forSync} from './nauka-progress.mjs';
 
 const $ = id => document.getElementById(id);
 const storageKey = 's8-nauka-v1';
@@ -10,16 +11,18 @@ function el(tag, text, cls) {
   if (cls) item.className = cls;
   return item;
 }
-const key = (track,i) => track.id+':'+track.levels[i].id;
-const valid = new Set(tracks.flatMap(track => track.levels.map((_,i)=>key(track,i))));
 const done = new Set();
+const drafts = {};
 let local = true, started = null;
-try {
-  const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
-  const records=Array.isArray(saved)?saved:saved?.done;
-  if (Array.isArray(records)) for (const id of records) if (valid.has(id)) done.add(id);
-  if (Number.isSafeInteger(saved?.started)&&saved.started>0)started=saved.started;
-} catch { local = false; }
+const progressState=()=>({started,done:[...done],drafts});
+function applyState(state){
+  started=state.started;
+  done.clear();for(const id of state.done)done.add(id);
+  for(const id of Object.keys(drafts))delete drafts[id];
+  Object.assign(drafts,state.drafts);
+}
+try { applyState(normalize(JSON.parse(localStorage.getItem(storageKey)||'null'))); }
+catch { local = false; }
 let track = tracks[0], attempt = null;
 const step = i => track.levels[i];
 const hasPrevious = i => track.levels.slice(0,i).every((_,j)=>done.has(key(track,j)));
@@ -38,7 +41,7 @@ function updateScore() {
   $('storageNote').textContent = local?'Postęp zapisuje się w tej przeglądarce. Nie potrzebujesz konta.':'Zapis w przeglądarce jest niedostępny. Postęp zostanie tylko do zamknięcia tej strony.';
 }
 function save() {
-  try { localStorage.setItem(storageKey,JSON.stringify({done:[...done],started}));local=true; }
+  try { localStorage.setItem(storageKey,JSON.stringify(progressState()));local=true; }
   catch { local=false; }
   updateScore();
 }
@@ -57,6 +60,9 @@ function renderMap({focus=false}={}) {
   $('progress').setAttribute('aria-label','Zaliczone poziomy w ścieżce '+track.name);
   $('progressText').textContent='Zaliczone poziomy: '+count+' / '+track.levels.length+'.';
   $('practice').textContent=track.practice[0]+' →';$('practice').href=track.practice[1];$('practiceHint').textContent=track.practice[2];
+  const current=track.levels.findIndex((_,i)=>!done.has(key(track,i))&&Boolean(drafts[key(track,i)])&&unlocked(i));
+  $('resumeProgress').hidden=current<0;
+  if(current>=0){$('resumeProgress').textContent='Wznów: '+step(current).name;$('resumeProgress').onclick=()=>start(current);}
   $('path').replaceChildren();
   track.levels.forEach((lvl,i)=>{
     const passed=done.has(key(track,i)), enabled=passed||unlocked(i), date=availableAt(started,i);
@@ -65,7 +71,7 @@ function renderMap({focus=false}={}) {
     const bubble=el('span',passed?'✓':String(i+1),'node');bubble.setAttribute('aria-hidden','true');
     const label=el('span',undefined,'step-label');label.append(el('strong',lvl.name),el('small','Tydzień '+(i+1)+' · '+lvl.detail));
     if(date!==null&&!isAvailable(started,i,Date.now()))label.append(el('small','Od '+formatDate(date)));
-    const status=el('span',passed?'Powtórz':enabled?'Zacznij':'Zablokowany','state');
+    const status=el('span',passed?'Powtórz':enabled?(drafts[key(track,i)]?'Wznów':'Zacznij'):'Zablokowany','state');
     if(passed)b.setAttribute('aria-label',lvl.name+'. Zaliczony. Powtórz.');
     b.append(bubble,label,status);b.addEventListener('click',()=>start(i));li.append(b);$('path').append(li);
   });
@@ -77,8 +83,28 @@ function changeTrack(id,focus=false) {
 }
 function fromHash() {
   const hash=location.hash.slice(1);
-  if(!hash.startsWith('sciezka-'))return;
-  changeTrack(hash.slice(8));
+  if(hash.startsWith('sciezka-'))changeTrack(hash.slice(8));
+  else if(hash.startsWith('lekcja-')){
+    const parts=hash.slice(7).split(':');
+    changeTrack(parts[0]);
+    const i=track.levels.findIndex(l=>l.id===parts[1]);
+    if(i>=0&&drafts[key(track,i)]&&unlocked(i))start(i);
+  }
+  else {
+    const newest=Object.keys(drafts).sort((a,b)=>drafts[b].updated-drafts[a].updated)[0];
+    if(newest)changeTrack(newest.split(':')[0]);
+  }
+}
+function remember(){
+  if(!attempt)return;
+  const id=key(track,attempt.i);
+  if(done.has(id))return;
+  const q=currentQuestion();
+  const picked=$('options').querySelector('input:checked');
+  const answer=q.accepted?$('codeAnswer').value.slice(0,1200):picked?Number(picked.value):null;
+  drafts[id]={index:attempt.n,answer,correct:attempt.correct,updated:Date.now()};
+  save();
+  scheduleSync();
 }
 for(const t of tracks){
   const b=el('button',t.name);b.type='button';b.dataset.track=t.id;
@@ -89,8 +115,11 @@ window.addEventListener('hashchange',fromHash);
 function start(i){
   if(!step(i)||(!done.has(key(track,i))&&!unlocked(i)))return;
   if(started===null){started=Date.now();save();}
-  attempt={i,n:0,correct:false,syntaxErrors:0};
-  show('quiz');renderQuestion();
+  const id=key(track,i),draft=drafts[id];
+  attempt={i,n:draft?.index||0,correct:false,syntaxErrors:0};
+  history.replaceState(null,'','#lekcja-'+id);
+  show('quiz');renderQuestion(draft);remember();
+
 }
 function currentQuestion(){return step(attempt.i).questions[attempt.n];}
 function closeEditor(restore=false){
@@ -130,11 +159,11 @@ $('takeCode').onclick=()=>{
  if(!input?.value){$('editorNote').textContent='Edytor nie ma jeszcze kodu do przeniesienia.';return;}
  const fragment=input.value.slice(input.selectionStart,input.selectionEnd);
  if(!fragment.trim()){$('editorNote').textContent='Najpierw zaznacz w edytorze fragment, który chcesz przenieść.';return;}
- $('codeAnswer').value=fragment.slice(0,1200);$('check').disabled=false;$('codeAnswer').focus();
+ $('codeAnswer').value=fragment.slice(0,1200);$('check').disabled=false;$('codeAnswer').focus();remember();
 };
-$('codeAnswer').addEventListener('input',()=>{if(attempt&&!attempt.correct)$('check').disabled=!$('codeAnswer').value.trim();});
+$('codeAnswer').addEventListener('input',()=>{if(attempt&&!attempt.correct){$('check').disabled=!$('codeAnswer').value.trim();remember();}});
 
-function renderQuestion() {
+function renderQuestion(draft) {
   const lvl=step(attempt.i),q=currentQuestion();
   attempt.correct=false;attempt.syntaxErrors=0;resetEditor();
   $('lessonTag').textContent=track.name+' · Tydzień '+(attempt.i+1)+(q.subject?' · '+labels[q.subject]:'');
@@ -151,13 +180,30 @@ function renderQuestion() {
   (q.choices||[]).forEach((choice,i)=>{
     const label=el('label',undefined,'option');
     const select=el('input');select.type='radio';select.name='answer';select.value=i;
-    select.addEventListener('change',()=>{$('check').disabled=false;});
+    select.addEventListener('change',()=>{$('check').disabled=false;remember();});
     label.append(select,el('span',choice));$('options').append(label);
   });
   $('check').disabled=true;$('check').hidden=false;
   $('feedback').textContent='';$('feedback').className='';
   $('advance').hidden=true;$('advance').textContent=attempt.n+1===lvl.questions.length?'Zakończ poziom →':'Dalej →';
+  if(draft){
+    if(q.accepted&&typeof draft.answer==='string')$('codeAnswer').value=draft.answer;
+    else if(Number.isInteger(draft.answer)){
+      const option=$('options').querySelector('input[value="'+draft.answer+'"]');
+      if(option)option.checked=true;
+    }
+    $('check').disabled=q.accepted?!$('codeAnswer').value.trim():!$('options').querySelector('input:checked');
+    if(draft.correct)markCorrect(q,false);
+  }
   $('lessonTitle').focus();
+}
+function markCorrect(q,focus=true){
+  attempt.correct=true;$('codeAnswer').readOnly=true;
+  $('feedback').className='good';$('feedback').textContent='Dobrze! '+q.why;
+  for(const input of $('options').querySelectorAll('input'))input.disabled=true;
+  $('lessonProgress').value=attempt.n+1;
+  $('check').hidden=true;$('advance').hidden=false;
+  if(focus)$('advance').focus();
 }
 $('answerForm').addEventListener('submit',e=>{
   e.preventDefault();
@@ -182,21 +228,17 @@ $('answerForm').addEventListener('submit',e=>{
     if(!picked)return;
     if(Number(picked.value)!==q.answer){
       $('feedback').className='retry';$('feedback').textContent='Jeszcze nie. Podpowiedź: '+q.why;
-      picked.checked=false;$('check').disabled=true;picked.focus();return;
+      picked.checked=false;$('check').disabled=true;picked.focus();remember();return;
     }
   }
-  attempt.correct=true;$('codeAnswer').readOnly=true;
-  $('feedback').className='good';$('feedback').textContent='Dobrze! '+q.why;
-  for(const input of $('options').querySelectorAll('input'))input.disabled=true;
-  $('lessonProgress').value=attempt.n+1;
-  $('check').hidden=true;$('advance').hidden=false;$('advance').focus();
+  markCorrect(q);remember();
 });
 $('advance').addEventListener('click',()=>{
   if(!attempt?.correct)return;
-  if(attempt.n+1<step(attempt.i).questions.length){attempt.n++;renderQuestion();return;}
+  if(attempt.n+1<step(attempt.i).questions.length){attempt.n++;renderQuestion();remember();return;}
   const id=key(track,attempt.i),earned=!done.has(id);
   const next=attempt.i+1, current=step(attempt.i);
-  done.add(id);save();closeEditor();show('finish');
+  done.add(id);delete drafts[id];save();scheduleSync();closeEditor();show('finish');
   const message=earned?'Zdobywasz '+points+' XP. ':'Dobra powtórka. Punkty za ten poziom masz już w tej przeglądarce. ';
   $('finishInfo').textContent=message+(!step(next)?'To ostatni poziom tej ścieżki.':unlocked(next)?'Następny poziom jest dostępny.':'Następny tydzień otworzy się '+formatDate(availableAt(started,next))+'.');
   $('comparison').replaceChildren();$('comparison').hidden=!current.outputs;
@@ -224,9 +266,127 @@ $('advance').addEventListener('click',()=>{
   $('nextLevel').hidden=!step(next)||!unlocked(next);$('finishTitle').focus();
 });
 $('nextLevel').addEventListener('click',()=>{if(attempt)start(attempt.i+1);});
-$('leave').addEventListener('click',()=>renderMap({focus:true}));
-$('back').addEventListener('click',()=>renderMap({focus:true}));
+function backToMap(){
+  history.replaceState(null,'','#sciezka-'+track.id);
+  renderMap({focus:true});
+}
+$('leave').addEventListener('click',backToMap);
+$('back').addEventListener('click',backToMap);
+$('exportProgress').onclick=()=>{
+ const link=el('a'),url=URL.createObjectURL(new Blob([backup(progressState())],{type:'application/json'}));
+ link.href=url;link.download='na-lekcje-postep.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+ $('backupNotice').textContent='Pobrano plik kopii postępu.';
+};
+$('importProgress').onclick=()=>$('selectProgress').click();
+$('selectProgress').onchange=async()=>{
+ const input=$('selectProgress'),file=input.files[0];input.value='';if(!file)return;
+ if(file.size>100000){$('backupNotice').textContent='Plik kopii jest za duży.';return;}
+ try{
+  const before=done.size;
+  const next=merge(progressState(),parseBackup(await file.text()));
+  applyState(next);save();scheduleSync();renderMap();
+  $('backupNotice').textContent='Wczytano kopię. Dodane zaliczenia: '+(done.size-before)+'.'+(local?'':' Zapis przeglądarki jest niedostępny.');
+ }catch(e){$('backupNotice').textContent=e instanceof SyntaxError?'Nie można odczytać tego pliku JSON.':e.message;}
+};
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&!$('map').hidden)renderMap();
 });
-renderMap();fromHash();
+const syncKey='s8-nauka-device-v1', syncUrl='https://portfolio-www.stachu-sitarski.workers.dev/api/course-progress';
+const tokenPattern=/^[0-9a-f]{64}$/;
+let deviceToken=null,syncBusy=false,syncTimer,expiresTimer;
+try {const saved=localStorage.getItem(syncKey);if(tokenPattern.test(saved||''))deviceToken=saved;}catch{}
+function notice(text){$('syncNotice').textContent=text;}
+function showSync(){
+  $('syncNow').hidden=!deviceToken;$('unlinkDevice').hidden=!deviceToken;
+}
+function setDevice(token){
+  if(token&&!tokenPattern.test(token))throw Error('Nie udało się rozpoznać urządzenia.');
+  if(token){
+    try{localStorage.setItem(syncKey,token);}catch{deviceToken=token;showSync();throw Error('Połączenie działa tylko do zamknięcia tej strony. Przeglądarka zablokowała zapis.');}
+  }else{try{localStorage.removeItem(syncKey);}catch{}}
+  deviceToken=token;showSync();
+}
+function acceptRemote(remote){
+  const before=progressState();
+  const normalized=normalize(remote);
+  // A checkpoint never replaces a locally typed answer at the same question.
+  for(const [id,draft] of Object.entries(normalized.drafts)){
+    const mine=before.drafts[id];
+    if(mine?.index===draft.index)normalized.drafts[id]={...mine,updated:Math.max(mine.updated,draft.updated)};
+  }
+  const combined=merge(before,normalized);
+  const old=backup(before),next=backup(combined);
+  if(old===next)return;
+  applyState(combined);save();
+  if(!$('map').hidden)renderMap();
+}
+async function requestSync(action,params={}){
+  const res=await fetch(syncUrl,{method:'POST',credentials:'omit',
+   headers:{'Content-Type':'application/json',...(deviceToken?{'Authorization':'Bearer '+deviceToken}:{})},
+   body:JSON.stringify({action,...params}),signal:AbortSignal.timeout(9000)});
+  const d=await res.json();
+  if(!res.ok){
+   if(res.status===401)setDevice(null);
+   throw Error(d?.error||'Synchronizacja chwilowo niedostępna.');
+  }
+  return d;
+}
+function withSync(job){
+  if(syncBusy)return;
+  syncBusy=true;clearTimeout(syncTimer);
+  const controls=['pairCode','pairInput','syncNow','unlinkDevice'].map($);
+  const submit=$('pairForm').querySelector('button');
+  controls.push(submit);for(const node of controls)node.disabled=true;
+  return Promise.resolve().then(job).catch(e=>{notice((e.name==='TypeError'||e.name==='TimeoutError')?'Synchronizacja niedostępna. Postęp zostaje w tej przeglądarce.':e.message);}).finally(()=>{syncBusy=false;for(const node of controls)node.disabled=false;});
+}
+function syncNow(){
+ if(!deviceToken||document.hidden||!navigator.onLine)return;
+ return withSync(async()=>{
+  const d=await requestSync('sync',{progress:forSync(progressState())});
+  acceptRemote(d.progress);
+  notice('Postęp zsynchronizowany.');
+ });
+}
+function scheduleSync(){
+ if(!deviceToken)return;
+ clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,1100);
+}
+function clearPairCode(){
+ clearTimeout(expiresTimer);$('pairOutput').hidden=true;$('pairOutput').textContent='';
+}
+$('pairCode').onclick=()=>withSync(async()=>{
+  if(!deviceToken){const d=await requestSync('create',{label:$('courseDeviceName').value,progress:forSync(progressState())});setDevice(d.token);acceptRemote(d.progress);}
+  const d=await requestSync('pair');
+  if(typeof d.code!=='string'||!/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{10}$/.test(d.code))throw Error('Nieprawidłowy kod parowania.');
+  clearPairCode();$('pairOutput').textContent=d.code.slice(0,5)+'-'+d.code.slice(5);$('pairOutput').hidden=false;
+  notice('Wpisz kod na drugim urządzeniu w ciągu 10 minut. Zadziała tylko raz.');
+  expiresTimer=setTimeout(()=>{clearPairCode();notice('Kod wygasł. Możesz wygenerować nowy.');},Math.max(500,d.expires-Date.now()));
+});
+$('pairForm').onsubmit=e=>{
+ e.preventDefault();
+ return withSync(async()=>{
+  const d=await requestSync('redeem',{code:$('pairInput').value,label:$('courseDeviceName').value,progress:forSync(progressState())});
+  setDevice(d.token);acceptRemote(d.progress);$('pairInput').value='';clearPairCode();
+  notice('Urządzenia połączone. Postęp zapisuje się automatycznie.');
+ });
+};
+$('syncNow').onclick=syncNow;
+$('unlinkDevice').onclick=()=>withSync(async()=>{
+ if(!confirm('Odłączyć to urządzenie? Lokalny postęp pozostanie w tej przeglądarce.'))return;
+ await requestSync('disconnect');setDevice(null);clearPairCode();notice('Odłączono urządzenie. Postęp lokalny został zachowany.');
+});
+window.addEventListener('online',syncNow);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow();});
+window.setInterval(syncNow,30000);
+showSync();renderMap();fromHash();
+const joinHash=location.hash.match(/^#sync-join=([23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{10})$/);
+if(location.hash==='#sync'||joinHash){
+ $('courseSync').open=true;
+ if(joinHash){
+  history.replaceState(null,'','#sync');
+  $('pairInput').value=joinHash[1].slice(0,5)+'-'+joinHash[1].slice(5);
+  notice('Sprawdź kod i nadaj nazwę urządzeniu, a potem wybierz „Połącz”.');
+ }
+ requestAnimationFrame(()=>$(joinHash?'courseDeviceName':'pairCode').focus());
+}
+if(deviceToken)syncNow();

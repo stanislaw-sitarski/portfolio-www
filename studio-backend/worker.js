@@ -1,3 +1,5 @@
+import {courseEndpoint,studioProgressAction,studioInvitePattern} from './course-progress.js';
+export {CourseProgress} from './course-progress.js';
 const repo='stanislaw-sitarski/stanislaw-sitarski.github.io',owner='stanislaw-sitarski',ownerId=326405309;
 const json=(v,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'no-store'}});
 const cookie=(n,v,max)=>n+'='+v+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+max;
@@ -27,9 +29,14 @@ async function manageStudioMembers(req,env,session,origin){
  let data;try{const raw=await req.text();if(raw.length>1024)throw Error();data=JSON.parse(raw)}catch{return json({error:'Niepoprawne dane'},400)}
  if(data?.action==='revoke'){
   if(!isGitHubId(data.id)||data.id===ownerId)return json({error:'Nieprawidłowe konto'},400);
-  await env.SESSIONS.delete(memberKey(data.id));return json({revoked:true});
+  await env.SESSIONS.delete(memberKey(data.id));
+  if(env.PROGRESS_SYNC){
+    try{const response=await studioProgressAction(env,'invite',{action:'revoke',target:data.id});if(!response.ok)throw Error();}
+    catch{return json({error:'Odebrano bieżący dostęp, ale nie udało się unieważnić niewykorzystanego zaproszenia.'},503);}
+  }
+  return json({revoked:true});
  }
- if(data?.action!=='approve'||typeof data.login!=='string'||!loginPattern.test(data.login))return json({error:'Wpisz poprawny login GitHuba.'},400);
+ if(!['approve','invite'].includes(data?.action)||typeof data.login!=='string'||!loginPattern.test(data.login))return json({error:'Wpisz poprawny login GitHuba.'},400);
  const r=await gh('/users/'+encodeURIComponent(data.login),session.token);
  if(!r.ok)return json({error:r.status===404?'Nie znaleziono takiego konta GitHub.':'GitHub nie potwierdził konta.'},r.status===404?404:502);
  const profile=await r.json();
@@ -38,6 +45,12 @@ async function manageStudioMembers(req,env,session,origin){
  if(profile.id===ownerId)return json({error:'Właściciel ma już dostęp.'},409);
  const page=await env.SESSIONS.list({prefix:'studio:ai-member:',limit:100});
  if(page.keys.length>=100&&!page.keys.some(x=>x.name===memberKey(profile.id)))return json({error:'Lista ma już 100 kont.'},409);
+ if(data.action==='invite'){
+  const r=await studioProgressAction(env,'invite',{action:'issue',target:profile.id});
+  const d=await r.json();if(!r.ok)return json(d,r.status);
+  const url=new URL('/studio/',origin);url.hash='invite='+d.token;
+  return json({inviteUrl:url.href,expires:d.expires},201);
+ }
  const member={id:profile.id,login:profile.login};await env.SESSIONS.put(memberKey(profile.id),JSON.stringify(member));
  return json({member},201);
 }
@@ -100,6 +113,7 @@ return null;
 
 export default {async fetch(req,env){const u=new URL(req.url),p=u.pathname,c=Object.fromEntries((req.headers.get('Cookie')||'').split(';').map(x=>x.trim().split('=')));try{
 if(p==='/mcp'||p.startsWith('/oauth/')||p.startsWith('/.well-known/oauth-')||p==='/api/bridge'){const started=Date.now();try{const b=await bridge(req,env,u,c);if(b){let reason; if(b.status>=400&&b.headers.get('Content-Type')?.includes('application/json')){try{const d=await b.clone().json();const allowed=['invalid_request','expired_request','invalid_grant','invalid_scope','bridge_not_configured','too_large'];if(allowed.includes(d.error))reason=d.error;else if(Number.isInteger(d.error?.code))reason=d.error.code;}catch{}}console.log(JSON.stringify({component:'ai-bridge',path:p,method:req.method,status:b.status,reason,elapsedMs:Date.now()-started}));return b;}}catch(e){console.error(JSON.stringify({component:'ai-bridge',path:p,method:req.method,status:500,reason:'internal_error',elapsedMs:Date.now()-started}));throw e;}}
+if(p==='/api/course-progress')return courseEndpoint(req,env,u.origin);
 if(p==='/')return Response.redirect(u.origin+'/studio/',302);
 const studioFiles = {
  '/studio/':'text/html',
@@ -114,12 +128,23 @@ if(Object.hasOwn(studioFiles,p)){
  return new Response(req.method==='HEAD'?null:r.body,{status:r.status,headers:{'Content-Type':studioFiles[p]+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 }
 if(p==='/assets/logo.png')return fetch('https://stanislaw-sitarski.github.io/assets/logo.png');
-if(p==='/auth/login'&&req.method==='GET'){
+if((p==='/auth/login'&&req.method==='GET')||(p==='/auth/invite'&&req.method==='POST')){
  if(!env.GITHUB_CLIENT_ID||!env.GITHUB_CLIENT_SECRET||!env.SESSIONS)return json({error:'Logowanie Studio nie jest skonfigurowane.'},503);
- const publish=u.searchParams.get('mode')==='publish';
+ const invitation=p==='/auth/invite';
+ let invite=null;
+ if(invitation){
+  if(req.headers.get('Origin')!==u.origin)return json({error:'Niedozwolone żądanie.'},403);
+  const len=Number(req.headers.get('Content-Length')||0);
+  if(len>256)return json({error:'Nieprawidłowe zaproszenie.'},400);
+  const raw=await req.text();
+  if(raw.length>256)return json({error:'Nieprawidłowe zaproszenie.'},400);
+  invite=new URLSearchParams(raw).get('invite');
+  if(!studioInvitePattern.test(invite||''))return json({error:'Nieprawidłowe zaproszenie.'},400);
+ }
+ const publish=!invitation&&u.searchParams.get('mode')==='publish';
  if(publish&&!isOwner(await getStudioSession(env,c)))return json({error:'Publikowanie jest dostępne tylko dla właściciela.'},403);
  const state=random();
- await env.SESSIONS.put('state:'+state,JSON.stringify({publish}),{expirationTtl:600});
+ await env.SESSIONS.put('state:'+state,JSON.stringify({publish,...(invite?{invite}:{})}),{expirationTtl:600});
  const a=new URL('https://github.com/login/oauth/authorize');
  a.search=new URLSearchParams({client_id:env.GITHUB_CLIENT_ID,redirect_uri:u.origin+'/auth/callback',scope:publish?'public_repo':'',state});
  return new Response(null,{status:302,headers:{Location:a.href,'Set-Cookie':cookie('oauth_state',state,600),'Cache-Control':'no-store'}});
@@ -135,12 +160,20 @@ if(p==='/auth/callback'&&req.method==='GET'){
  if(!user.ok||!isGitHubId(profile.id)||typeof profile.login!=='string')return loginError();
  const ownerLogin=profile.id===ownerId&&profile.login===owner;
  if(flow.publish&&!ownerLogin)return loginError();
- if(!ownerLogin&&!((await resolveStudioAccess(env,profile)).ai))return loginError();
+ const inviteResult=code=>new Response(null,{status:303,headers:{Location:'/studio/?invite='+code,'Cache-Control':'no-store','Set-Cookie':cookie('oauth_state','',0)}});
+ if(flow.invite){
+   if(ownerLogin)return inviteResult('wrong-account');
+   const members=await env.SESSIONS.list({prefix:'studio:ai-member:',limit:100});
+   if(members.keys.length>=100&&!members.keys.some(x=>x.name===memberKey(profile.id)))return inviteResult('full');
+   const claim=await studioProgressAction(env,'invite',{action:'consume',target:profile.id,token:flow.invite});
+   if(!claim.ok)return inviteResult(claim.status===404?'invalid':'unavailable');
+   await env.SESSIONS.put(memberKey(profile.id),JSON.stringify({id:profile.id,login:profile.login}));
+ }else if(!ownerLogin&&!((await resolveStudioAccess(env,profile)).ai))return loginError();
  const prev=await getStudioSession(env,c);
  const hasPublishScope=String(t.scope||'').split(/[ ,]+/).some(x=>x==='public_repo'||x==='repo');
  const token=ownerLogin?(flow.publish&&hasPublishScope?t.access_token:isOwner(prev)?prev.token:undefined):undefined;
  if(flow.publish&&!token)return new Response(null,{status:303,headers:{Location:'/studio/?auth=publish-denied','Cache-Control':'no-store','Set-Cookie':cookie('oauth_state','',0)}});
- const sid=random(),headers=new Headers({Location:'/studio/','Cache-Control':'no-store'});
+ const sid=random(),headers=new Headers({Location:flow.invite?'/studio/?invite=accepted':'/studio/','Cache-Control':'no-store'});
  await env.SESSIONS.put('session:'+sid,JSON.stringify({id:profile.id,login:profile.login,...(token?{token}:{})}),{expirationTtl:3600});
  if(prev)await env.SESSIONS.delete('session:'+c.studio_session);
  headers.append('Set-Cookie',cookie('studio_session',sid,3600));headers.append('Set-Cookie',cookie('oauth_state','',0));
@@ -155,6 +188,20 @@ if(p==='/api/logout'&&req.method==='POST'&&req.headers.get('Origin')===u.origin)
 if(!session)return json({error:'Zaloguj się przez GitHub.'},401);
 if(!caps.ai)return json({error:'To konto nie ma dostępu do funkcji prywatnych Studio.'},403);
 if(p==='/api/access')return manageStudioMembers(req,env,session,u.origin);
+if(p==='/api/course-trusted-pair'){
+ if(req.method!=='POST'||req.headers.get('Origin')!==u.origin||!isGitHubId(session.id)||session.id===ownerId)return json({error:'Kod jest dla zalogowanego konta zaufanego.'},403);
+ return studioProgressAction(env,'member-pair',{id:session.id});
+}
+if(p==='/api/progress-owner'){
+ if(req.method!=='POST'||req.headers.get('Origin')!==u.origin||session.id!==ownerId||!isOwner(session))return json({error:'Tylko właściciel może zarządzać swoimi urządzeniami.'},403);
+ let data;try{const raw=await req.text();if(raw.length>1024)throw Error();data=JSON.parse(raw);}catch{return json({error:'Niepoprawne dane.'},400);}
+ return studioProgressAction(env,'manage-owner',{id:session.id,action:data?.action,deviceId:data?.deviceId});
+}
+if(p==='/api/course-owner-pair'){
+ if(req.method!=='POST'||req.headers.get('Origin')!==u.origin||session.id!==ownerId||!isOwner(session))return json({error:'Tylko zalogowany właściciel może wygenerować ten kod.'},403);
+ return studioProgressAction(env,'owner-pair',{id:session.id});
+}
+
 if(p==='/api/ai-usage'&&!caps.usage)return json({error:'Statystyki konta są dostępne tylko dla właściciela.'},403);
 if(p==='/api/publish'&&!caps.publish)return json({error:'Publikowanie wymaga uprawnień właściciela.'},403);
 const day=new Date().toISOString().slice(0,10),usageKey='ai-usage:'+day;const usage=async()=>await env.SESSIONS.get(usageKey,{type:'json'})||{requests:0,input:0,output:0,unknown:0};if(p==='/api/ai-usage'&&req.method==='GET'){let accountNeuronsUsed=null;let analyticsStatus='not_configured';if(env.CF_ACCOUNT_ID&&env.CF_ANALYTICS_TOKEN){try{const res=await fetch('https://api.cloudflare.com/client/v4/graphql',{method:'POST',headers:{Authorization:'Bearer '+env.CF_ANALYTICS_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({query:'query($a: String!, $d: Date!) { viewer { accounts(filter: {accountTag: $a}) { aiInferenceAdaptiveGroups(limit: 1, filter: {date: $d}) { sum { totalNeurons } } } } }',variables:{a:env.CF_ACCOUNT_ID,d:day}}),signal:AbortSignal.timeout(10000)});const body=await res.json();const groups=body.data?.viewer?.accounts?.[0]?.aiInferenceAdaptiveGroups;if(!res.ok||body.errors?.length||!Array.isArray(groups)){console.warn(JSON.stringify({component:'ai-quota',httpStatus:res.status,errors:(body.errors||[]).map(e=>String(e.message||'').replace(/[a-f0-9]{32,}/gi,'[redacted]').slice(0,350)),hasDataset:Array.isArray(groups)}));throw Error('analytics unavailable');}const values=groups.map(g=>g.sum?.totalNeurons);if(values.some(v=>typeof v!=='number'||!Number.isFinite(v)||v<0))throw Error('invalid analytics');accountNeuronsUsed=values.reduce((a,b)=>a+b,0);analyticsStatus='reported'}catch(e){analyticsStatus='unavailable';console.warn(JSON.stringify({component:'ai-quota',status:analyticsStatus,error:String(e?.message||'').slice(0,100)}))}}if(analyticsStatus==='not_configured')console.warn(JSON.stringify({component:'ai-quota',status:analyticsStatus,accountConfigured:!!env.CF_ACCOUNT_ID,tokenConfigured:!!env.CF_ANALYTICS_TOKEN}));return json({...await usage(),accountNeuronsUsed,analyticsStatus,reset:new Date(Date.parse(day+'T00:00:00Z')+86400000).toISOString()});}

@@ -36,3 +36,11 @@ Test backendu bez wywoływania GitHuba lub płatnego AI:
 `/studio/cpp.html` to publiczny generator C++17. Marketplace zawiera wbudowane moduły i zestawy; moduły można łączyć, parametryzować i przestawiać. Szkice oraz własne szablony są lokalne. Kompilację wykonuje Judge0 po kliknięciu przycisku i wysłaniu kodu oraz wejścia. Gdy usługa zewnętrzna nie odpowiada, eksport do `.cpp` nadal działa. Qwen korzysta z istniejącego `POST /api/ai` z `language: "cpp"` i tej samej listy zaakceptowanych kont. Zmiany AI wymagają zastosowania przez użytkownika.
 
 Testy: `node --test studio-backend/access.test.mjs studio/cpp.test.mjs` (do testów kompilacji potrzebny `g++`).
+
+## Zaufani członkowie oraz „Na lekcję”
+
+- `/studio/` zaczyna się od wyboru HTML/C++; `?lang=html` wchodzi bezpośrednio do HTML, a `/studio/cpp.html` do C++. Wbudowane edytory lekcji zachowują tryby `?lesson=code` i `?lesson=visual`.
+- W „Zarządzaj dostępem” właściciel może zatwierdzić login jak wcześniej albo wystawić link ważny 48 godzin. Link przypisany jest do zweryfikowanego ID GitHub wskazanego konta, zużywa się atomowo po poprawnym logowaniu i nie daje dostępu właściciela, publikacji ani statystyk. Link nie jest wysyłany automatycznie.
+- „Na lekcję” zachowuje lokalną kopię postępu i szkicu, a synchronizację włącza dopiero parowanie. Kod jest jednorazowy i ważny 10 minut. Synchronizowane są zaliczenia, początek kursu i pozycja w lekcji; wpisane odpowiedzi pozostają lokalne. Zapisy na serwerze wygasają po 180 dniach bez aktywności. Nie ma adresów MAC ani weryfikacji e-mail.
+- W zwykłym profilu limit to dwa połączone urządzenia. `/studio/#wlasciciel` pokazuje właścicielowi kod i wyłącznie jego własne urządzenia, bez limitu oraz z możliwością odłączania. Sam link lub kod nie zastępuje logowania do funkcji właściciela.
+- Wdrożenie wymaga migracji SQLite Durable Object `course-progress-v1`, zadeklarowanej w `wrangler.jsonc`. Do testów: `node --test studio-backend/course-progress.test.mjs studio-backend/access.test.mjs` (Node z `node:sqlite`).

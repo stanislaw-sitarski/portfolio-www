@@ -35,6 +35,29 @@
         <progress id="progress"></progress>
         <p id="progressText"></p>
         <p class="small" id="storageNote">Postęp zapisuje się w tej przeglądarce. Nie potrzebujesz konta.</p>
+        <button type="button" class="primary" id="resumeProgress" hidden>Wznów lekcję</button>
+        <details id="courseSync" class="progress-backup">
+          <summary>Telefon i komputer</summary>
+          <p class="small">Połącz je raz, bez konta. Serwer zapamięta zaliczenia, datę startu i numer pytania, ale nie kod ani treść odpowiedzi. Zapis wygasa po 180 dniach bez synchronizacji.</p>
+          <div class="sync-actions">
+            <label for="courseDeviceName">Nazwa tego urządzenia (opcjonalna)</label>
+            <input id="courseDeviceName" maxlength="40" placeholder="np. Telefon albo komputer">
+            <button type="button" class="quiet" id="pairCode">Pokaż kod</button>
+            <form id="pairForm"><label for="pairInput">Kod z drugiego urządzenia</label><input id="pairInput" maxlength="12" placeholder="XXXXX-XXXXX" required spellcheck="false" autocomplete="off" autocapitalize="characters"><button type="submit" class="quiet">Połącz</button></form>
+            <button type="button" class="quiet" id="syncNow" hidden>Synchronizuj teraz</button>
+            <button type="button" class="quiet" id="unlinkDevice" hidden>Odłącz to urządzenie</button>
+          </div>
+          <output id="pairOutput" hidden></output>
+          <p id="syncNotice" class="small" role="status"></p>
+        </details>
+        <details id="progressBackup" class="progress-backup">
+          <summary>Kopia postępu</summary>
+          <p class="small">Przenieś zaliczenia i szkice odpowiedzi na inne urządzenie. Wczytanie kopii nie kasuje innych zaliczeń.</p>
+          <button type="button" id="exportProgress" class="quiet">Pobierz kopię</button>
+          <button type="button" id="importProgress" class="quiet">Wczytaj kopię</button>
+          <input type="file" id="selectProgress" accept=".json,application/json" hidden>
+          <p id="backupNotice" class="small" role="status"></p>
+        </details>
         <p class="small" id="practiceHint"></p>
         <a id="practice" class="practice" href="./">Otwórz narzędzie do ćwiczeń →</a>
       </aside>

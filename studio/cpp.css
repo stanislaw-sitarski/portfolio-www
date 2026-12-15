@@ -16,3 +16,5 @@ button,.file{cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}butto
 html.lesson-embed header,html.lesson-embed nav{display:none!important}
 html.lesson-embed main{display:block;padding:8px}
 html.lesson-embed .workspace>section{padding:14px}
+
+.studio-lang-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}.studio-lang-tabs a{display:inline-flex;align-items:center;min-height:40px;margin-left:0!important;padding:4px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-weight:750}.studio-lang-tabs a[aria-current=page]{background:#293a66;border-color:#7896de}
