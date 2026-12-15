@@ -9,5 +9,8 @@
       "id": "256cb11255f14671a8c23f4e903f7ce7"
     }
   ],
-  "keep_vars": true
+  "keep_vars": true,
+  "ai": {
+    "binding": "AI"
+  }
 }
