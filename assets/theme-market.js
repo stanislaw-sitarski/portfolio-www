@@ -4,22 +4,12 @@
  const scope = root.dataset.themeScope;
  if (!['portfolio','studio'].includes(scope)) return;
  if (scope === 'studio' && ['code','visual'].includes(new URLSearchParams(location.search).get('lesson'))) return;
- const themes = [
-  ['default', scope === 'studio' ? 'Studio Pro' : 'Spectrum', 'Oryginalny wygląd.'],
-  ['ocean','Głęboki ocean','Granatowe tło i turkusowe akcenty.'],
-  ['paper','Jasny papier','Jasne tło i ciemne, czytelne litery.'],
-  ['contrast','Wysoki kontrast','Czarne tło, biały tekst i żółte akcenty.'],
-  ['forest','Leśny mech','Ciemna zieleń i jasnozielone akcenty.'],
-  ['ember','Żar','Ciepłe brązy i pomarańczowe akcenty.'],
-  ['violet','Fioletowa noc','Śliwkowe tło i lawendowe akcenty.'],
-  ['ice','Błękitny świt','Jasny błękit i granatowe akcenty.'],
-  ['rose','Różowy kwarc','Pudrowy róż i śliwkowe akcenty.'],
- ];
+ const defaultTheme = {id:'default',token:'default',name:scope==='studio'?'Studio Pro':'Spectrum',description:'Oryginalny wygląd.'};
+ let themes=[];
  const wallpapers=Object.freeze({
   'stachu-night':'https://stanislaw-sitarski.github.io/assets/stachu-night.webp',
  });
  const pageUrl = new URL(location.href);
- const key = 's8-theme:'+scope;
  const variables = ['base','panel','card','input','border','text','muted','accent','selected','string','keyword','number','error'];
  const luminance = hex => [0,2,4].map((n,i) => {
   const x = parseInt(hex.slice(n+1,n+3),16)/255;
@@ -30,6 +20,7 @@
   return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);
  };
  function resolve(token){
+  if(token==='default')return defaultTheme;
   const built=themes.find(([id])=>id===token);
   if(built)return {token,name:built[1],description:built[2],id:token};
   if(typeof token!=='string'||!/^x-[A-Za-z0-9_-]{1,400}$/.test(token))return null;
@@ -50,9 +41,8 @@
   }catch{return null;}
  }
  const standard=resolve('default');
- let fromLink=resolve(pageUrl.searchParams.get('motyw'));
- let saved=standard;
- try { saved=resolve(localStorage.getItem(key))||standard; } catch {}
+ let linkToken=pageUrl.searchParams.get('motyw');
+ const fromLink=()=>resolve(linkToken);
  const worker='https://portfolio-www.stachu-sitarski.workers.dev';
  const portfolio='https://stanislaw-sitarski.github.io';
  const supported=scope==='studio'?location.origin===worker:location.origin===portfolio;
@@ -62,7 +52,7 @@
  const read=(k)=>{try{return localStorage.getItem(k);}catch{return null;}};
  const write=(k,v)=>{try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);return true;}catch{return false;}};
  let account=null,method=null,loadEpoch=0;
- const active=()=>fromLink||account?.selected||saved;
+ const active=()=>account?(fromLink()||account.selected||standard):standard;
  async function themeCall(action,via,extra={}){
   if(via==='studio')return fetch(worker+'/api/studio-theme',action==='get'?{cache:'no-store'}:{
    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...extra}),
@@ -75,6 +65,9 @@
   });
  }
  function acceptAccount(data,via){
+  if(!Array.isArray(data?.themes))throw Error('Missing theme catalog');
+  themes=data.themes.filter(row=>Array.isArray(row)&&row.length===3&&
+   row.every(v=>typeof v==='string')&&/^[a-z]{1,20}$/.test(row[0]));
   method=via;
   const personal=resolve(data.personal);
   account={personal:personal?.id==='custom'?personal:null,selected:resolve(data.selected)};
@@ -96,7 +89,7 @@
   if(typeof pending?.search==='string')dest.search=pending.search;
   history.replaceState(history.state,'',dest);
   window.dispatchEvent(new Event('hashchange'));
-  fromLink=resolve(dest.searchParams.get('motyw'));show(active());
+  linkToken=dest.searchParams.get('motyw');
   if(m[1]==='error'||!hexPattern.test(pending?.verifier||'')||Date.now()-pending.created>10*60000)
    return 'Nie udało się połączyć konta. Spróbuj jeszcze raz.';
   try{
@@ -125,31 +118,42 @@
  show(active());
  document.addEventListener('DOMContentLoaded', () => {
   const triggers = document.querySelectorAll('[data-theme-market]');
+  const entry=document.querySelector('[data-theme-connect]');
+  const entryStatus=document.querySelector('[data-theme-connect-status]');
   if (!triggers.length || !HTMLDialogElement.prototype.showModal) return;
   const dialog = document.createElement('dialog');
   dialog.className = 'theme-market';
   dialog.setAttribute('aria-labelledby','theme-market-title');
   dialog.setAttribute('aria-describedby','theme-market-intro');
   dialog.innerHTML = '<header class="theme-market-head"><div><p class="theme-market-kicker">MARKETPLACE · WYGLĄD</p><h2 id="theme-market-title">Motywy</h2></div><button type="button" class="theme-market-close" aria-label="Zamknij wybór motywu">×</button></header><form><p id="theme-market-intro"></p><fieldset><legend>Motyw</legend><div class="theme-options"></div></fieldset><div class="theme-market-actions"><button type="button" class="theme-market-copy">Kopiuj link</button><button type="button" class="theme-market-cancel">Anuluj</button><button type="submit" class="theme-market-apply">Zastosuj motyw</button></div><label class="theme-market-manual" hidden>Link do motywu<input type="url" readonly></label><p class="theme-market-copy-status" role="status"></p></form>';
-  dialog.querySelector('#theme-market-intro').textContent = (scope === 'studio' ? 'Motyw wspólny dla Studia HTML i C++. ' : 'Motyw bez logowania zapisuje się tylko w tej przeglądarce. ')+'Link pokazuje podgląd, a konto zapamiętuje motyw na połączonych urządzeniach.';
+  dialog.querySelector('#theme-market-intro').textContent = 'Link pokazuje podgląd na koncie zaufanym. Wybrany motyw synchronizuje się między połączonymi urządzeniami.';
   const accountBar=document.createElement('div');
   accountBar.className='theme-account-bar';
   accountBar.hidden=!supported;
-  accountBar.innerHTML='<p class="theme-account-state" role="status"></p><button type="button" class="theme-connect" hidden>Połącz konto GitHub</button><button type="button" class="theme-disconnect" hidden>Odłącz motywy konta</button>';
+  accountBar.innerHTML='<p class="theme-account-state" role="status"></p><button type="button" class="theme-disconnect" hidden>Odłącz motywy konta</button>';
   dialog.querySelector('fieldset').before(accountBar);
-  const connect=accountBar.querySelector('.theme-connect'),disconnect=accountBar.querySelector('.theme-disconnect');
+  const disconnect=accountBar.querySelector('.theme-disconnect');
   const accountState=accountBar.querySelector('.theme-account-state');
   function refreshUi(message){
+   for(const trigger of triggers)trigger.hidden=!account;
+   if(entry)entry.hidden=!!account||!supported;
+   if(entryStatus)entryStatus.textContent=account?'':(message||'');
+   if(!account){
+    if(dialog.open)dialog.close();
+    group.replaceChildren();
+    controls.clear();
+    show(standard);
+    return;
+   }
    if(supported){
-    accountState.textContent=message||(account?(method==='device'?'Motyw z profilu połączonego w „Na lekcję”.':'Motywy synchronizowane z kontem GitHub.'):'Nie połączono motywów z kontem.');
-    connect.hidden=!!account;
+    accountState.textContent=message||(method==='device'?'Motyw z profilu połączonego w „Na lekcję”.':'Motywy synchronizowane z kontem GitHub.');
     disconnect.hidden=scope!=='portfolio'||method!=='portfolio';
    }
    if(dialog.open){
     const checked=dialog.querySelector('input[name=theme]:checked')?.value;
     renderOptions();
     const radio=controls.get(checked)||controls.get(active().token);
-    radio.checked=true;show(resolve(radio.value)||active());
+    if(radio){radio.checked=true;show(resolve(radio.value)||active());}
    }else show(active());
   }
   async function loadAccount(){
@@ -163,19 +167,23 @@
    for(const via of candidates){
     try{
      const r=await themeCall('get',via);
-     if(epoch!==loadEpoch)return;
-     if(r.ok){const data=await r.json();if(epoch===loadEpoch){acceptAccount(data,via);refreshUi();}return;}
+     if(epoch!==loadEpoch)return false;
+     if(r.ok){const data=await r.json();if(epoch!==loadEpoch)return false;acceptAccount(data,via);refreshUi();return true;}
      if(via==='portfolio'&&[401,403].includes(r.status))write(connectionKey,null);
      if(![401,403,404].includes(r.status))unknown=true;
     }catch{unknown=true;}
    }
-   if(epoch!==loadEpoch)return;
-   if(!unknown){account=null;method=null;}
-   refreshUi(unknown?'Nie udało się odświeżyć motywów konta.':null);
+   if(epoch!==loadEpoch)return false;
+   account=null;method=null;themes=[];
+   refreshUi(unknown?'Nie udało się sprawdzić dostępu do motywów.':null);
+   return false;
   }
-  connect.onclick=async()=>{
-   connect.disabled=true;
-   try{await startConnection();}catch{accountState.textContent='Nie można rozpocząć połączenia w tej przeglądarce.';connect.disabled=false;}
+  if(entry)entry.onclick=async()=>{
+   entry.disabled=true;
+   try{await startConnection();}catch{
+    if(entryStatus)entryStatus.textContent='Nie można rozpocząć połączenia w tej przeglądarce.';
+    entry.disabled=false;
+   }
   };
   disconnect.onclick=async()=>{
    disconnect.disabled=true;
@@ -190,7 +198,7 @@
   const controls = new Map();
   function renderOptions(){
    group.replaceChildren();controls.clear();
-   const personal=[account?.personal,fromLink,saved].filter((theme,i,list)=>theme?.id==='custom'&&list.findIndex(t=>t?.token===theme.token)===i);
+   const personal=[account?.personal,fromLink()].filter((theme,i,list)=>theme?.id==='custom'&&list.findIndex(t=>t?.token===theme.token)===i);
    for (const theme of [...personal,...themes.map(([id])=>resolve(id))]) {
     const row = document.createElement('label');
     row.className = 'theme-option';
@@ -211,8 +219,9 @@
   document.body.append(dialog,status);
   let opener;
   for (const trigger of triggers) {
-   trigger.hidden = false;
-   trigger.addEventListener('click', () => {
+   trigger.addEventListener('click', async () => {
+    if(!account||dialog.open)return;
+    if(!await loadAccount()||dialog.open)return;
     opener = trigger;
     renderOptions();
     controls.get(active().token).checked = true;
@@ -230,26 +239,26 @@
   dialog.querySelector('form').addEventListener('submit', async event => {
    event.preventDefault();
    const selected = dialog.querySelector('input:checked');
-   if (!selected) return;
+   if (!account || !selected) return;
    const theme=resolve(selected.value)||standard;
-   let durable=true;
    const via=method;
-   if(account){
+   {
     if(theme.id==='custom'&&theme.token!==account.personal?.token){
      accountState.textContent='To podgląd z linku. Tylko przypisany motyw indywidualny można zapisać na koncie.';return;
     }
     const button=dialog.querySelector('.theme-market-apply');button.disabled=true;
     try{
-     ++loadEpoch;
+     const epoch=++loadEpoch;
      const r=await themeCall('select',via,{token:theme.token});
+     if([401,403].includes(r.status)){await loadAccount();return;}
      if(!r.ok)throw Error();
-     acceptAccount(await r.json(),via);
+     const data=await r.json();
+     if(epoch!==loadEpoch)return;
+     acceptAccount(data,via);
     }catch{accountState.textContent='Nie udało się zapisać motywu na koncie. Spróbuj ponownie.';return;}
     finally{button.disabled=false;}
-   }else{
-    saved=theme;durable=write(key,theme.token);
    }
-   fromLink=null;
+   linkToken=null;
    const current=new URL(location.href);
    if(current.searchParams.has('motyw')){
     current.searchParams.delete('motyw');
@@ -257,13 +266,13 @@
    }
    show(active());
    dialog.close();
-   status.textContent='Zastosowano motyw '+theme.name+(via?' i zapisano go na koncie.':durable?'.':' tylko do odświeżenia strony.');
+   status.textContent='Zastosowano motyw '+theme.name+' i zapisano go na koncie.';
   });
   const copyState=dialog.querySelector('.theme-market-copy-status');
   const manual=dialog.querySelector('.theme-market-manual');
   dialog.querySelector('.theme-market-copy').onclick=async()=>{
    const value=dialog.querySelector('input[name=theme]:checked')?.value;
-   if(!resolve(value))return;
+   if(!account||!resolve(value))return;
    const target=new URL(scope==='portfolio'?'https://stanislaw-sitarski.github.io/':'https://portfolio-www.stachu-sitarski.workers.dev/studio/');
    if(scope==='studio') {
     if(location.pathname.endsWith('/cpp.html'))target.pathname='/studio/cpp.html';
@@ -281,9 +290,10 @@
   };
   window.addEventListener('storage', event => {
    if(event.key===pairedKey||event.key===connectionKey||event.key===null)loadAccount();
-   if(event.key===key||event.key===null){saved=resolve(event.newValue)||standard;if(!dialog.open)show(active());}
   });
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadAccount();});
+  window.addEventListener('pageshow', event=>{if(event.persisted)loadAccount();});
+  if(supported)setInterval(()=>{if(account&&!document.hidden)loadAccount();},60_000);
   if(supported)completeConnection().then(message=>{if(message)refreshUi(message);else loadAccount();});
 
  });

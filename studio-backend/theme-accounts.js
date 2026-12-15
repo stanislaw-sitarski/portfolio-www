@@ -1,9 +1,21 @@
+const themeCatalog = [
+  ['default', 'Spectrum', 'Oryginalny wygląd.'],
+  ['ocean','Głęboki ocean','Granatowe tło i turkusowe akcenty.'],
+  ['paper','Jasny papier','Jasne tło i ciemne, czytelne litery.'],
+  ['contrast','Wysoki kontrast','Czarne tło, biały tekst i żółte akcenty.'],
+  ['forest','Leśny mech','Ciemna zieleń i jasnozielone akcenty.'],
+  ['ember','Żar','Ciepłe brązy i pomarańczowe akcenty.'],
+  ['violet','Fioletowa noc','Śliwkowe tło i lawendowe akcenty.'],
+  ['ice','Błękitny świt','Jasny błękit i granatowe akcenty.'],
+  ['rose','Różowy kwarc','Pudrowy róż i śliwkowe akcenty.'],
+ ];
+
 const portfolio='https://stanislaw-sitarski.github.io';
 const verifiedOwner=326405309;
 const ownerTheme='x-WzIsIk5vY255IHByemVqYXpkIFM4IiwiIzA5MGYxZCIsIiMxMDFiMmMiLCIjODRkZmZmIiwic3RhY2h1LW5pZ2h0Il0';
 const codes=/^[a-f0-9]{64}$/;
 export const themeChallenge=c=>typeof c==='string'&&codes.test(c);
-const basic=new Set(['default','ocean','paper','contrast','forest','ember','violet','ice','rose']);
+const basic=new Set(themeCatalog.map(([id])=>id));
 const json=(value,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'no-store'}});
 const fail=(message,status)=>json({error:message},status);
 const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
@@ -108,7 +120,7 @@ export async function handleThemeAccounts(ctx,input) {
   const row=get('SELECT personal,selected FROM theme_accounts WHERE id=?',id);
   const personal=row?.personal||(id===verifiedOwner?ownerTheme:null);
   const selected=row?.selected&&(basic.has(row.selected)||row.selected===personal)?row.selected:personal;
-  return {personal,selected:selected||null};
+  return {personal,selected:selected||null,themes:themeCatalog};
  };
  if(operation==='inspect-token'){
   if(!themeChallenge(token))return fail('Konto nie jest połączone.',401);

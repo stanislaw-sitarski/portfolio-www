@@ -1,3 +1,6 @@
+[data-theme-market][hidden],[data-theme-connect][hidden]{display:none!important}
+[data-theme-connect]{color:inherit;background:transparent;border:1px solid currentColor;border-radius:8px;padding:7px 12px;min-height:40px;margin-inline-start:8px;font:inherit;cursor:pointer}
+[data-theme-connect-status]:not(:empty){display:block;margin-block-start:6px}
 [data-theme-market]{
   color:inherit;background:transparent;border:1px solid currentColor;border-radius:8px;
   padding:7px 12px;min-height:40px;font:inherit;cursor:pointer

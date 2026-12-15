@@ -1,0 +1,185 @@
+/* Access Lite keeps its own theme; it does not depend on Studio sign-in. */
+@media screen {
+  html[data-access-theme="dark"] {
+    color-scheme: dark;
+    --office: #ffa4b6;
+    --office-deep: #511d2c;
+    --office-paper: #191c24;
+    --office-soft: #21252f;
+    --office-ui: #292e3a;
+    --office-line: #5f687a;
+    --office-text: #f0f2f7;
+    --office-hover: #383746;
+    --office-selected: #4b3040;
+    --office-banner: #742d43;
+    --bg: #151820;
+    --panel: var(--office-paper);
+    --surface: var(--office-soft);
+    --line: var(--office-line);
+    --txt: var(--office-text);
+    --muted: #bec7d7;
+    --cyan: #92cdff;
+    --violet: #d3b9ff;
+  }
+
+  :where(html[data-access-theme="dark"]) .access-titlebar,
+  :where(html[data-access-theme="dark"]) .ribbon-tabs .file-tab,
+  :where(html[data-access-theme="dark"]) .file-menu { background: var(--office-banner); color: #fff; }
+  :where(html[data-access-theme="dark"]) .ribbon-tabs .file-tab:hover,
+  :where(html[data-access-theme="dark"]) .ribbon-tabs .file-tab[aria-expanded=true] { background: var(--office-deep); }
+  :where(html[data-access-theme="dark"]) .access-ribbon,
+  :where(html[data-access-theme="dark"]) .hero,
+  :where(html[data-access-theme="dark"]) .footnote,
+  :where(html[data-access-theme="dark"]) .panel,
+  :where(html[data-access-theme="dark"]) .tabs,
+  :where(html[data-access-theme="dark"]) fieldset { background: var(--panel); border-color: var(--line); }
+  :where(html[data-access-theme="dark"]) .hero h1,
+  :where(html[data-access-theme="dark"]) .hero p,
+  :where(html[data-access-theme="dark"]) .nav-foot,
+  :where(html[data-access-theme="dark"]) .ribbon-group small,
+  :where(html[data-access-theme="dark"]) .object-hint,
+  :where(html[data-access-theme="dark"]) .record-navigator { color: var(--muted); }
+  :where(html[data-access-theme="dark"]) .nav-title { color: var(--txt) !important; }
+  :where(html[data-access-theme="dark"]) h2,
+  :where(html[data-access-theme="dark"]) h3,
+  :where(html[data-access-theme="dark"]) legend,
+  :where(html[data-access-theme="dark"]) .navigation-filter,
+  :where(html[data-access-theme="dark"]) .ribbon-icon { color: var(--office); }
+  :where(html[data-access-theme="dark"]) button:not(.primary),
+  :where(html[data-access-theme="dark"]) input,
+  :where(html[data-access-theme="dark"]) textarea,
+  :where(html[data-access-theme="dark"]) select,
+  :where(html[data-access-theme="dark"]) #objectSearch,
+  :where(html[data-access-theme="dark"]) .ribbon-format select,
+  :where(html[data-access-theme="dark"]) .ribbon-group .ribbon-format button,
+  :where(html[data-access-theme="dark"]) #recordCounter,
+  :where(html[data-access-theme="dark"]) .cell-editor,
+  :where(html[data-access-theme="dark"]) #ribbonHelp {
+    background-color: var(--surface);
+    color: var(--txt);
+    border-color: var(--line);
+  }
+  :where(html[data-access-theme="dark"]) input::placeholder,
+  :where(html[data-access-theme="dark"]) textarea::placeholder { color: var(--muted); opacity: 1; }
+  :where(html[data-access-theme="dark"]) :is(button,input,textarea,select,a,summary):focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  :where(html[data-access-theme="dark"]) .access-titlebar button,
+  :where(html[data-access-theme="dark"]) .ribbon-tabs button:not(.selected):not(.file-tab),
+  :where(html[data-access-theme="dark"]) .object-tab button,
+  :where(html[data-access-theme="dark"]) .file-menu button,
+  :where(html[data-access-theme="dark"]) .ribbon-group .office-command,
+  :where(html[data-access-theme="dark"]) .record-navigator button,
+  :where(html[data-access-theme="dark"]) .status-views button,
+  :where(html[data-access-theme="dark"]) #collapseNavigation {
+    background-color: transparent;
+    border-color: transparent;
+  }
+  :where(html[data-access-theme="dark"]) .ribbon-tabs .file-tab { background-color: var(--office-banner); border-color: transparent; color: #fff; }
+  :where(html[data-access-theme="dark"]) .ribbon-tabs button.selected,
+  :where(html[data-access-theme="dark"]) .tabs button.active { background: var(--office-selected); border-color: var(--office); color: var(--txt); }
+  :where(html[data-access-theme="dark"]) .primary,
+  :where(html[data-access-theme="dark"]) .primary:hover { background: var(--office-banner); border-color: var(--office); color: #fff; }
+  :where(html[data-access-theme="dark"]) .danger,
+  :where(html[data-access-theme="dark"]) #backupNow { color: var(--office); border-color: var(--office); }
+  :where(html[data-access-theme="dark"]) .nav-title button:hover,
+  :where(html[data-access-theme="dark"]) .ribbon-group .office-command:hover,
+  :where(html[data-access-theme="dark"]) .object-tab button:hover,
+  :where(html[data-access-theme="dark"]) .record-navigator button:hover,
+  :where(html[data-access-theme="dark"]) .status-views button:hover,
+  :where(html[data-access-theme="dark"]) .ribbon-group .ribbon-format button[aria-pressed=true],
+  :where(html[data-access-theme="dark"]) #projectTree details button:hover,
+  :where(html[data-access-theme="dark"]) #projectTree details button.active,
+  :where(html[data-access-theme="dark"]) #tables button:hover,
+  :where(html[data-access-theme="dark"]) #tables button.active {
+    background-color: var(--office-hover);
+    border-color: var(--line);
+    color: var(--txt);
+  }
+  :where(html[data-access-theme="dark"]) #projectTree details button,
+  :where(html[data-access-theme="dark"]) #tables button { color: var(--txt); }
+  :where(html[data-access-theme="dark"]) #status,
+  :where(html[data-access-theme="dark"]) .status { color: #a4e7c2; }
+  :where(html[data-access-theme="dark"]) #status.error,
+  :where(html[data-access-theme="dark"]) .status.error { color: #ffabb7; }
+  :where(html[data-access-theme="dark"]) .ribbon-content svg.office-icon[stroke]:not([stroke="currentColor"]) { filter: brightness(1.65) saturate(.8); }
+
+  :where(html[data-access-theme="dark"]) table,
+  :where(html[data-access-theme="dark"]) th,
+  :where(html[data-access-theme="dark"]) td,
+  :where(html[data-access-theme="dark"]) #dataTable th,
+  :where(html[data-access-theme="dark"]) #tab-design #designGrid th,
+  :where(html[data-access-theme="dark"]) .access-design-grid th,
+  :where(html[data-access-theme="dark"]) #qbeGrid th,
+  :where(html[data-access-theme="dark"]) .query-document #queryResult th,
+  :where(html[data-access-theme="dark"]) .query-document #queryResult td,
+  :where(html[data-access-theme="dark"]) #tab-design #designGrid td {
+    border-color: var(--line);
+    color: var(--txt);
+  }
+  :where(html[data-access-theme="dark"]) th,
+  :where(html[data-access-theme="dark"]) #dataTable th,
+  :where(html[data-access-theme="dark"]) #tab-design #designGrid th,
+  :where(html[data-access-theme="dark"]) #qbeGrid th,
+  :where(html[data-access-theme="dark"]) .query-document #queryResult th,
+  :where(html[data-access-theme="dark"]) th.row-selector,
+  :where(html[data-access-theme="dark"]) td.row-selector,
+  :where(html[data-access-theme="dark"]) .property-title,
+  :where(html[data-access-theme="dark"]) #tab-design .property-title,
+  :where(html[data-access-theme="dark"]) #designProperties dt {
+    background: var(--office-ui);
+    color: var(--txt);
+    border-color: var(--line);
+  }
+  :where(html[data-access-theme="dark"]) .tablewrap,
+  :where(html[data-access-theme="dark"]) #tab-design #designGrid,
+  :where(html[data-access-theme="dark"]) #designProperties,
+  :where(html[data-access-theme="dark"]) .field-properties,
+  :where(html[data-access-theme="dark"]) #tab-query,
+  :where(html[data-access-theme="dark"]) .query-document,
+  :where(html[data-access-theme="dark"]) .qbe-layout,
+  :where(html[data-access-theme="dark"]) .qbe-command,
+  :where(html[data-access-theme="dark"]) .qbe-grid-wrap,
+  :where(html[data-access-theme="dark"]) .qbe-pane,
+  :where(html[data-access-theme="dark"]) .qbe-table-card,
+  :where(html[data-access-theme="dark"]) .qbe-table-card li button,
+  :where(html[data-access-theme="dark"]) #reportPrint {
+    background: var(--panel);
+    border-color: var(--line);
+    color: var(--txt);
+  }
+  :where(html[data-access-theme="dark"]) tbody tr:nth-child(even),
+  :where(html[data-access-theme="dark"]) .query-document #queryResult tr:nth-child(even),
+  :where(html[data-access-theme="dark"]) .query-views,
+  :where(html[data-access-theme="dark"]) .query-hint,
+  :where(html[data-access-theme="dark"]) .qbe-table-card header,
+  :where(html[data-access-theme="dark"]) .query-plan {
+    background: var(--surface);
+    border-color: var(--line);
+    color: var(--txt);
+  }
+  :where(html[data-access-theme="dark"]) tbody tr:hover,
+  :where(html[data-access-theme="dark"]) tr.selected-row td:not(.row-selector),
+  :where(html[data-access-theme="dark"]) #tab-design #designGrid tr[aria-selected=true],
+  :where(html[data-access-theme="dark"]) .qbe-table-card li button:hover,
+  :where(html[data-access-theme="dark"]) .qbe-table-card li button:focus-visible,
+  :where(html[data-access-theme="dark"]) .query-views button:hover,
+  :where(html[data-access-theme="dark"]) .qbe-command button:hover,
+  :where(html[data-access-theme="dark"]) .query-views button[aria-pressed=true],
+  :where(html[data-access-theme="dark"]) #tab-design .property-title button[aria-pressed=true] {
+    background: var(--office-selected);
+    color: var(--txt);
+    border-color: var(--office);
+  }
+  :where(html[data-access-theme="dark"]) .editable-cell:hover { background: var(--office-hover) !important; }
+  :where(html[data-access-theme="dark"]) .qbe-upper,
+  :where(html[data-access-theme="dark"]) .qbe-canvas { background: var(--bg); }
+  :where(html[data-access-theme="dark"]) .qbe-splitter { background: var(--line); }
+  :where(html[data-access-theme="dark"]) #qbeGrid th { box-shadow: none; }
+  :where(html[data-access-theme="dark"]) :is(.field-properties p,.query-views .query-type,.qbe-empty,#reportPrint p) { color: var(--muted); }
+  :where(html[data-access-theme="dark"]) .qbe-command .query-run { color: var(--office); }
+  :where(html[data-access-theme="dark"]) :is(.qbe-table-card header button,#reportPrint table,#reportPrint th) { color: var(--txt); }
+  :where(html[data-access-theme="dark"]) #reportPrint th { background: var(--office-ui); }
+  /* Use system fields and focus colors normally in Windows high-contrast mode. */
+  @media (forced-colors: active) {
+    :where(html[data-access-theme="dark"]) :is(button,input,textarea,select,a,summary):focus-visible { outline-color: Highlight; }
+  }
+}

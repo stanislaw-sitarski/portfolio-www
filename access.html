@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="pl" data-access-theme="dark">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="S8t1a3 Database Studio — program bazodanowy z SQL, tabelami, relacjami, formularzami, kwerendami i raportami.">
@@ -311,7 +311,6 @@ main{width:100%;max-width:none;padding:0;margin:0}
 #tab-design,#tab-relations,#tab-forms,#tab-reports{padding:8px 11px}.access-status{background:var(--office-ui);color:var(--office-text);border-color:var(--office-line);padding:3px 8px;font-size:11px}
 body[data-theme=white]{--office:#97353c;--office-soft:#fff;--office-ui:#f5f5f5;--office-line:#d7d7d7}
 body[data-theme=white] .access-titlebar{background:#f8f8f8;color:#242424}body[data-theme=white] .access-titlebar a,body[data-theme=white] .quick-actions .office-icon{color:var(--office)}
-body[data-theme=dark]{--office:#a4373a;--office-paper:#e7e7e7;--office-soft:#dadada;--office-ui:#c8c8c8;--office-line:#a4a4a4;--office-text:#212121}body[data-theme=dark] .access-titlebar{background:#363636}
 @media(max-width:670px){:root{--navw:156px}.shell{grid-template-columns:min(38vw,var(--navw)) 4px minmax(0,1fr)}.ribbon-tabs button{padding:8px 8px}.ribbon-content{min-height:71px}.ribbon-group .office-command{height:49px}.ribbon-group .office-icon{width:20px;height:20px}.file-view{grid-template-columns:105px minmax(0,1fr)}.file-menu button{padding:8px;font-size:12px}.file-info{padding:17px 12px}.file-info h2{font-size:22px}.object-tab button{padding:4px 5px}.access-status{gap:4px}.access-titlebar{min-height:34px}.access-titlebar strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.object-tabs{max-width:100%}}
 @media print{body.file-open main{display:none!important}.access-titlebar,.nav-resize,.document-menu,#status{display:none!important}.shell{display:block}.access-workspace{padding:0!important}}
 </style>
@@ -426,6 +425,7 @@ nav .navigation-filter{min-width:0}
  .access-ribbon .ribbon-group>.office-command{min-height:66px}
 }
 </style>
+<link rel="stylesheet" href="./assets/access-dark.css">
 </head>
 <body>
 <header class="access-titlebar"><div class="app-symbol db-mark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#9e343e"/><g transform="translate(0 2)"><g fill="#fff" stroke="#812735" stroke-width="1.1"><path d="M5 18v4c0 2.4 4.9 4.3 11 4.3s11-1.9 11-4.3v-4z"/><ellipse cx="16" cy="18" rx="11" ry="4.3"/><path d="M5 12v4c0 2.4 4.9 4.3 11 4.3s11-1.9 11-4.3v-4z"/><ellipse cx="16" cy="12" rx="11" ry="4.3"/><path d="M5 6v4c0 2.4 4.9 4.3 11 4.3s11-1.9 11-4.3V6z"/><ellipse cx="16" cy="6" rx="11" ry="4.3"/></g></g></svg></div><div class="quick-actions"><button type="button" id="quickSave" aria-label="Zapisz lub wyeksportuj"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h13l3 3v15H4z M8 3v6h8V3 M8 21v-7h8v7"/></svg></button></div><strong id="windowTitle">S8t1a3 Database Studio</strong><span class="grow"></span><a href="./">Portfolio</a></header>
@@ -452,7 +452,7 @@ nav .navigation-filter{min-width:0}
 <section data-file-pane="new" hidden><h2>Nowy</h2><div class="file-cards"><button type="button" class="office-command" data-ribbon-action="newdb"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M3 9h18 M3 14h18 M9 9v10 M15 9v10"/></svg><span>Pusta baza danych</span></button><button type="button" class="office-command" data-ribbon-action="sample"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h8v6H2z M14 15h8v6h-8z M6 9v5h12v1"/></svg><span>Baza przykładowa</span></button></div><p>Utworzenie nowej lub przykładowej bazy wymaga potwierdzenia, ponieważ zastępuje otwartą bazę.</p></section>
 <section data-file-pane="open" hidden><h2>Otwórz</h2><div class="file-cards"><button type="button" class="office-command" data-ribbon-action="importdb"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13v7h18v-7 M12 3v12 M8 11l4 4 4-4"/></svg><span>Przeglądaj pliki SQLite</span></button><button type="button" class="office-command" data-ribbon-action="fileback"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M3 9h18 M3 14h18 M9 9v10 M15 9v10"/></svg><span>Wróć do bieżącej bazy</span></button></div><p>Obsługiwane pliki: .sqlite, .sqlite3 i .db. Pliki .accdb i .mdb nie są otwierane.</p></section>
 <section data-file-pane="save" hidden><h2>Zapisz jako</h2><div class="file-cards"><button type="button" class="office-command" data-ribbon-action="exportdb"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h13l3 3v15H4z M8 3v6h8V3 M8 21v-7h8v7"/></svg><span>Zapisz bazę jako .sqlite</span></button><button type="button" class="office-command" data-ribbon-action="backup"><svg class="office-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13v7h18v-7 M12 15V3 M8 7l4-4 4 4"/></svg><span>Utwórz kopię zapasową</span></button></div></section>
-<section data-file-pane="options" hidden><h2>Opcje bazy danych</h2><label><input id="prefDocumentTabs" type="checkbox" checked> Wyświetlaj karty dokumentów</label><label><input id="prefNav" type="checkbox" checked> Wyświetlaj okienko nawigacji</label><label>Motyw pakietu Office<select id="prefTheme"><option value="colorful">Kolorowy</option><option value="white">Biały</option><option value="dark">Ciemnoszary</option></select></label></section>
+<section data-file-pane="options" hidden><h2>Opcje bazy danych</h2><label><input id="prefDocumentTabs" type="checkbox" checked> Wyświetlaj karty dokumentów</label><label><input id="prefNav" type="checkbox" checked> Wyświetlaj okienko nawigacji</label><label>Motyw pakietu Office<select id="prefTheme"><option value="colorful">Kolorowy</option><option value="white">Biały</option><option value="dark" selected>Ciemny</option></select></label></section>
 </div></section>
 <main>
 <div class="shell" id="accessShell">
@@ -1138,7 +1138,7 @@ function applyOfficePrefs(){
  let p={};try{p=JSON.parse(localStorage.getItem(storageName+':office-prefs')||'{}')}catch{}
  navVisible(p.navigation??innerWidth>760,false);$('prefDocumentTabs').checked=p.tabs??true;
  document.body.classList.toggle('no-document-tabs',!$('prefDocumentTabs').checked);
- $('prefTheme').value=['colorful','white','dark'].includes(p.theme)?p.theme:'colorful';document.body.dataset.theme=$('prefTheme').value;
+ $('prefTheme').value=['colorful','white','dark'].includes(p.theme)?p.theme:'dark';setAccessTheme($('prefTheme').value);
  if(Number.isFinite(p.width))setNavWidth(p.width);
  try{shellDbName(localStorage.getItem(storageName+':db-name'))}catch{shellDbName('Baza lokalna')}
 }
@@ -1157,7 +1157,8 @@ $('collapseNavigation').onclick=()=>navVisible(!$('prefNav').checked);
 $('navType').onchange=filterNavigation;$('objectSearch').oninput=filterNavigation;
 $('prefNav').onchange=()=>navVisible($('prefNav').checked);
 $('prefDocumentTabs').onchange=()=>{document.body.classList.toggle('no-document-tabs',!$('prefDocumentTabs').checked);saveOfficePrefs()};
-$('prefTheme').onchange=()=>{document.body.dataset.theme=$('prefTheme').value;saveOfficePrefs()};
+function setAccessTheme(theme){document.documentElement.dataset.accessTheme=theme;document.body.dataset.theme=theme}
+$('prefTheme').onchange=()=>{setAccessTheme($('prefTheme').value);saveOfficePrefs()};
 const navHandle=$('navResize');
 navHandle.onpointerdown=e=>{if(e.button!==0)return;navHandle.setPointerCapture(e.pointerId);navHandle.onpointermove=m=>setNavWidth(m.clientX-$('accessShell').getBoundingClientRect().left)};
 navHandle.onlostpointercapture=()=>{navHandle.onpointermove=null;saveOfficePrefs()};
