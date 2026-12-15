@@ -1,3 +1,4 @@
+import {themeChallenge,connectThemePortfolio,studioThemeEndpoint,portfolioThemeEndpoint} from './theme-accounts.js';
 import {scriptModules} from './script-modules.js';
 import {usageForApproved,historyForOwner,collectStudioAiData} from './studio-ai-data.js';
 import {courseEndpoint,studioProgressAction,studioInvitePattern} from './course-progress.js';
@@ -12,6 +13,9 @@ const loginPattern=/^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/i;
 const isGitHubId=id=>Number.isSafeInteger(id)&&id>0;
 const isOwner=s=>Boolean(s&&s.login===owner&&(s.id===ownerId||s.id===undefined));
 const memberKey=id=>'studio:ai-member:'+id;
+const themeMember=async(env,id)=>isGitHubId(id)&&(id===ownerId||(await env.SESSIONS.get(memberKey(id),{type:'json'}))?.id===id);
+const themeRedirect=(location)=>new Response(null,{status:303,headers:{Location:location,'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
+
 function sessionCookie(sid){return typeof sid==='string'&&/^[a-f0-9-]{72}$/i.test(sid)}
 async function getStudioSession(env,c){return sessionCookie(c.studio_session)?await env.SESSIONS.get('session:'+c.studio_session,{type:'json'}):null}
 async function resolveStudioAccess(env,session){
@@ -116,6 +120,11 @@ return null;
 export default {async fetch(req,env,ctx){const u=new URL(req.url),p=u.pathname,c=Object.fromEntries((req.headers.get('Cookie')||'').split(';').map(x=>x.trim().split('=')));try{
 if(p==='/mcp'||p.startsWith('/oauth/')||p.startsWith('/.well-known/oauth-')||p==='/api/bridge'){const started=Date.now();try{const b=await bridge(req,env,u,c);if(b){let reason; if(b.status>=400&&b.headers.get('Content-Type')?.includes('application/json')){try{const d=await b.clone().json();const allowed=['invalid_request','expired_request','invalid_grant','invalid_scope','bridge_not_configured','too_large'];if(allowed.includes(d.error))reason=d.error;else if(Number.isInteger(d.error?.code))reason=d.error.code;}catch{}}console.log(JSON.stringify({component:'ai-bridge',path:p,method:req.method,status:b.status,reason,elapsedMs:Date.now()-started}));return b;}}catch(e){console.error(JSON.stringify({component:'ai-bridge',path:p,method:req.method,status:500,reason:'internal_error',elapsedMs:Date.now()-started}));throw e;}}
 if(p==='/api/course-progress')return courseEndpoint(req,env,u.origin);
+if(p==='/api/portfolio-theme'){
+ if(!env.SESSIONS)return json({error:'Motywy konta są chwilowo niedostępne.'},503);
+ return portfolioThemeEndpoint(req,env,id=>themeMember(env,id));
+}
+
 if(p==='/')return Response.redirect(u.origin+'/studio/',302);
 const studioFiles = {
  '/studio/':'text/html',
@@ -131,14 +140,23 @@ const studioFiles = {
 if(Object.hasOwn(studioFiles,p)){
  if(req.method!=='GET'&&req.method!=='HEAD')return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
  // Version the public origin cache key so new theme code and CSS arrive together.
- const rev=p==='/assets/theme-market.js'||p==='/assets/theme-market.css'?'?rev=theme-wallpaper-v3':'';
+ const rev=p==='/studio/'||p==='/assets/theme-market.js'||p==='/assets/theme-market.css'?'?rev=theme-account-v5':'';
  const r=await fetch('https://stanislaw-sitarski.github.io'+p+rev,{method:req.method});
  return new Response(req.method==='HEAD'?null:r.body,{status:r.status,headers:{'Content-Type':studioFiles[p]+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 }
 if(p==='/assets/logo.png')return fetch('https://stanislaw-sitarski.github.io/assets/logo.png');
-if((p==='/auth/login'&&req.method==='GET')||(p==='/auth/invite'&&req.method==='POST')){
+if((p==='/auth/login'&&req.method==='GET')||(p==='/auth/portfolio-theme'&&req.method==='GET')||(p==='/auth/invite'&&req.method==='POST')){
  if(!env.GITHUB_CLIENT_ID||!env.GITHUB_CLIENT_SECRET||!env.SESSIONS)return json({error:'Logowanie Studio nie jest skonfigurowane.'},503);
  const invitation=p==='/auth/invite';
+ const portfolioTheme=p==='/auth/portfolio-theme';
+ const challenge=portfolioTheme?u.searchParams.get('challenge'):null;
+ if(portfolioTheme){
+  if(!themeChallenge(challenge))return json({error:'Nieprawidłowe połączenie motywów.'},400);
+  const existing=await getStudioSession(env,c);
+  if(existing&&((existing.id===ownerId&&existing.login===owner)||(existing.id!==ownerId&&await themeMember(env,existing.id))))
+   return themeRedirect(await connectThemePortfolio(env,existing.id,challenge));
+ }
+
  let invite=null;
  if(invitation){
   if(req.headers.get('Origin')!==u.origin)return json({error:'Niedozwolone żądanie.'},403);
@@ -149,10 +167,10 @@ if((p==='/auth/login'&&req.method==='GET')||(p==='/auth/invite'&&req.method==='P
   invite=new URLSearchParams(raw).get('invite');
   if(!studioInvitePattern.test(invite||''))return json({error:'Nieprawidłowe zaproszenie.'},400);
  }
- const publish=!invitation&&u.searchParams.get('mode')==='publish';
+ const publish=p==='/auth/login'&&u.searchParams.get('mode')==='publish';
  if(publish&&!isOwner(await getStudioSession(env,c)))return json({error:'Publikowanie jest dostępne tylko dla właściciela.'},403);
  const state=random();
- await env.SESSIONS.put('state:'+state,JSON.stringify({publish,...(invite?{invite}:{})}),{expirationTtl:600});
+ await env.SESSIONS.put('state:'+state,JSON.stringify({publish,...(invite?{invite}:{}),...(portfolioTheme?{theme:challenge}:{})}),{expirationTtl:600});
  const a=new URL('https://github.com/login/oauth/authorize');
  a.search=new URLSearchParams({client_id:env.GITHUB_CLIENT_ID,redirect_uri:u.origin+'/auth/callback',scope:publish?'public_repo':'',state});
  return new Response(null,{status:302,headers:{Location:a.href,'Set-Cookie':cookie('oauth_state',state,600),'Cache-Control':'no-store'}});
@@ -176,12 +194,16 @@ if(p==='/auth/callback'&&req.method==='GET'){
    const claim=await studioProgressAction(env,'invite',{action:'consume',target:profile.id,token:flow.invite});
    if(!claim.ok)return inviteResult(claim.status===404?'invalid':'unavailable');
    await env.SESSIONS.put(memberKey(profile.id),JSON.stringify({id:profile.id,login:profile.login}));
- }else if(!ownerLogin&&!((await resolveStudioAccess(env,profile)).ai))return loginError();
+ }else if(!ownerLogin&&!((await resolveStudioAccess(env,profile)).ai)){
+  if(flow.theme)return new Response(null,{status:303,headers:{Location:'https://stanislaw-sitarski.github.io/#theme-connect=error','Cache-Control':'no-store','Referrer-Policy':'no-referrer','Set-Cookie':cookie('oauth_state','',0)}});
+  return loginError();
+ }
  const prev=await getStudioSession(env,c);
  const hasPublishScope=String(t.scope||'').split(/[ ,]+/).some(x=>x==='public_repo'||x==='repo');
  const token=ownerLogin?(flow.publish&&hasPublishScope?t.access_token:isOwner(prev)?prev.token:undefined):undefined;
  if(flow.publish&&!token)return new Response(null,{status:303,headers:{Location:'/studio/?auth=publish-denied','Cache-Control':'no-store','Set-Cookie':cookie('oauth_state','',0)}});
- const sid=random(),headers=new Headers({Location:flow.invite?'/studio/?invite=accepted':'/studio/','Cache-Control':'no-store'});
+ const next=flow.theme?await connectThemePortfolio(env,profile.id,flow.theme):flow.invite?'/studio/?invite=accepted':'/studio/';
+ const sid=random(),headers=new Headers({Location:next,'Cache-Control':'no-store','Referrer-Policy':'no-referrer'});
  await env.SESSIONS.put('session:'+sid,JSON.stringify({id:profile.id,login:profile.login,...(token?{token}:{})}),{expirationTtl:3600});
  if(prev)await env.SESSIONS.delete('session:'+c.studio_session);
  headers.append('Set-Cookie',cookie('studio_session',sid,3600));headers.append('Set-Cookie',cookie('oauth_state','',0));
@@ -199,6 +221,7 @@ if(p==='/api/studio-script-modules'){
  if(req.method!=='GET')return new Response(null,{status:405,headers:{Allow:'GET','Cache-Control':'no-store'}});
  return json({modules:scriptModules});
 }
+if(p==='/api/studio-theme')return studioThemeEndpoint(req,env,session,u.origin,caps.manage,id=>themeMember(env,id));
 if(p==='/api/access')return manageStudioMembers(req,env,session,u.origin);
 if(p==='/api/studio-usage')return usageForApproved(req,env,caps.usage===true&&isOwner(session)&&session.id===ownerId);
 if(p==='/api/studio-ai-history'){

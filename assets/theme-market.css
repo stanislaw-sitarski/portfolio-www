@@ -122,13 +122,30 @@ html[data-theme-wallpaper] body::before{
    linear-gradient(0deg,rgba(6,11,21,.64),transparent 44%),var(--theme-wallpaper);
  background-size:cover;background-position:center;
 }
-html[data-theme-wallpaper][data-theme-scope=portfolio] main .hero{
- background:rgba(9,15,29,.82);
+@media (forced-colors:none){
+ html[data-theme-wallpaper][data-theme-scope=portfolio] main .hero{
+  background:color-mix(in srgb,var(--theme-base) 73%,transparent)
+ }
+ html[data-theme-wallpaper][data-theme-scope=portfolio] main .card{
+  background:color-mix(in srgb,var(--theme-card) 84%,transparent)
+ }
+ html[data-theme-wallpaper][data-theme-scope=studio] body>header{
+  background:color-mix(in srgb,var(--theme-base) 87%,transparent)
+ }
+ html[data-theme-wallpaper][data-theme-scope=studio] main :is(section,.toolbar,#nav,nav){
+  background:color-mix(in srgb,var(--theme-panel) 73%,transparent)
+ }
+ html[data-theme-wallpaper][data-theme-scope=studio] main :is(.card,#agent .card,.dragitem){
+  background:color-mix(in srgb,var(--theme-card) 87%,transparent)
+ }
 }
-html[data-theme-wallpaper][data-theme-scope=studio] body>header{background:rgba(9,15,29,.95)}
 @media(max-width:600px){
  html[data-theme-wallpaper] body::before{background-position:66% center}
 }
 @media(forced-colors:active){
  html[data-theme-wallpaper] body::before{display:none}
 }
+.theme-market .theme-account-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--tm-line);padding:8px 0;margin:0 0 8px}
+.theme-market .theme-account-state{color:var(--tm-muted);flex:1 1 190px;font-size:12px;margin:0}
+.theme-market .theme-account-bar button{min-height:36px;font-size:12px}
+.theme-market .theme-market-actions button:disabled{opacity:.55;cursor:wait}

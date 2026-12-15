@@ -1,3 +1,4 @@
+import {initThemeAccounts,cleanThemeAccounts,handleThemeAccounts} from './theme-accounts.js';
 import {handleStudioAiData} from './studio-ai-data.js';
 import {empty,forSync,merge} from '../assets/nauka-progress.mjs';
 
@@ -68,6 +69,7 @@ export function studioProgressAction(env,kind,payload){
 export class CourseProgress {
  constructor(ctx){
   this.storage=ctx.storage;this.sql=ctx.storage.sql;
+  initThemeAccounts(this.sql);
   this.sql.exec('CREATE TABLE IF NOT EXISTS profiles (id TEXT PRIMARY KEY, body TEXT NOT NULL, expires INTEGER NOT NULL)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS devices (hash TEXT PRIMARY KEY, profile TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE, id TEXT NOT NULL UNIQUE, label TEXT NOT NULL, created INTEGER NOT NULL, seen INTEGER NOT NULL)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS pairing (hash TEXT PRIMARY KEY, profile TEXT UNIQUE NOT NULL REFERENCES profiles(id) ON DELETE CASCADE, expires INTEGER NOT NULL)');
@@ -92,6 +94,7 @@ export class CourseProgress {
  async alarm(){
   const now=Date.now();
   this.storage.transactionSync(()=>{
+   cleanThemeAccounts(this.sql,now);
    this.sql.exec('DELETE FROM pairing WHERE expires<=?',now);
    this.sql.exec('DELETE FROM rate WHERE expires<=?',now);
    this.sql.exec('DELETE FROM studio_invites WHERE expires<=?',now);
@@ -99,7 +102,7 @@ export class CourseProgress {
    this.sql.exec('DELETE FROM studio_ai_daily WHERE day<?',new Date(now-2*days).toISOString().slice(0,10));
    this.sql.exec('DELETE FROM studio_ai_history WHERE created<?',now-30*days);
   });
-  const next=this.get('SELECT MIN(expires) AS ts FROM (SELECT expires FROM profiles UNION ALL SELECT expires FROM studio_invites UNION ALL SELECT unixepoch(day)*1000+? AS expires FROM studio_ai_daily UNION ALL SELECT created+? AS expires FROM studio_ai_history)',3*days,30*days)?.ts;
+  const next=this.get('SELECT MIN(expires) AS ts FROM (SELECT expires FROM profiles UNION ALL SELECT expires FROM studio_invites UNION ALL SELECT expires FROM theme_links UNION ALL SELECT expires FROM theme_sessions UNION ALL SELECT unixepoch(day)*1000+? AS expires FROM studio_ai_daily UNION ALL SELECT created+? AS expires FROM studio_ai_history)',3*days,30*days)?.ts;
   if(next)await this.storage.setAlarm(Math.max(now+3600000,Math.min(next,now+days)));
  }
  async invite(input){
@@ -164,6 +167,7 @@ export class CourseProgress {
     if(input.action==='record'&&result.ok){try{await this.startAlarm();}catch{}}
     return result;
   }
+  if(path==='/theme-account')return handleThemeAccounts(this,input);
   if(path==='/invite')return this.invite(input);
   if(path==='/owner-pair')return this.accountPair(input,'owner');
   if(path==='/member-pair')return this.accountPair(input,'member');

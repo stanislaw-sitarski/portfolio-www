@@ -67,7 +67,11 @@ html.lesson-embed main{display:block;padding:8px}html.lesson-embed main>section{
 </div>
 <div id="accessManager" class="access-manager" role="tabpanel" aria-labelledby="accountTabAccess" tabindex="0" hidden><h3>Zarządzanie dostępem do AI</h3><p>Zaakceptowane konta GitHub mogą używać Qwen AI i modułów JavaScript w Marketplace. Publikowanie, prywatny most ChatGPT i statystyki konta pozostają tylko dla właściciela.</p><form id="approveMember"><label>Login GitHub <input id="memberLogin" type="text" maxlength="39" required autocomplete="off" placeholder="np. nazwa-konta"></label><button type="submit">Zaakceptuj konto</button></form><form id="newInvite"><label>Login GitHub do jednorazowego zaproszenia <input id="inviteLogin" type="text" maxlength="39" required autocomplete="off"></label><button type="submit">Utwórz link</button></form>
 <div id="inviteLinkBox" hidden><label>Link dla tej osoby <input id="inviteLinkUrl" type="url" readonly></label><button type="button" id="copyInviteLink">Kopiuj link</button></div>
-<p id="membersStatus" role="status"></p><div id="memberList" aria-label="Zaakceptowane konta"></div></div></section><section id="settings" hidden><h2>Ustawienia</h2><label>Adres wdrożonego Studio Worker <input id="workerUrl" type="url" placeholder="https://studio.example.workers.dev"></label><button id="connectWorker">Otwórz bezpieczny panel</button><p>Instrukcja konfiguracji znajduje się w repozytorium: studio-backend/README.md.</p></section><section id="visual" hidden><h2>Edytor graficzny</h2><p>Dodaj element, wybierz go z listy i zmień właściwości. Podgląd jest izolowany od panelu.</p><div class="toolbar" id="elements"></div><div class="grid"><div><label>Element <select id="selected"></select></label><div id="dragList"></div><label>Treść <input id="content"></label><label>Kolor tekstu <input id="color" type="color" value="#111111"></label><label>Tło <input id="bg" type="color" value="#ffffff"></label><label>Rozmiar tekstu (px) <input id="font" type="number" min="8" max="120" value="16"></label><label>Padding (px) <input id="pad" type="number" min="0" max="100" value="8"></label><label>Szerokość <input id="width" placeholder="np. 80%"></label><label>Zaokrąglenie (px) <input id="radius" type="number" min="0" max="100" value="0"></label><button id="apply">Zastosuj</button> <button id="up">↑</button> <button id="down">↓</button> <button id="remove">Usuń</button></div><iframe id="preview" sandbox title="Podgląd graficzny"></iframe></div></section>
+<p id="membersStatus" role="status"></p><div id="memberList" aria-label="Zaakceptowane konta"></div>
+<h3>Motywy indywidualne</h3>
+<p>Motyw trafi tylko do Marketplace wybranego konta i włączy się na połączonych urządzeniach. Twój motyw „Nocny przejazd S8” jest już przypisany do konta właściciela.</p>
+<form id="assignTheme"><label>Konto <select id="themeMemberId" required></select></label><label>Link do motywu <input id="themeShareLink" type="text" maxlength="700" autocomplete="off" placeholder="Wklej link z Marketplace"></label><button name="assignThemeAction" value="assign" type="submit">Przypisz motyw</button><button name="assignThemeAction" value="remove" type="submit">Usuń przypisanie</button></form>
+<p id="themeAssignStatus" role="status"></p></div></section><section id="settings" hidden><h2>Ustawienia</h2><label>Adres wdrożonego Studio Worker <input id="workerUrl" type="url" placeholder="https://studio.example.workers.dev"></label><button id="connectWorker">Otwórz bezpieczny panel</button><p>Instrukcja konfiguracji znajduje się w repozytorium: studio-backend/README.md.</p></section><section id="visual" hidden><h2>Edytor graficzny</h2><p>Dodaj element, wybierz go z listy i zmień właściwości. Podgląd jest izolowany od panelu.</p><div class="toolbar" id="elements"></div><div class="grid"><div><label>Element <select id="selected"></select></label><div id="dragList"></div><label>Treść <input id="content"></label><label>Kolor tekstu <input id="color" type="color" value="#111111"></label><label>Tło <input id="bg" type="color" value="#ffffff"></label><label>Rozmiar tekstu (px) <input id="font" type="number" min="8" max="120" value="16"></label><label>Padding (px) <input id="pad" type="number" min="0" max="100" value="8"></label><label>Szerokość <input id="width" placeholder="np. 80%"></label><label>Zaokrąglenie (px) <input id="radius" type="number" min="0" max="100" value="0"></label><button id="apply">Zastosuj</button> <button id="up">↑</button> <button id="down">↓</button> <button id="remove">Usuń</button></div><iframe id="preview" sandbox title="Podgląd graficzny"></iframe></div></section>
 <section id="code" hidden><h2>Edytor kodu</h2><div class="grid"><label>HTML<textarea id="html" spellcheck="false"></textarea></label><label>CSS<textarea id="css" spellcheck="false"></textarea></label></div><div class="grid"><pre id="highlightHtml" class="syntax"></pre><pre id="highlightCss" class="syntax"></pre></div><iframe id="codepreview" sandbox title="Podgląd kodu"></iframe></section>
 <section id="agent" hidden><h2>Qwen AI</h2><p id="aiLocked" role="status">Zaloguj się na zaakceptowane konto GitHub. Edytor i eksport HTML działają bez logowania.</p><div id="privateAi" hidden><div data-studio-ai-data></div><p>Agent otrzymuje aktualny HTML i CSS. Zmiany wymagają zatwierdzenia. Obowiązuje limit Cloudflare Workers AI.</p><div class="card" id="ownerQuota" hidden><strong id="quotaHeading">Dzienny limit Workers AI: 10 000 Neurons (Free)</strong><div class="toolbar" role="group" aria-label="Jednostka limitu"><button type="button" id="quotaNeurons" aria-pressed="true">Neurons</button><button type="button" id="quotaTokens" aria-pressed="false">Tokens</button></div><div class="quota-layout"><div id="quotaRing" class="quota-ring" role="img" aria-label="Pozostały limit nieznany"><div><b id="quotaPercent">—%</b><small>Pozostało</small></div></div><div><div class="quota-stats"><span>Limit dzienny</span><strong id="quotaTotal">—</strong><span>Pozostało</span><strong id="quotaRemaining">—</strong><span>Zużyto</span><strong id="quotaUsed">—</strong><span>Zapytania Studio</span><strong id="quotaRequests">—</strong></div></div></div><p id="aiUsage">Pobieranie statystyk…</p><p id="aiReset"></p><div class="toolbar"><button type="button" id="quotaRefresh">Odśwież dane</button><small id="quotaUpdated" role="status">Brak aktualizacji</small></div><small>Neurons: dane całego konta z Cloudflare Analytics (mogą być opóźnione). Tokeny: rzeczywiste statystyki zapytań tego Studio, o ile model je zwrócił. Budżet tokenów jest szacowany dla wybranego modelu (50/50).</small></div><label>Model <select id="aiMode"><option value="coder">Qwen 2.5 Coder 32B</option><option value="economy">Qwen3 30B – ekonomiczny</option></select></label><label>Polecenie<textarea id="aiPrompt" placeholder="Np. popraw wygląd strony na telefonie"></textarea></label><button id="aiSend">Wyślij do AI</button><div id="ownerBridge" hidden><button id="bridgeAsk">Zapytaj ChatGPT</button><button id="bridgeRefresh">Sprawdź odpowiedzi</button><pre id="bridgeResults" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></div><p id="aiStatus" role="status"></p><div id="aiProposal" hidden><h3>Proponowane zmiany</h3><div class="grid"><pre id="aiHtml"></pre><pre id="aiCss"></pre></div><iframe id="aiPreview" sandbox title="Podgląd propozycji AI"></iframe><div class="toolbar"><button id="aiApply">Zastosuj</button><button id="aiReject">Odrzuć</button></div></div><button id="aiUndo" disabled>Cofnij ostatnią zmianę AI</button></div></section><section id="market" hidden><h2>Marketplace</h2><div class="toolbar"><button type="button" data-theme-market aria-haspopup="dialog" hidden>Motywy</button><button data-cat="HTML">HTML</button><button data-cat="CSS">CSS</button><button data-cat="HTML + CSS">HTML + CSS</button><input id="search" placeholder="Szukaj szablonów"></div><div id="catalog" class="grid"></div>
 <details id="scriptMarket" hidden><summary>Moduły JavaScript dla zaufanych</summary>
@@ -250,6 +254,9 @@ async function viewMembers(){
  if(!capabilities.manage)return;
  const list=$('memberList');list.replaceChildren();
  try{const d=await editMembers();
+  const target=$('themeMemberId'),previous=target.value;
+  target.replaceChildren(new Option('Wybierz konto',''));
+  for(const person of d.members){target.add(new Option(person.login,String(person.id)));if(String(person.id)===previous)target.value=previous;}
   if(!d.members.length){const p=document.createElement('p');p.textContent='Nie zaakceptowano jeszcze żadnego dodatkowego konta.';list.append(p)}
   for(const member of d.members){
    const row=document.createElement('div'),label=document.createElement('span'),remove=document.createElement('button');
@@ -260,6 +267,30 @@ async function viewMembers(){
   if(d.hasMore)messageMembers('Widoczna jest pierwsza setka zatwierdzonych kont.');
  }catch(e){messageMembers(e.message)}
 }
+$('assignTheme').onsubmit=async e=>{
+ e.preventDefault();
+ if(!hosted||!capabilities.manage)return;
+ const target=$('themeMemberId'),out=$('themeAssignStatus'),id=Number(target.value);
+ const remove=e.submitter?.value==='remove';
+ let token=null;
+ if(!Number.isSafeInteger(id)||id<1){out.textContent='Wybierz konto z listy.';return;}
+ if(!remove){
+  try{
+   const url=new URL($('themeShareLink').value.trim());
+   if(!['https://stanislaw-sitarski.github.io',studioOrigin].includes(url.origin))throw Error();
+   token=url.searchParams.get('motyw');
+   if(!/^x-[A-Za-z0-9_-]{1,400}$/.test(token||''))throw Error();
+  }catch{out.textContent='Wklej pełny link do indywidualnego motywu.';return;}
+ }
+ const buttons=[...e.target.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);
+ try{
+  const r=await fetch('/api/studio-theme',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'assign',id,token})});
+  const data=await r.json();if(!r.ok)throw Error(data.error);
+  out.textContent=(remove?'Usunięto przypisanie: ':'Przypisano motyw: ')+target.selectedOptions[0].textContent+'.';
+  $('themeShareLink').value='';
+ }catch(err){out.textContent=err.message||'Nie udało się zmienić przypisania.';}
+ finally{buttons.forEach(b=>b.disabled=false);}
+};
 $('approveMember').onsubmit=async e=>{
  e.preventDefault();const login=$('memberLogin').value.trim(),button=e.target.querySelector('button');if(!login)return;
  button.disabled=true;try{const d=await editMembers({action:'approve',login});$('memberLogin').value='';messageMembers('Zaakceptowano: '+d.member.login);await viewMembers()}catch(err){messageMembers(err.message)}finally{button.disabled=false}

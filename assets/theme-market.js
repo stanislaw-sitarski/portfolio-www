@@ -53,7 +53,62 @@
  let fromLink=resolve(pageUrl.searchParams.get('motyw'));
  let saved=standard;
  try { saved=resolve(localStorage.getItem(key))||standard; } catch {}
- const active=()=>fromLink||saved;
+ const worker='https://portfolio-www.stachu-sitarski.workers.dev';
+ const portfolio='https://stanislaw-sitarski.github.io';
+ const supported=scope==='studio'?location.origin===worker:location.origin===portfolio;
+ const connectionKey='s8-theme-portfolio-credential-v1', pendingKey='s8-theme-portfolio-pending-v1', pairedKey='s8-nauka-device-v1';
+ const hexPattern=/^[a-f0-9]{64}$/;
+ const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+ const read=(k)=>{try{return localStorage.getItem(k);}catch{return null;}};
+ const write=(k,v)=>{try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);return true;}catch{return false;}};
+ let account=null,method=null,loadEpoch=0;
+ const active=()=>fromLink||account?.selected||saved;
+ async function themeCall(action,via,extra={}){
+  if(via==='studio')return fetch(worker+'/api/studio-theme',action==='get'?{cache:'no-store'}:{
+   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...extra}),
+  });
+  const auth=via==='device'?read(pairedKey):via==='portfolio'?read(connectionKey):null;
+  return fetch(worker+'/api/portfolio-theme',{
+   method:'POST',credentials:'omit',cache:'no-store',
+   headers:{'Content-Type':'application/json',...(auth?{Authorization:'Bearer '+auth}:{})},
+   body:JSON.stringify({action,device:via==='device',...extra}),
+  });
+ }
+ function acceptAccount(data,via){
+  method=via;
+  const personal=resolve(data.personal);
+  account={personal:personal?.id==='custom'?personal:null,selected:resolve(data.selected)};
+ }
+ async function startConnection(){
+  if(scope==='studio'){location.assign(worker+'/auth/login');return;}
+  const verifier=hex(crypto.getRandomValues(new Uint8Array(32)));
+  const challenge=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
+  sessionStorage.setItem(pendingKey,JSON.stringify({verifier,search:location.search,previous:location.hash,created:Date.now()}));
+  location.assign(worker+'/auth/portfolio-theme?challenge='+challenge);
+ }
+ async function completeConnection(){
+  const m=location.hash.match(/^#theme-connect=([a-f0-9]{64}|error)$/);
+  if(!m||scope!=='portfolio')return null;
+  let pending;
+  try{pending=JSON.parse(sessionStorage.getItem(pendingKey)||'null');sessionStorage.removeItem(pendingKey);}catch{}
+  const dest=new URL(location.origin+'/');
+  if(typeof pending?.previous==='string'&&/^#[a-z0-9-]{1,60}$/i.test(pending.previous))dest.hash=pending.previous;
+  if(typeof pending?.search==='string')dest.search=pending.search;
+  history.replaceState(history.state,'',dest);
+  window.dispatchEvent(new Event('hashchange'));
+  fromLink=resolve(dest.searchParams.get('motyw'));show(active());
+  if(m[1]==='error'||!hexPattern.test(pending?.verifier||'')||Date.now()-pending.created>10*60000)
+   return 'Nie udało się połączyć konta. Spróbuj jeszcze raz.';
+  try{
+   const r=await themeCall('redeem',null,{code:m[1],verifier:pending.verifier});
+   if(!r.ok)throw Error();
+   const data=await r.json();
+   if(!hexPattern.test(data.credential)||!write(connectionKey,data.credential))throw Error();
+   acceptAccount(data,'portfolio');
+   return 'Konto połączone. Wybrany motyw będzie się synchronizował.';
+  }catch{return 'Nie udało się połączyć konta. Spróbuj jeszcze raz.';}
+ }
+
  const show = theme => {
   for(const name of variables)root.style.removeProperty('--theme-'+name);
   root.style.removeProperty('color-scheme');
@@ -76,12 +131,66 @@
   dialog.setAttribute('aria-labelledby','theme-market-title');
   dialog.setAttribute('aria-describedby','theme-market-intro');
   dialog.innerHTML = '<header class="theme-market-head"><div><p class="theme-market-kicker">MARKETPLACE · WYGLĄD</p><h2 id="theme-market-title">Motywy</h2></div><button type="button" class="theme-market-close" aria-label="Zamknij wybór motywu">×</button></header><form><p id="theme-market-intro"></p><fieldset><legend>Motyw</legend><div class="theme-options"></div></fieldset><div class="theme-market-actions"><button type="button" class="theme-market-copy">Kopiuj link</button><button type="button" class="theme-market-cancel">Anuluj</button><button type="submit" class="theme-market-apply">Zastosuj motyw</button></div><label class="theme-market-manual" hidden>Link do motywu<input type="url" readonly></label><p class="theme-market-copy-status" role="status"></p></form>';
-  dialog.querySelector('#theme-market-intro').textContent = (scope === 'studio' ? 'Motyw wspólny dla Studia HTML i C++. ' : 'Motyw portfolio, niezależny od Studia. ')+'Link pokazuje podgląd. Tylko „Zastosuj motyw” zapisuje wybór.';
+  dialog.querySelector('#theme-market-intro').textContent = (scope === 'studio' ? 'Motyw wspólny dla Studia HTML i C++. ' : 'Motyw bez logowania zapisuje się tylko w tej przeglądarce. ')+'Link pokazuje podgląd, a konto zapamiętuje motyw na połączonych urządzeniach.';
+  const accountBar=document.createElement('div');
+  accountBar.className='theme-account-bar';
+  accountBar.hidden=!supported;
+  accountBar.innerHTML='<p class="theme-account-state" role="status"></p><button type="button" class="theme-connect" hidden>Połącz konto GitHub</button><button type="button" class="theme-disconnect" hidden>Odłącz motywy konta</button>';
+  dialog.querySelector('fieldset').before(accountBar);
+  const connect=accountBar.querySelector('.theme-connect'),disconnect=accountBar.querySelector('.theme-disconnect');
+  const accountState=accountBar.querySelector('.theme-account-state');
+  function refreshUi(message){
+   if(supported){
+    accountState.textContent=message||(account?(method==='device'?'Motyw z profilu połączonego w „Na lekcję”.':'Motywy synchronizowane z kontem GitHub.'):'Nie połączono motywów z kontem.');
+    connect.hidden=!!account;
+    disconnect.hidden=scope!=='portfolio'||method!=='portfolio';
+   }
+   if(dialog.open){
+    const checked=dialog.querySelector('input[name=theme]:checked')?.value;
+    renderOptions();
+    const radio=controls.get(checked)||controls.get(active().token);
+    radio.checked=true;show(resolve(radio.value)||active());
+   }else show(active());
+  }
+  async function loadAccount(){
+   if(!supported)return;
+   const epoch=++loadEpoch;
+   const candidates=scope==='studio'?['studio']:[
+    ...(hexPattern.test(read(connectionKey)||'')?['portfolio']:[]),
+    ...(hexPattern.test(read(pairedKey)||'')?['device']:[]),
+   ];
+   let unknown=false;
+   for(const via of candidates){
+    try{
+     const r=await themeCall('get',via);
+     if(epoch!==loadEpoch)return;
+     if(r.ok){const data=await r.json();if(epoch===loadEpoch){acceptAccount(data,via);refreshUi();}return;}
+     if(via==='portfolio'&&[401,403].includes(r.status))write(connectionKey,null);
+     if(![401,403,404].includes(r.status))unknown=true;
+    }catch{unknown=true;}
+   }
+   if(epoch!==loadEpoch)return;
+   if(!unknown){account=null;method=null;}
+   refreshUi(unknown?'Nie udało się odświeżyć motywów konta.':null);
+  }
+  connect.onclick=async()=>{
+   connect.disabled=true;
+   try{await startConnection();}catch{accountState.textContent='Nie można rozpocząć połączenia w tej przeglądarce.';connect.disabled=false;}
+  };
+  disconnect.onclick=async()=>{
+   disconnect.disabled=true;
+   try{
+    const r=await themeCall('disconnect','portfolio');
+    if(!r.ok&&![401,403].includes(r.status))throw Error();
+    write(connectionKey,null);account=null;method=null;await loadAccount();
+   }catch{accountState.textContent='Nie udało się odłączyć motywów.';}
+   finally{disconnect.disabled=false;}
+  };
   const group = dialog.querySelector('.theme-options');
   const controls = new Map();
   function renderOptions(){
    group.replaceChildren();controls.clear();
-   const personal=[fromLink,saved].filter((theme,i,list)=>theme?.id==='custom'&&list.findIndex(t=>t?.token===theme.token)===i);
+   const personal=[account?.personal,fromLink,saved].filter((theme,i,list)=>theme?.id==='custom'&&list.findIndex(t=>t?.token===theme.token)===i);
    for (const theme of [...personal,...themes.map(([id])=>resolve(id))]) {
     const row = document.createElement('label');
     row.className = 'theme-option';
@@ -91,7 +200,7 @@
     const radio = row.querySelector('input');
     radio.value=theme.token;controls.set(theme.token,radio);
     row.querySelector('strong').textContent=theme.name;
-    row.querySelector('small').textContent=theme.description;
+    row.querySelector('small').textContent=account?.personal?.token===theme.token?'Indywidualny motyw przypisany do konta.':theme.description;
     radio.addEventListener('change',()=>show(theme));
     group.append(row);
    }
@@ -118,22 +227,37 @@
   dialog.querySelector('.theme-market-cancel').onclick = cancel;
   dialog.addEventListener('cancel', () => show(active()));
   dialog.addEventListener('close', () => { show(active());opener?.focus(); });
-  dialog.querySelector('form').addEventListener('submit', event => {
+  dialog.querySelector('form').addEventListener('submit', async event => {
    event.preventDefault();
    const selected = dialog.querySelector('input:checked');
    if (!selected) return;
-   saved=resolve(selected.value)||standard;
+   const theme=resolve(selected.value)||standard;
    let durable=true;
-   try { localStorage.setItem(key,saved.token); } catch { durable=false; }
+   const via=method;
+   if(account){
+    if(theme.id==='custom'&&theme.token!==account.personal?.token){
+     accountState.textContent='To podgląd z linku. Tylko przypisany motyw indywidualny można zapisać na koncie.';return;
+    }
+    const button=dialog.querySelector('.theme-market-apply');button.disabled=true;
+    try{
+     ++loadEpoch;
+     const r=await themeCall('select',via,{token:theme.token});
+     if(!r.ok)throw Error();
+     acceptAccount(await r.json(),via);
+    }catch{accountState.textContent='Nie udało się zapisać motywu na koncie. Spróbuj ponownie.';return;}
+    finally{button.disabled=false;}
+   }else{
+    saved=theme;durable=write(key,theme.token);
+   }
    fromLink=null;
    const current=new URL(location.href);
    if(current.searchParams.has('motyw')){
     current.searchParams.delete('motyw');
     history.replaceState(history.state,'',current);
    }
-   show(saved);
+   show(active());
    dialog.close();
-   status.textContent='Zastosowano motyw '+saved.name+(durable ? '.' : ' tylko do odświeżenia strony.');
+   status.textContent='Zastosowano motyw '+theme.name+(via?' i zapisano go na koncie.':durable?'.':' tylko do odświeżenia strony.');
   });
   const copyState=dialog.querySelector('.theme-market-copy-status');
   const manual=dialog.querySelector('.theme-market-manual');
@@ -156,9 +280,11 @@
    }
   };
   window.addEventListener('storage', event => {
-   if (event.key!==key && event.key!==null) return;
-   saved=resolve(event.newValue)||standard;
-   if (!dialog.open) show(active());
+   if(event.key===pairedKey||event.key===connectionKey||event.key===null)loadAccount();
+   if(event.key===key||event.key===null){saved=resolve(event.newValue)||standard;if(!dialog.open)show(active());}
   });
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadAccount();});
+  if(supported)completeConnection().then(message=>{if(message)refreshUi(message);else loadAccount();});
+
  });
 })();

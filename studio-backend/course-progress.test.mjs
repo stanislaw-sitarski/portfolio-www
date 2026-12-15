@@ -170,3 +170,70 @@ test('trusted Studio users share metered counts, but only owner requests populat
  assert.deepEqual(await(await call(e,history,opts(owner))).json(),{items:[]});
  assert.equal((await(await call(e,usage,opts(member))).json()).calls,2);
 });
+
+const sampleTheme='x-'+Buffer.from(JSON.stringify([1,'Ciemny las testowy','#101C18','#20362D','#AEFFD3'])).toString('base64url');
+const otherTheme='x-'+Buffer.from(JSON.stringify([1,'Ciemna noc','#141327','#231F35','#E7DAFF'])).toString('base64url');
+const tm=(e,who,body)=>call(e,'/api/studio-theme',{origin:workerOrigin,cookie:who&&cookie(who),method:body?'POST':'GET',body});
+const pt=(e,body,token)=>call(e,'/api/portfolio-theme',{origin:pages,token,body});
+const sha=async input=>Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(input))).toString('hex');
+
+test('only the owner can assign a personal theme; it syncs by verified account and via paired devices',async()=>{
+ const e=env();await seed(e);
+ const ownerResult=await (await tm(e,owner)).json();
+ assert.equal(ownerResult.personal,ownerResult.selected);assert.ok(ownerResult.personal.startsWith('x-'));
+ assert.equal((await tm(e,null)).status,401);
+ assert.equal((await (await tm(e,member)).json()).personal,null);
+ assert.equal((await tm(e,member,{action:'assign',id:1234,token:sampleTheme})).status,403);
+ assert.equal((await tm(e,owner,{action:'assign',id:999,token:sampleTheme})).status,400);
+ assert.equal((await tm(e,owner,{action:'assign',id:1234,token:sampleTheme})).status,200);
+ assert.deepEqual(await (await tm(e,member)).json(),{personal:sampleTheme,selected:sampleTheme});
+ assert.equal((await tm(e,member,{action:'select',token:otherTheme})).status,403);
+ assert.equal((await tm(e,member,{action:'select',token:'ocean'})).status,200);
+ assert.deepEqual(await (await tm(e,member)).json(),{personal:sampleTheme,selected:'ocean'});
+ const initial=await (await course(e,'create',{body:{label:'Gość'}})).json();
+ assert.equal((await pt(e,{action:'get',device:true},initial.token)).status,401);
+ const paired=await (await call(e,'/api/course-trusted-pair',{origin:workerOrigin,cookie:cookie(member)})).json();
+ const linked=await (await course(e,'redeem',{body:{code:paired.code,label:'Telefon'}})).json();
+ assert.deepEqual(await (await pt(e,{action:'get',device:true},linked.token)).json(),{personal:sampleTheme,selected:'ocean'});
+ assert.equal((await pt(e,{action:'select',device:true,token:sampleTheme},linked.token)).status,200);
+ assert.equal((await (await tm(e,member)).json()).selected,sampleTheme);
+ assert.equal((await pt(e,{action:'assign',id:1234,token:otherTheme},linked.token)).status,400);
+ assert.equal((await call(e,'/api/studio-theme',{cookie:cookie(member),body:{action:'select',token:'contrast'}})).status,403);
+ assert.equal((await tm(e,owner,{action:'assign',id:1234,token:null})).status,200);
+ assert.deepEqual(await (await tm(e,member)).json(),{personal:null,selected:null});
+ await e.SESSIONS.delete('studio:ai-member:1234');
+ assert.equal((await pt(e,{action:'get',device:true},linked.token)).status,403);
+ assert.equal((await tm(e,member)).status,403);
+});
+
+test('direct portfolio linking uses a short single-use challenge and a revocable theme-only credential',async t=>{
+ const e=env();await seed(e);
+ const verifier='f'.repeat(64),challenge=await sha(verifier);
+ const auth='/auth/portfolio-theme?challenge='+challenge;
+ const r=await call(e,auth,{method:'GET',cookie:cookie(owner)});
+ const landing=new URL(r.headers.get('Location'));
+ assert.equal(landing.origin,pages);assert.match(landing.hash,/^#theme-connect=[a-f0-9]{64}$/);assert.equal(r.headers.get('Referrer-Policy'),'no-referrer');
+ const code=landing.hash.split('=')[1];
+ assert.equal((await pt(e,{action:'redeem',code,verifier:'a'.repeat(64)})).status,401);
+ const grant=await pt(e,{action:'redeem',code,verifier});assert.equal(grant.status,201);
+ const {credential,personal,selected}=await grant.json();
+ assert.equal(personal,selected);assert.ok(credential!==code);assert.equal(grant.headers.get('access-control-allow-origin'),pages);
+ assert.equal((await pt(e,{action:'redeem',code,verifier})).status,401);
+ assert.equal((await call(e,'/api/portfolio-theme',{origin:'https://example.com',token:credential,body:{action:'get'}})).status,403);
+ const option=await call(e,'/api/portfolio-theme',{method:'OPTIONS'});
+ assert.equal(option.status,204);assert.equal(option.headers.get('Vary'),'Origin');
+ assert.equal((await pt(e,{action:'select',token:'forest'},credential)).status,200);
+ assert.equal((await (await tm(e,owner)).json()).selected,'forest');
+ assert.equal((await call(e,'/api/studio-theme',{method:'GET',origin:workerOrigin,token:credential})).status,401);
+ assert.equal((await pt(e,{action:'disconnect'},credential)).status,200);
+ assert.equal((await pt(e,{action:'get'},credential)).status,401);
+
+ const oauth=await call(e,auth,{method:'GET'});
+ const next=new URL(oauth.headers.get('Location'));
+ assert.equal(next.hostname,'github.com');assert.equal(next.searchParams.get('scope'),'');
+ const state=next.searchParams.get('state');
+ t.mock.method(globalThis,'fetch',async target=>String(target).includes('/access_token')?Response.json({access_token:'test-permissionless-token'}):Response.json({id:1234,login:'tester'}));
+ const cb=await call(e,'/auth/callback?state='+state+'&code=test',{method:'GET',cookie:'oauth_state='+state});
+ assert.match(cb.headers.get('Location'),/^https:\/\/stanislaw-sitarski.github.io\/#theme-connect=[a-f0-9]{64}$/);
+ assert.ok(cb.headers.getSetCookie().some(c=>c.startsWith('studio_session=')&&c.includes('HttpOnly')));
+});
