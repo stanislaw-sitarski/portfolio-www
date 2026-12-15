@@ -130,7 +130,9 @@ const studioFiles = {
 };
 if(Object.hasOwn(studioFiles,p)){
  if(req.method!=='GET'&&req.method!=='HEAD')return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
- const r=await fetch('https://stanislaw-sitarski.github.io'+p,{method:req.method});
+ // Version the public origin cache key so new theme code and CSS arrive together.
+ const rev=p==='/assets/theme-market.js'||p==='/assets/theme-market.css'?'?rev=theme-links-v2':'';
+ const r=await fetch('https://stanislaw-sitarski.github.io'+p+rev,{method:req.method});
  return new Response(req.method==='HEAD'?null:r.body,{status:r.status,headers:{'Content-Type':studioFiles[p]+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 }
 if(p==='/assets/logo.png')return fetch('https://stanislaw-sitarski.github.io/assets/logo.png');
