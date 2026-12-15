@@ -9,13 +9,57 @@
   ['ocean','Głęboki ocean','Granatowe tło i turkusowe akcenty.'],
   ['paper','Jasny papier','Jasne tło i ciemne, czytelne litery.'],
   ['contrast','Wysoki kontrast','Czarne tło, biały tekst i żółte akcenty.'],
+  ['forest','Leśny mech','Ciemna zieleń i jasnozielone akcenty.'],
+  ['ember','Żar','Ciepłe brązy i pomarańczowe akcenty.'],
+  ['violet','Fioletowa noc','Śliwkowe tło i lawendowe akcenty.'],
+  ['ice','Błękitny świt','Jasny błękit i granatowe akcenty.'],
+  ['rose','Różowy kwarc','Pudrowy róż i śliwkowe akcenty.'],
  ];
+ const pageUrl = new URL(location.href);
  const key = 's8-theme:'+scope;
- const valid = id => themes.some(([value]) => value === id) ? id : 'default';
- let saved = 'default';
- try { saved = valid(localStorage.getItem(key)); } catch {}
- const show = id => { if(id==='default')delete root.dataset.theme;else root.dataset.theme=id; };
- show(saved);
+ const variables = ['base','panel','card','input','border','text','muted','accent','selected','string','keyword','number','error'];
+ const luminance = hex => [0,2,4].map((n,i) => {
+  const x = parseInt(hex.slice(n+1,n+3),16)/255;
+  return (x<=.04045 ? x/12.92 : ((x+.055)/1.055)**2.4)*[.2126,.7152,.0722][i];
+ }).reduce((a,b)=>a+b,0);
+ const contrast = (a,b) => {
+  const x=luminance(a), y=luminance(b);
+  return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);
+ };
+ function resolve(token){
+  const built=themes.find(([id])=>id===token);
+  if(built)return {token,name:built[1],description:built[2],id:token};
+  if(typeof token!=='string'||!/^x-[A-Za-z0-9_-]{1,400}$/.test(token))return null;
+  try{
+   const bytes=Uint8Array.from(atob(token.slice(2).replace(/-/g,'+').replace(/_/g,'/')), x=>x.charCodeAt(0));
+   const obj=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+   if(!Array.isArray(obj)||obj.length!==5||obj[0]!==1)return null;
+   const [,rawName,base,panel,accent]=obj;
+   if(typeof rawName!=='string'||!rawName.trim()||rawName.length>44||/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(rawName))return null;
+   if(![base,panel,accent].every(c=>typeof c==='string'&&/^#[a-f0-9]{6}$/i.test(c)))return null;
+   if([base,panel].some(c=>contrast(c,accent)<4.5))return null;
+   const ink=['#ffffff','#151515'].find(t=>[base,panel].every(c=>contrast(t,c)>=4.5));
+   if(!ink)return null;
+   return {id:'custom',token,name:rawName.trim(),description:'Indywidualny motyw z linku.',colors:[base,panel,accent],scheme:ink==='#ffffff'?'dark':'light',
+    palette:[base,panel,panel,panel,accent,ink,ink,accent,panel,ink,accent,accent,ink]};
+  }catch{return null;}
+ }
+ const standard=resolve('default');
+ let fromLink=resolve(pageUrl.searchParams.get('motyw'));
+ let saved=standard;
+ try { saved=resolve(localStorage.getItem(key))||standard; } catch {}
+ const active=()=>fromLink||saved;
+ const show = theme => {
+  for(const name of variables)root.style.removeProperty('--theme-'+name);
+  root.style.removeProperty('color-scheme');
+  if(theme.id==='default'){delete root.dataset.theme;return;}
+  root.dataset.theme=theme.id;
+  if(theme.palette){
+   variables.forEach((v,i)=>root.style.setProperty('--theme-'+v,theme.palette[i]));
+   root.style.colorScheme=theme.scheme;
+  }
+ };
+ show(active());
  document.addEventListener('DOMContentLoaded', () => {
   const triggers = document.querySelectorAll('[data-theme-market]');
   if (!triggers.length || !HTMLDialogElement.prototype.showModal) return;
@@ -23,21 +67,26 @@
   dialog.className = 'theme-market';
   dialog.setAttribute('aria-labelledby','theme-market-title');
   dialog.setAttribute('aria-describedby','theme-market-intro');
-  dialog.innerHTML = '<header class="theme-market-head"><div><p class="theme-market-kicker">MARKETPLACE · WYGLĄD</p><h2 id="theme-market-title">Motywy</h2></div><button type="button" class="theme-market-close" aria-label="Zamknij wybór motywu">×</button></header><form><p id="theme-market-intro"></p><fieldset><legend>Motyw</legend><div class="theme-options"></div></fieldset><div class="theme-market-actions"><button type="button" class="theme-market-cancel">Anuluj</button><button type="submit" class="theme-market-apply">Zastosuj motyw</button></div></form>';
-  dialog.querySelector('#theme-market-intro').textContent = (scope === 'studio' ? 'Motyw wspólny dla Studia HTML i C++. ' : 'Motyw portfolio, niezależny od Studia. ')+'Wybierz, żeby zobaczyć podgląd. Zastosuj, żeby zapamiętać wybór w tej przeglądarce.';
+  dialog.innerHTML = '<header class="theme-market-head"><div><p class="theme-market-kicker">MARKETPLACE · WYGLĄD</p><h2 id="theme-market-title">Motywy</h2></div><button type="button" class="theme-market-close" aria-label="Zamknij wybór motywu">×</button></header><form><p id="theme-market-intro"></p><fieldset><legend>Motyw</legend><div class="theme-options"></div></fieldset><div class="theme-market-actions"><button type="button" class="theme-market-copy">Kopiuj link</button><button type="button" class="theme-market-cancel">Anuluj</button><button type="submit" class="theme-market-apply">Zastosuj motyw</button></div><label class="theme-market-manual" hidden>Link do motywu<input type="url" readonly></label><p class="theme-market-copy-status" role="status"></p></form>';
+  dialog.querySelector('#theme-market-intro').textContent = (scope === 'studio' ? 'Motyw wspólny dla Studia HTML i C++. ' : 'Motyw portfolio, niezależny od Studia. ')+'Link pokazuje podgląd. Tylko „Zastosuj motyw” zapisuje wybór.';
   const group = dialog.querySelector('.theme-options');
   const controls = new Map();
-  for (const [id,name,description] of themes) {
-   const row = document.createElement('label');
-   row.className = 'theme-option';
-   row.dataset.palette = id;
-   row.innerHTML = '<input type="radio" name="theme"><span class="theme-option-card"><span class="theme-swatch" aria-hidden="true"><i></i><i></i><i></i></span><strong></strong><small></small></span>';
-   const radio = row.querySelector('input');
-   radio.value = id;controls.set(id,radio);
-   row.querySelector('strong').textContent = name;
-   row.querySelector('small').textContent = description;
-   radio.addEventListener('change',() => show(id));
-   group.append(row);
+  function renderOptions(){
+   group.replaceChildren();controls.clear();
+   const personal=[fromLink,saved].filter((theme,i,list)=>theme?.id==='custom'&&list.findIndex(t=>t?.token===theme.token)===i);
+   for (const theme of [...personal,...themes.map(([id])=>resolve(id))]) {
+    const row = document.createElement('label');
+    row.className = 'theme-option';
+    row.dataset.palette = theme.id;
+    row.innerHTML = '<input type="radio" name="theme"><span class="theme-option-card"><span class="theme-swatch" aria-hidden="true"><i></i><i></i><i></i></span><strong></strong><small></small></span>';
+    if(theme.colors) ['base','panel','accent'].forEach((v,i)=>row.style.setProperty('--p-'+v,theme.colors[i]));
+    const radio = row.querySelector('input');
+    radio.value=theme.token;controls.set(theme.token,radio);
+    row.querySelector('strong').textContent=theme.name;
+    row.querySelector('small').textContent=theme.description;
+    radio.addEventListener('change',()=>show(theme));
+    group.append(row);
+   }
   }
   const status = document.createElement('p');
   status.className = 'theme-market-status';
@@ -48,31 +97,60 @@
    trigger.hidden = false;
    trigger.addEventListener('click', () => {
     opener = trigger;
-    controls.get(saved).checked = true;
+    renderOptions();
+    controls.get(active().token).checked = true;
+    dialog.querySelector('.theme-market-manual').hidden=true;
+    dialog.querySelector('.theme-market-copy-status').textContent='';
     dialog.showModal();
-    controls.get(saved).focus();
+    controls.get(active().token).focus();
    });
   }
-  const cancel = () => { show(saved);dialog.close(); };
+  const cancel = () => { show(active());dialog.close(); };
   dialog.querySelector('.theme-market-close').onclick = cancel;
   dialog.querySelector('.theme-market-cancel').onclick = cancel;
-  dialog.addEventListener('cancel', () => show(saved));
-  dialog.addEventListener('close', () => { show(saved);opener?.focus(); });
+  dialog.addEventListener('cancel', () => show(active()));
+  dialog.addEventListener('close', () => { show(active());opener?.focus(); });
   dialog.querySelector('form').addEventListener('submit', event => {
    event.preventDefault();
    const selected = dialog.querySelector('input:checked');
    if (!selected) return;
-   saved = valid(selected.value);
-   let durable = true;
-   try { localStorage.setItem(key,saved); } catch { durable = false; }
+   saved=resolve(selected.value)||standard;
+   let durable=true;
+   try { localStorage.setItem(key,saved.token); } catch { durable=false; }
+   fromLink=null;
+   const current=new URL(location.href);
+   if(current.searchParams.has('motyw')){
+    current.searchParams.delete('motyw');
+    history.replaceState(history.state,'',current);
+   }
    show(saved);
    dialog.close();
-   status.textContent = 'Zastosowano motyw '+themes.find(([id]) => id===saved)[1]+(durable ? '.' : ' tylko do odświeżenia strony.');
+   status.textContent='Zastosowano motyw '+saved.name+(durable ? '.' : ' tylko do odświeżenia strony.');
   });
+  const copyState=dialog.querySelector('.theme-market-copy-status');
+  const manual=dialog.querySelector('.theme-market-manual');
+  dialog.querySelector('.theme-market-copy').onclick=async()=>{
+   const value=dialog.querySelector('input[name=theme]:checked')?.value;
+   if(!resolve(value))return;
+   const target=new URL(scope==='portfolio'?'https://stanislaw-sitarski.github.io/':'https://portfolio-www.stachu-sitarski.workers.dev/studio/');
+   if(scope==='studio') {
+    if(location.pathname.endsWith('/cpp.html'))target.pathname='/studio/cpp.html';
+    else target.searchParams.set('lang','html');
+   }
+   target.searchParams.set('motyw',value);
+   try{
+    await navigator.clipboard.writeText(target.href);
+    manual.hidden=true;copyState.textContent='Skopiowano link do motywu.';
+   }catch{
+    manual.hidden=false;
+    const input=manual.querySelector('input');input.value=target.href;input.focus();input.select();
+    copyState.textContent='Skopiuj zaznaczony link.';
+   }
+  };
   window.addEventListener('storage', event => {
    if (event.key!==key && event.key!==null) return;
-   saved=valid(event.newValue);
-   if (!dialog.open) show(saved);
+   saved=resolve(event.newValue)||standard;
+   if (!dialog.open) show(active());
   });
  });
 })();
