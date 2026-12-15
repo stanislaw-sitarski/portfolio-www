@@ -1,8 +1,47 @@
-const repo='stanislaw-sitarski/stanislaw-sitarski.github.io',owner='stanislaw-sitarski';
+const repo='stanislaw-sitarski/stanislaw-sitarski.github.io',owner='stanislaw-sitarski',ownerId=326405309;
 const json=(v,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'no-store'}});
 const cookie=(n,v,max)=>n+'='+v+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+max;
 const random=()=>crypto.randomUUID()+crypto.randomUUID();
-const gh=(path,token,options={})=>fetch('https://api.github.com'+path,{...options,headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'User-Agent':'S8t1a3-Studio','X-GitHub-Api-Version':'2022-11-28',...(options.headers||{})}});
+const gh=(path,token,options={})=>fetch('https://api.github.com'+path,{...options,headers:{Accept:'application/vnd.github+json',...(token?{Authorization:'Bearer '+token}:{}),'User-Agent':'S8t1a3-Studio','X-GitHub-Api-Version':'2022-11-28',...(options.headers||{})}});
+// Scope is evaluated by the Worker on every request, not by HTML or browser state.
+const loginPattern=/^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/i;
+const isGitHubId=id=>Number.isSafeInteger(id)&&id>0;
+const isOwner=s=>Boolean(s&&s.login===owner&&(s.id===ownerId||s.id===undefined));
+const memberKey=id=>'studio:ai-member:'+id;
+function sessionCookie(sid){return typeof sid==='string'&&/^[a-f0-9-]{72}$/i.test(sid)}
+async function getStudioSession(env,c){return sessionCookie(c.studio_session)?await env.SESSIONS.get('session:'+c.studio_session,{type:'json'}):null}
+async function resolveStudioAccess(env,session){
+ const ownerAccess=isOwner(session);
+ const member=ownerAccess||!isGitHubId(session?.id)?null:await env.SESSIONS.get(memberKey(session.id),{type:'json'});
+ return {ai:ownerAccess||member?.id===session?.id&&isGitHubId(session?.id),publish:ownerAccess&&typeof session.token==='string'&&Boolean(session.token),manage:ownerAccess,bridge:ownerAccess,usage:ownerAccess};
+}
+function loginError(){return new Response(null,{status:303,headers:{Location:'/studio/?auth=denied','Cache-Control':'no-store','Set-Cookie':cookie('oauth_state','',0)}})}
+async function manageStudioMembers(req,env,session,origin){
+ if(!isOwner(session))return json({error:'Tylko właściciel może zarządzać dostępem.'},403);
+ if(req.method==='GET'){
+  const page=await env.SESSIONS.list({prefix:'studio:ai-member:',limit:100});
+  const rows=(await Promise.all(page.keys.map(x=>env.SESSIONS.get(x.name,{type:'json'})))).filter(x=>isGitHubId(x?.id)&&typeof x.login==='string');
+  rows.sort((a,b)=>a.login.localeCompare(b.login));return json({members:rows,hasMore:!page.list_complete});
+ }
+ if(req.method!=='POST'||req.headers.get('Origin')!==origin)return json({error:'Niedozwolone żądanie'},403);
+ let data;try{const raw=await req.text();if(raw.length>1024)throw Error();data=JSON.parse(raw)}catch{return json({error:'Niepoprawne dane'},400)}
+ if(data?.action==='revoke'){
+  if(!isGitHubId(data.id)||data.id===ownerId)return json({error:'Nieprawidłowe konto'},400);
+  await env.SESSIONS.delete(memberKey(data.id));return json({revoked:true});
+ }
+ if(data?.action!=='approve'||typeof data.login!=='string'||!loginPattern.test(data.login))return json({error:'Wpisz poprawny login GitHuba.'},400);
+ const r=await gh('/users/'+encodeURIComponent(data.login),session.token);
+ if(!r.ok)return json({error:r.status===404?'Nie znaleziono takiego konta GitHub.':'GitHub nie potwierdził konta.'},r.status===404?404:502);
+ const profile=await r.json();
+ if(profile.type!=='User'||!isGitHubId(profile.id)||typeof profile.login!=='string'||profile.login.toLowerCase()!==data.login.toLowerCase())
+  return json({error:'Podaj aktualny login osobistego konta GitHub.'},400);
+ if(profile.id===ownerId)return json({error:'Właściciel ma już dostęp.'},409);
+ const page=await env.SESSIONS.list({prefix:'studio:ai-member:',limit:100});
+ if(page.keys.length>=100&&!page.keys.some(x=>x.name===memberKey(profile.id)))return json({error:'Lista ma już 100 kont.'},409);
+ const member={id:profile.id,login:profile.login};await env.SESSIONS.put(memberKey(profile.id),JSON.stringify(member));
+ return json({member},201);
+}
+
 
 const bridgeClient='s8t1a3-ai-bridge',bridgeScope='bridge:read bridge:write';
 const digest=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),b=>b.toString(16).padStart(2,'0')).join('');
@@ -12,7 +51,7 @@ async function bridge(req,env,u,c){
 const p=u.pathname,k=env.SESSIONS,resource=u.origin+'/mcp',redirect=env.BRIDGE_REDIRECT_URI;
 const get=key=>k.get(key,{type:'json'}),put=(key,value,ttl=600)=>k.put(key,JSON.stringify(value),{expirationTtl:ttl});
 const fail=(error,status=400)=>json({error},status);
-const session=async()=>c.studio_session&&await get('session:'+c.studio_session);
+const session=async()=>getStudioSession(env,c);
 if(p==='/.well-known/oauth-protected-resource/mcp'||p==='/.well-known/oauth-protected-resource')return json({resource,authorization_servers:[u.origin],scopes_supported:bridgeScope.split(' '),bearer_methods_supported:['header']});
 if(p==='/.well-known/oauth-authorization-server')return json({issuer:u.origin,authorization_endpoint:u.origin+'/oauth/authorize',token_endpoint:u.origin+'/oauth/token',response_types_supported:['code'],grant_types_supported:['authorization_code'],code_challenge_methods_supported:['S256'],token_endpoint_auth_methods_supported:['none'],scopes_supported:bridgeScope.split(' ')});
 if(p==='/oauth/authorize'){
@@ -25,7 +64,7 @@ const payload=btoa(JSON.stringify({redirect,state:a.get('state'),challenge:a.get
 return new Response('<!doctype html><meta charset="utf-8"><h1>S8t1a3 AI Bridge</h1><p>Zaloguj się do Studio w osobnej karcie, następnie wróć tutaj. Zezwalasz ChatGPT na odczyt pytań, zapis odpowiedzi oraz odczyt statystyk i wdrożeń Cloudflare, bez dostępu do GitHuba.</p><a target="_blank" rel="noopener" href="/auth/login">Zaloguj do Studio</a><form method="post"><input type="hidden" name="id" value="'+id+'"><button>Autoryzuj ChatGPT</button></form>',{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; form-action 'self'; frame-ancestors 'none'"}});
 }
 if(req.method!=='POST'||req.headers.get('Origin')!==u.origin)return fail('invalid_request',403);
-if((await session())?.login!==owner)return fail('Zaloguj się do Studio i ponów autoryzację',401);
+if(!isOwner(await session()))return fail('Zaloguj się do Studio i ponów autoryzację',401);
 const f=await req.formData(),id=String(f.get('id')||''),parts=id.split('.');if(parts.length!==2||parts[0].length>8000||await bridgeSign(parts[0],env)!==parts[1])return fail('invalid_request');let a2;try{a2=JSON.parse(atob(parts[0]));}catch{return fail('invalid_request');}if(a2.expires<Date.now()||a2.redirect!==redirect)return fail('expired_request');const code=random();await put('bridge:code:'+await digest(code),a2,120);const dest=new URL(a2.redirect);dest.searchParams.set('code',code);dest.searchParams.set('state',a2.state);return Response.redirect(dest.href,303);
 }
 if(p==='/oauth/token'){
@@ -52,7 +91,7 @@ if(name==='answer_question'&&scopes.includes('bridge:write')){if(!/^[a-f0-9-]{36
 return err(-32602,'Unknown or unauthorized tool');}return err(-32601,'Method not found');
 }
 if(p==='/api/bridge'){
-if((await session())?.login!==owner)return fail('Zaloguj się',401);
+if(!isOwner(await session()))return fail('Zaloguj się',401);
 if(req.method==='GET'){const list=await k.list({prefix:'bridge:question:',limit:30});const rows=[];for(const item of list.keys){const q=await get(item.name);if(q)rows.push(q);}return json(rows);}
 if(req.method!=='POST'||req.headers.get('Origin')!==u.origin)return fail('Forbidden',403);const raw=await req.text();if(raw.length>4000)return fail('Too large',413);const {question}=JSON.parse(raw);if(typeof question!=='string'||!question.trim()||question.length>2000)return fail('Invalid question');const id=crypto.randomUUID();await put('bridge:question:'+id,{id,question,status:'pending'},86400);return json({id,status:'pending'});
 }
@@ -64,14 +103,51 @@ if(p==='/mcp'||p.startsWith('/oauth/')||p.startsWith('/.well-known/oauth-')||p==
 if(p==='/')return Response.redirect(u.origin+'/studio/',302);
 if(p==='/studio/'){const r=await fetch('https://stanislaw-sitarski.github.io/studio/');return new Response(await r.text(),{status:r.status,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}})}
 if(p==='/assets/logo.png')return fetch('https://stanislaw-sitarski.github.io/assets/logo.png');
-if(p==='/auth/login'){const state=random();await env.SESSIONS.put('state:'+state,'1',{expirationTtl:600});const a=new URL('https://github.com/login/oauth/authorize');a.search=new URLSearchParams({client_id:env.GITHUB_CLIENT_ID,redirect_uri:u.origin+'/auth/callback',scope:'public_repo',state});return new Response(null,{status:302,headers:{Location:a.href,'Set-Cookie':cookie('oauth_state',state,600)}})}
-if(p==='/auth/callback'){const state=u.searchParams.get('state');if(!state||state!==c.oauth_state||!await env.SESSIONS.get('state:'+state))return json({error:'Nieprawidłowy stan OAuth'},403);await env.SESSIONS.delete('state:'+state);const r=await fetch('https://github.com/login/oauth/access_token',{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify({client_id:env.GITHUB_CLIENT_ID,client_secret:env.GITHUB_CLIENT_SECRET,code:u.searchParams.get('code'),redirect_uri:u.origin+'/auth/callback'})});const t=await r.json();if(!t.access_token)return json({error:'Autoryzacja nieudana'},403);const user=await gh('/user',t.access_token);const profile=await user.json();if(!user.ok||profile.login!==owner)return json({error:'Brak uprawnień'},403);const sid=random();await env.SESSIONS.put('session:'+sid,JSON.stringify({token:t.access_token,login:profile.login}),{expirationTtl:3600});return new Response(null,{status:302,headers:{Location:'/studio/','Set-Cookie':cookie('studio_session',sid,3600)}})}
+if(p==='/auth/login'&&req.method==='GET'){
+ if(!env.GITHUB_CLIENT_ID||!env.GITHUB_CLIENT_SECRET||!env.SESSIONS)return json({error:'Logowanie Studio nie jest skonfigurowane.'},503);
+ const publish=u.searchParams.get('mode')==='publish';
+ if(publish&&!isOwner(await getStudioSession(env,c)))return json({error:'Publikowanie jest dostępne tylko dla właściciela.'},403);
+ const state=random();
+ await env.SESSIONS.put('state:'+state,JSON.stringify({publish}),{expirationTtl:600});
+ const a=new URL('https://github.com/login/oauth/authorize');
+ a.search=new URLSearchParams({client_id:env.GITHUB_CLIENT_ID,redirect_uri:u.origin+'/auth/callback',scope:publish?'public_repo':'',state});
+ return new Response(null,{status:302,headers:{Location:a.href,'Set-Cookie':cookie('oauth_state',state,600),'Cache-Control':'no-store'}});
+}
+if(p==='/auth/callback'&&req.method==='GET'){
+ const state=u.searchParams.get('state'),code=u.searchParams.get('code');
+ if(!code||!sessionCookie(state)||state!==c.oauth_state)return loginError();
+ const flow=await env.SESSIONS.get('state:'+state,{type:'json'});if(!flow)return loginError();
+ await env.SESSIONS.delete('state:'+state);
+ const r=await fetch('https://github.com/login/oauth/access_token',{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify({client_id:env.GITHUB_CLIENT_ID,client_secret:env.GITHUB_CLIENT_SECRET,code,redirect_uri:u.origin+'/auth/callback'})});
+ const t=await r.json();if(!r.ok||!t.access_token)return loginError();
+ const user=await gh('/user',t.access_token),profile=await user.json();
+ if(!user.ok||!isGitHubId(profile.id)||typeof profile.login!=='string')return loginError();
+ const ownerLogin=profile.id===ownerId&&profile.login===owner;
+ if(flow.publish&&!ownerLogin)return loginError();
+ if(!ownerLogin&&!((await resolveStudioAccess(env,profile)).ai))return loginError();
+ const prev=await getStudioSession(env,c);
+ const hasPublishScope=String(t.scope||'').split(/[ ,]+/).some(x=>x==='public_repo'||x==='repo');
+ const token=ownerLogin?(flow.publish&&hasPublishScope?t.access_token:isOwner(prev)?prev.token:undefined):undefined;
+ if(flow.publish&&!token)return new Response(null,{status:303,headers:{Location:'/studio/?auth=publish-denied','Cache-Control':'no-store','Set-Cookie':cookie('oauth_state','',0)}});
+ const sid=random(),headers=new Headers({Location:'/studio/','Cache-Control':'no-store'});
+ await env.SESSIONS.put('session:'+sid,JSON.stringify({id:profile.id,login:profile.login,...(token?{token}:{})}),{expirationTtl:3600});
+ if(prev)await env.SESSIONS.delete('session:'+c.studio_session);
+ headers.append('Set-Cookie',cookie('studio_session',sid,3600));headers.append('Set-Cookie',cookie('oauth_state','',0));
+ return new Response(null,{status:302,headers});
+}
 if(!p.startsWith('/api/'))return json({error:'Nie znaleziono'},404);
-const session=c.studio_session&&await env.SESSIONS.get('session:'+c.studio_session,{type:'json'});if(!session||session.login!==owner)return json({error:'Zaloguj się'},401);
-if(p==='/api/session'&&req.method==='GET')return json({login:session.login});
+if(p==='/api/session'&&req.method==='GET'&&!sessionCookie(c.studio_session))return json({login:null,capabilities:{ai:false,publish:false,manage:false,bridge:false,usage:false}});
+if(!env.SESSIONS)return json({error:'Logowanie Studio nie jest skonfigurowane.'},503);
+const session=await getStudioSession(env,c),caps=await resolveStudioAccess(env,session);
+if(p==='/api/session'&&req.method==='GET')return json({login:caps.ai?session.login:null,capabilities:caps});
+if(p==='/api/logout'&&req.method==='POST'&&req.headers.get('Origin')===u.origin){if(session)await env.SESSIONS.delete('session:'+c.studio_session);return new Response('{}',{headers:{'Set-Cookie':cookie('studio_session','',0),'Cache-Control':'no-store','Content-Type':'application/json'}})}
+if(!session)return json({error:'Zaloguj się przez GitHub.'},401);
+if(!caps.ai)return json({error:'To konto nie ma dostępu do funkcji prywatnych Studio.'},403);
+if(p==='/api/access')return manageStudioMembers(req,env,session,u.origin);
+if(p==='/api/ai-usage'&&!caps.usage)return json({error:'Statystyki konta są dostępne tylko dla właściciela.'},403);
+if(p==='/api/publish'&&!caps.publish)return json({error:'Publikowanie wymaga uprawnień właściciela.'},403);
 const day=new Date().toISOString().slice(0,10),usageKey='ai-usage:'+day;const usage=async()=>await env.SESSIONS.get(usageKey,{type:'json'})||{requests:0,input:0,output:0,unknown:0};if(p==='/api/ai-usage'&&req.method==='GET'){let accountNeuronsUsed=null;let analyticsStatus='not_configured';if(env.CF_ACCOUNT_ID&&env.CF_ANALYTICS_TOKEN){try{const res=await fetch('https://api.cloudflare.com/client/v4/graphql',{method:'POST',headers:{Authorization:'Bearer '+env.CF_ANALYTICS_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({query:'query($a: String!, $d: Date!) { viewer { accounts(filter: {accountTag: $a}) { aiInferenceAdaptiveGroups(limit: 1, filter: {date: $d}) { sum { totalNeurons } } } } }',variables:{a:env.CF_ACCOUNT_ID,d:day}}),signal:AbortSignal.timeout(10000)});const body=await res.json();const groups=body.data?.viewer?.accounts?.[0]?.aiInferenceAdaptiveGroups;if(!res.ok||body.errors?.length||!Array.isArray(groups)){console.warn(JSON.stringify({component:'ai-quota',httpStatus:res.status,errors:(body.errors||[]).map(e=>String(e.message||'').replace(/[a-f0-9]{32,}/gi,'[redacted]').slice(0,350)),hasDataset:Array.isArray(groups)}));throw Error('analytics unavailable');}const values=groups.map(g=>g.sum?.totalNeurons);if(values.some(v=>typeof v!=='number'||!Number.isFinite(v)||v<0))throw Error('invalid analytics');accountNeuronsUsed=values.reduce((a,b)=>a+b,0);analyticsStatus='reported'}catch(e){analyticsStatus='unavailable';console.warn(JSON.stringify({component:'ai-quota',status:analyticsStatus,error:String(e?.message||'').slice(0,100)}))}}if(analyticsStatus==='not_configured')console.warn(JSON.stringify({component:'ai-quota',status:analyticsStatus,accountConfigured:!!env.CF_ACCOUNT_ID,tokenConfigured:!!env.CF_ANALYTICS_TOKEN}));return json({...await usage(),accountNeuronsUsed,analyticsStatus,reset:new Date(Date.parse(day+'T00:00:00Z')+86400000).toISOString()});}
 if(req.method!=='POST'||req.headers.get('Origin')!==u.origin)return json({error:'Niedozwolone żądanie'},403);
-if(p==='/api/logout'){await env.SESSIONS.delete('session:'+c.studio_session);return new Response('{}',{headers:{'Set-Cookie':cookie('studio_session','',0),'Cache-Control':'no-store'}})}
 if(p==='/api/ai'){if(!env.AI)return json({error:'Workers AI nie jest skonfigurowane'},503);const raw=await req.text();if(raw.length>24000)return json({error:'Projekt za duży dla agenta'},413);const {prompt,html,css,mode}=JSON.parse(raw);if(typeof prompt!=='string'||!prompt.trim()||prompt.length>4000||typeof html!=='string'||typeof css!=='string')return json({error:'Nieprawidłowe dane'},400);const model=mode==='economy'?'@cf/qwen/qwen3-30b-a3b-fp8':'@cf/qwen/qwen2.5-coder-32b-instruct';let stats=await usage();stats.requests++;stats.unknown++;await env.SESSIONS.put(usageKey,JSON.stringify(stats),{expirationTtl:172800});try{const result=await env.AI.run(model,{messages:[{role:'system',content:'Jesteś agentem HTML/CSS. Odpowiadaj po polsku. Nie używaj bloków Markdown ani komentarzy poza JSON. Zwróć wyłącznie poprawny JSON z polami html (pełna zawartość body), css (pełny CSS), message (opis). Zachowaj istniejące funkcje i treść, chyba że użytkownik prosi o zmianę. Nie dodawaj skryptów, zdarzeń inline ani zewnętrznych zasobów bez potrzeby.'},{role:'user',content:JSON.stringify({prompt,html,css})}],max_tokens:8192,temperature:0.2});const tokens=result.usage;if(Number.isFinite(tokens?.prompt_tokens)&&Number.isFinite(tokens?.completion_tokens)){stats.input+=tokens.prompt_tokens;stats.output+=tokens.completion_tokens;stats.unknown--;await env.SESSIONS.put(usageKey,JSON.stringify(stats),{expirationTtl:172800})}const choice=result.choices?.[0];if(choice?.finish_reason==='length'||result.finish_reason==='length')return json({error:'Model osiągnął limit długości odpowiedzi. Poproś o mniejszą zmianę.'},422);let answer=result.response??choice?.message?.content??result.result?.response??result.output_text;if(Array.isArray(answer))answer=answer.map(x=>typeof x==='string'?x:x.text||'').join('');let d;if(answer&&typeof answer==='object')d=answer;else if(typeof answer==='string'){answer=answer.replace(/<think>[\s\S]*?<\/think>/gi,'').trim();if(answer.includes('</think>'))answer=answer.split('</think>').pop().trim();const first=answer.indexOf('{'),last=answer.lastIndexOf('}');if(first<0||last<first)throw Error('Brak JSON w odpowiedzi modelu');try{d=JSON.parse(answer.slice(first,last+1))}catch{throw Error('Niekompletny lub niepoprawny JSON modelu; spróbuj krótszego polecenia')}}else throw Error('Nieznany format odpowiedzi modelu');if(typeof d.html!=='string'||typeof d.css!=='string')throw Error('Brak HTML lub CSS w odpowiedzi');if(typeof d.message!=='string')d.message='Model przygotował propozycję zmian.';return json({html:d.html,css:d.css,message:d.message})}catch(e){const detail=String(e?.message||'').slice(0,250);return json({error:/quota|limit|neurons|429/i.test(detail)?'Limit lub ograniczenie Workers AI: '+detail:'Błąd odpowiedzi Workers AI: '+detail},502)}}
 if(p==='/api/publish'){const raw=await req.text();if(raw.length>500000)return json({error:'Za duży projekt'},413);const {name,html}=JSON.parse(raw);if(typeof name!=='string'||!/^[a-zA-Z0-9_-]+\.html$/.test(name)||typeof html!=='string')return json({error:'Nieprawidłowy projekt'},400);const path='/repos/'+repo+'/contents/studio-projects/'+name;const old=await gh(path+'?ref=main',session.token);if(old.ok)return json({error:'Plik już istnieje. Wybierz nową nazwę, aby nie nadpisać projektu.'},409);if(old.status!==404)return json({error:'Nie udało się sprawdzić pliku'},502);const bytes=new TextEncoder().encode(html);let binary='';for(const b of bytes)binary+=String.fromCharCode(b);const result=await gh(path,session.token,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Studio: publish '+name,content:btoa(binary),branch:'main'})});const d=await result.json();if(!result.ok)return json({error:'GitHub odrzucił publikację'},result.status);return json({commit:d.commit.sha,url:d.commit.html_url})}
 return json({error:'Nie znaleziono'},404)

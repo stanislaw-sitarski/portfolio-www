@@ -1,0 +1,87 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker from './worker.js';
+const origin='https://portfolio-www.stachu-sitarski.workers.dev';
+const ownerId=326405309, memberId=700001, otherId=700002;
+class KV {
+ constructor(){this.data=new Map()}
+ async get(key, options){const v=this.data.get(key);return v===undefined?null:options?.type==='json'?JSON.parse(v):v}
+ async put(key,value){this.data.set(key,value)}
+ async delete(key){this.data.delete(key)}
+ async list({prefix,limit}){const keys=[...this.data.keys()].sort().filter(k=>k.startsWith(prefix)).map(name=>({name}));return {keys:keys.slice(0,limit),list_complete:keys.length<=limit}}
+}
+const ids={owner:'a'.repeat(72),member:'b'.repeat(72),other:'c'.repeat(72),scopeLessOwner:'d'.repeat(72)};
+const env=(kv=new KV())=>({SESSIONS:kv,GITHUB_CLIENT_ID:'test-app',GITHUB_CLIENT_SECRET:'fixture-not-secret'});
+async function seed(e){
+ await e.SESSIONS.put('session:'+ids.owner,JSON.stringify({id:ownerId,login:'stanislaw-sitarski',token:'owner-test'}));
+ await e.SESSIONS.put('session:'+ids.scopeLessOwner,JSON.stringify({id:ownerId,login:'stanislaw-sitarski'}));
+ await e.SESSIONS.put('session:'+ids.member,JSON.stringify({id:memberId,login:'approved'}));
+ await e.SESSIONS.put('session:'+ids.other,JSON.stringify({id:otherId,login:'visitor'}));
+ await e.SESSIONS.put('studio:ai-member:'+memberId,JSON.stringify({id:memberId,login:'approved'}));
+}
+function call(e,path,{user,method='GET',originHeader=origin,body,cookieExtra}={}){
+ const headers=new Headers({Origin:originHeader});
+ if(user||cookieExtra)headers.set('Cookie',[user?'studio_session='+ids[user]:'',cookieExtra].filter(Boolean).join('; '));
+ if(body)headers.set('Content-Type','application/json');
+ return worker.fetch(new Request(origin+path,{method,headers,body:body?JSON.stringify(body):undefined}),e)
+}
+test('guest editor is public; guest cannot invoke private operations',async t=>{
+ const e=env();t.mock.method(globalThis,'fetch',async ()=>new Response('<h1>Studio</h1>'));
+ assert.equal((await call(e,'/studio/')).status,200);
+ const s=await (await call(e,'/api/session')).json();
+ assert.equal(s.login,null);assert.deepEqual(Object.values(s.capabilities),[false,false,false,false,false]);
+ for(const [path,method] of [['/api/ai','POST'],['/api/publish','POST'],['/api/ai-usage','GET'],['/api/access','GET'],['/api/bridge','GET']])assert.equal((await call(e,path,{method})).status,401)
+});
+test('approved account may use AI only; owner controls access, revocation blocks existing session',async t=>{
+ const e=env();await seed(e);let calls=0;
+ e.AI={async run(){calls++;return {response:{html:'<p>ok</p>',css:'',message:'ok'}}}};
+ const s=await (await call(e,'/api/session',{user:'member'})).json();
+ assert.equal(s.login,'approved');assert.deepEqual(s.capabilities,{ai:true,publish:false,manage:false,bridge:false,usage:false});
+ const body={prompt:'sample',html:'',css:'',mode:'economy'};
+ assert.equal((await call(e,'/api/ai',{user:'member',method:'POST',body})).status,200);
+ assert.equal((await call(e,'/api/ai',{user:'member',method:'POST',body,originHeader:'https://example.com'})).status,403);
+ assert.equal((await call(e,'/api/ai',{user:'other',method:'POST',body})).status,403);
+ for(const [path,method] of [['/api/publish','POST'],['/api/ai-usage','GET'],['/api/access','GET'],['/api/bridge','GET']])assert.ok([401,403].includes((await call(e,path,{user:'member',method})).status));
+ assert.equal((await call(e,'/api/access',{user:'member',method:'POST',body:{action:'revoke',id:memberId}})).status,403);
+ assert.equal((await call(e,'/api/access',{user:'owner',method:'POST',body:{action:'revoke',id:memberId},originHeader:'https://example.com'})).status,403);
+ assert.equal((await call(e,'/api/access',{user:'owner',method:'POST',body:{action:'revoke',id:memberId}})).status,200);
+ assert.equal((await call(e,'/api/ai',{user:'member',method:'POST',body})).status,403);assert.equal(calls,1);
+});
+test('owner approves a verified GitHub user by stable account ID',async t=>{
+ const e=env();await seed(e);
+ t.mock.method(globalThis,'fetch',async url=>{
+  assert.equal(String(url),'https://api.github.com/users/visitor');
+  return Response.json({id:otherId,login:'visitor',type:'User'});
+ });
+ const result=await call(e,'/api/access',{user:'owner',method:'POST',body:{action:'approve',login:'visitor'}});
+ assert.equal(result.status,201);
+ const listed=await (await call(e,'/api/access',{user:'scopeLessOwner'})).json();
+ assert.ok(listed.members.some(x=>x.id===otherId));
+ const session=await (await call(e,'/api/session',{user:'other'})).json();
+ assert.equal(session.capabilities.ai,true);assert.equal(session.capabilities.publish,false);
+ const owner=await (await call(e,'/api/session',{user:'owner'})).json();
+ assert.deepEqual(owner.capabilities,{ai:true,publish:true,manage:true,bridge:true,usage:true});
+});
+test('GitHub OAuth distinguishes personal member login from owner publishing authorization',async t=>{
+ const e=env();await seed(e);let authenticated={id:memberId,login:'approved'};
+ t.mock.method(globalThis,'fetch',async url=>{
+  if(String(url).includes('/access_token'))return Response.json({access_token:'test-oauth-token',scope:'public_repo'});
+  assert.equal(String(url),'https://api.github.com/user');
+  return Response.json(authenticated);
+ });
+ const normal=await call(e,'/auth/login');
+ const url=new URL(normal.headers.get('Location'));
+ assert.equal(url.searchParams.get('scope'),'');
+ const state=url.searchParams.get('state');
+ const cb=await call(e,'/auth/callback?state='+state+'&code=test',{cookieExtra:'oauth_state='+state});
+ assert.equal(cb.status,302);
+ const sid=cb.headers.getSetCookie().find(x=>x.startsWith('studio_session=')).split(';')[0].split('=')[1];
+ const member=await e.SESSIONS.get('session:'+sid,{type:'json'});assert.deepEqual(member,{id:memberId,login:'approved'});
+ assert.equal((await call(e,'/auth/login?mode=publish',{user:'member'})).status,403);
+ const upgrade=await call(e,'/auth/login?mode=publish',{user:'scopeLessOwner'});
+ const up=new URL(upgrade.headers.get('Location'));assert.equal(up.searchParams.get('scope'),'public_repo');
+ authenticated={id:ownerId,login:'stanislaw-sitarski'};const n=up.searchParams.get('state');
+ const ocb=await call(e,'/auth/callback?state='+n+'&code=test',{user:'scopeLessOwner',cookieExtra:'oauth_state='+n});
+ const ownerSid=ocb.headers.getSetCookie().find(x=>x.startsWith('studio_session=')).split(';')[0].split('=')[1];
+ const owner=await e.SESSIONS.get('session:'+ownerSid,{type:'json'});assert.equal(owner.token,'test-oauth-token')
+});
