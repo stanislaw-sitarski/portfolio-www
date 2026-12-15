@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Krótkie, interaktywne lekcje HTML, CSS, C++ i SQL po polsku. Ćwicz bez logowania.">
+  <title>Na lekcję · S8t1a3</title>
+  <link rel="icon" href="assets/logo.png">
+  <link rel="stylesheet" href="assets/nauka.css">
+  <script type="module" src="assets/nauka.mjs"></script>
+<link rel="stylesheet" href="assets/portfolio-tour.css"><script type="module" src="assets/portfolio-tour.mjs"></script></head>
+<body>
+<a class="skip" href="#main">Przejdź do treści</a>
+<header><div class="top wrap">
+  <a class="brand" href="./" aria-label="Wróć do portfolio S8t1a3"><span aria-hidden="true">&lt;/&gt;</span> S8t1a3<span class="brand-word"> / Na lekcję</span></a>
+  <span data-portfolio-tour></span><div class="score" aria-label="Zdobyte punkty"><span aria-hidden="true">✦</span> <strong id="xp">0</strong> XP</div>
+</div></header>
+<main id="main" class="wrap">
+  <section class="intro">
+    <div><p class="eyebrow">NA LEKCJĘ</p><h1>Małe lekcje.<br>Dużo praktyki.</h1><p>Cztery ścieżki na osiem tygodni. Ucz się po polsku, porównuj wyniki i rozwiązuj zadania we własnym tempie.</p></div>
+    <div class="terminal" aria-hidden="true"><div class="dots"><i></i><i></i><i></i></div><code><span>01</span> napisz();<br><span>02</span> sprawdź();<br><span>03</span> <b>spróbuj_jeszcze_raz();</b></code></div>
+  </section>
+  <div class="trackbar" role="group" aria-label="Wybierz ścieżkę" id="tracks"></div>
+  <section id="map" aria-labelledby="trackTitle">
+    <div class="board">
+      <div>
+        <p class="eyebrow" id="trackTag">ŚCIEŻKA</p>
+        <h2 id="trackTitle" tabindex="-1"></h2>
+        <p id="trackHint"></p>
+        <p id="courseSchedule" class="schedule"></p>
+        <ol class="path" id="path"></ol>
+      </div>
+      <aside class="side" aria-labelledby="progressTitle">
+        <h3 id="progressTitle">Twój postęp</h3>
+        <progress id="progress"></progress>
+        <p id="progressText"></p>
+        <p class="small" id="storageNote">Postęp zapisuje się w tej przeglądarce. Nie potrzebujesz konta.</p>
+        <p class="small" id="practiceHint"></p>
+        <a id="practice" class="practice" href="./">Otwórz narzędzie do ćwiczeń →</a>
+      </aside>
+    </div>
+  </section>
+  <section id="quiz" aria-labelledby="lessonTitle" hidden>
+    <div class="quiz-top"><button type="button" class="quiet" id="leave">← Mapa poziomów</button><span id="questionCount"></span></div>
+    <progress id="lessonProgress"></progress>
+    <div class="question">
+      <p class="eyebrow" id="lessonTag"></p><h2 id="lessonTitle" tabindex="-1"></h2>
+      <p class="prompt" id="prompt"></p><pre id="snippet" hidden><code></code></pre>
+      <form id="answerForm">
+        <fieldset id="choiceField"><legend class="sr">Wybierz jedną odpowiedź</legend><div class="options" id="options"></div></fieldset>
+        <div id="codeField" hidden><label for="codeAnswer">Twoja odpowiedź w kodzie</label><textarea id="codeAnswer" rows="4" maxlength="1200" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
+        <button class="primary" id="check" type="submit" disabled>Sprawdź</button>
+      </form>
+      <div id="feedback" aria-live="polite" aria-atomic="true"></div>
+      <button class="primary" type="button" id="advance" hidden>Dalej →</button>
+      <div id="tools" class="lesson-tools" hidden>
+        <button type="button" class="quiet" id="codeTool" aria-expanded="false" aria-controls="editorPanel">Otwórz edytor kodu pod zadaniem</button>
+        <button type="button" class="quiet" id="visualTool" aria-expanded="false" aria-controls="editorPanel" hidden>Pomoc graficzna</button>
+        <div id="editorPanel" hidden>
+          <p id="editorNote" class="small"></p>
+          <button type="button" class="quiet" id="closeEditor">Zamknij podgląd edytora</button>
+          <button type="button" class="quiet" id="takeCode">Użyj zaznaczonego kodu jako odpowiedzi</button>
+          <iframe id="codeFrame" title="Edytor kodu" referrerpolicy="no-referrer" hidden></iframe>
+          <iframe id="visualFrame" title="Edytor graficzny" referrerpolicy="no-referrer" hidden></iframe>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="complete" id="finish" aria-labelledby="finishTitle" hidden>
+    <span class="star" aria-hidden="true">✦</span>
+    <h2 id="finishTitle" tabindex="-1">Poziom zaliczony!</h2><p id="finishInfo"></p><div id="comparison" hidden></div>
+    <div class="actions"><button type="button" id="back" class="quiet">Mapa poziomów</button><button type="button" class="primary" id="nextLevel">Następny poziom →</button></div>
+  </section>
+  <noscript><p>Do rozwiązywania zadań włącz JavaScript. <a href="./">Wróć do portfolio</a>.</p></noscript>
+</main>
+<footer class="wrap"><a href="./">Portfolio S8t1a3</a><span>Krótko, po polsku, praktycznie.</span></footer>
+</body></html>

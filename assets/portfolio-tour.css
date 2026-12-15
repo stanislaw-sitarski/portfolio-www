@@ -1,0 +1,11 @@
+.s8-tour-trigger{border:1px solid #64997e;border-radius:10px;padding:8px 12px;color:#073b27;background:#e4faee;font:700 14px/1.35 system-ui,sans-serif;cursor:pointer;min-height:42px}
+.s8-tour-trigger:hover{background:#c9f3dc}
+.s8-tour-trigger:focus-visible,.s8-tour-dialog :focus-visible{outline:3px solid #a25400;outline-offset:3px}
+.s8-tour-dialog{color:#172e23;background:#f8fffb;border:1px solid #386e53;border-radius:18px;width:min(760px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 24px);padding:clamp(12px,3vw,22px);box-shadow:0 20px 72px #0007;font:15px/1.5 system-ui,sans-serif;box-sizing:border-box}
+.s8-tour-dialog::backdrop{background:#091216bb}
+.s8-tour-title{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.s8-tour-title h2{color:#123d2a;font:800 clamp(1.15rem,4vw,1.55rem)/1.2 system-ui,sans-serif;margin:0}
+.s8-tour-dialog video{display:block;width:100%;height:auto;max-height:51vh;aspect-ratio:16/9;background:#071911;border-radius:10px}
+.s8-tour-dialog .s8-tour-note,.s8-tour-dialog details{margin:10px 0;color:#365345}
+.s8-tour-dialog summary{cursor:pointer;font-weight:700;min-height:28px}
+.s8-tour-dialog ol{padding-inline-start:24px}.s8-tour-dialog li{margin-bottom:6px}

@@ -85,3 +85,36 @@ test('GitHub OAuth distinguishes personal member login from owner publishing aut
  const ownerSid=ocb.headers.getSetCookie().find(x=>x.startsWith('studio_session=')).split(';')[0].split('=')[1];
  const owner=await e.SESSIONS.get('session:'+ownerSid,{type:'json'});assert.equal(owner.token,'test-oauth-token')
 });
+
+test('C++ files are public and returned with module and stylesheet MIME types',async t=>{
+ const e=env();
+ t.mock.method(globalThis,'fetch',async url=>{
+   assert.match(String(url),/^https:\/\/stanislaw-sitarski\.github\.io\/studio\/cpp/);
+   return new Response('asset');
+ });
+ for(const [file,mime] of [['cpp.html','text/html'],['cpp.css','text/css'],['cpp-ui.mjs','text/javascript'],['cpp-modules.mjs','text/javascript']]){
+   const r=await call(e,'/studio/'+file);
+   assert.equal(r.status,200);
+   assert.equal(r.headers.get('Content-Type'),mime+'; charset=utf-8');
+   assert.equal(r.headers.get('X-Content-Type-Options'),'nosniff');
+ }
+ assert.equal((await call(e,'/studio/cpp.html',{method:'POST'})).status,405);
+ assert.equal((await call(e,'/studio/not-a-file')).status,404);
+});
+
+test('C++ AI uses the same approval, same-origin and revocation gates',async ()=>{
+ const e=env();await seed(e);let calls=0;
+ const source='int main(){return 0;}';
+ e.AI={async run(model,{messages}){calls++;assert.match(messages[0].content,/C\+\+17/);assert.equal(JSON.parse(messages[1].content).code,source);return {response:JSON.stringify({code:source,message:'Gotowe'})}}};
+ const body={language:'cpp',prompt:'Sformatuj program',code:source};
+ for(const [user,code] of [[undefined,401],['other',403]])assert.equal((await call(e,'/api/ai',{user,method:'POST',body})).status,code);
+ assert.equal((await call(e,'/api/ai',{user:'member',method:'POST',body,originHeader:'https://example.com'})).status,403);
+ assert.equal((await call(e,'/api/ai',{user:'member',method:'POST',body:{...body,code:5}})).status,400);
+ const res=await call(e,'/api/ai',{user:'member',method:'POST',body});
+ assert.deepEqual(await res.json(),{code:source,message:'Gotowe'});
+ const ownerRes=await call(e,'/api/ai',{user:'scopeLessOwner',method:'POST',body});
+ assert.equal(ownerRes.status,200);
+ await e.SESSIONS.delete('studio:ai-member:'+memberId);
+ assert.equal((await call(e,'/api/ai',{user:'member',method:'POST',body})).status,403);
+ assert.equal(calls,2);
+});

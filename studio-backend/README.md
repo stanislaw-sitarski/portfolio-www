@@ -30,3 +30,9 @@ Publikacja istniejących plików pozostaje zablokowana.
 
 Test backendu bez wywoływania GitHuba lub płatnego AI:
 `node --test studio-backend/access.test.mjs`.
+
+## Studio C++
+
+`/studio/cpp.html` to publiczny generator C++17. Marketplace zawiera wbudowane moduły i zestawy; moduły można łączyć, parametryzować i przestawiać. Szkice oraz własne szablony są lokalne. Kompilację wykonuje Judge0 po kliknięciu przycisku i wysłaniu kodu oraz wejścia. Gdy usługa zewnętrzna nie odpowiada, eksport do `.cpp` nadal działa. Qwen korzysta z istniejącego `POST /api/ai` z `language: "cpp"` i tej samej listy zaakceptowanych kont. Zmiany AI wymagają zastosowania przez użytkownika.
+
+Testy: `node --test studio-backend/access.test.mjs studio/cpp.test.mjs` (do testów kompilacji potrzebny `g++`).

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>S8t1a3 Studio C++</title>
+  <link rel="icon" href="https://stanislaw-sitarski.github.io/assets/logo.png">
+  <link rel="stylesheet" href="./cpp.css">
+  <script type="module" src="./cpp-ui.mjs"></script>
+</head>
+<body>
+<header><a href="https://stanislaw-sitarski.github.io/">← Portfolio</a><h1>S8t1a3 Studio <span>C++</span></h1><a href="./">Studio HTML →</a></header>
+<main>
+  <nav aria-label="Sekcje Studio">
+    <button type="button" data-page="projects" aria-pressed="false">Projekty</button>
+    <button type="button" data-page="builder" aria-pressed="true">Generator C++</button>
+    <button type="button" data-page="editor" aria-pressed="false">Edytor i konsola</button>
+    <button type="button" data-page="market" aria-pressed="false">Marketplace</button>
+    <button type="button" data-page="mine" aria-pressed="false">Moje szablony</button>
+    <button type="button" data-page="ai" aria-pressed="false">Qwen AI</button>
+  </nav>
+  <div class="workspace">
+    <p id="status" role="status" aria-live="polite"></p>
+    <section id="projects" hidden>
+      <h2>Projekty</h2><p>Szkice są zapisywane tylko w tej przeglądarce. Nie wymagają konta.</p>
+      <label>Nazwa pliku <input id="filename" maxlength="80" value="projekt.cpp"></label>
+      <div class="actions">
+        <button id="new">Nowy szkic</button><button id="save">Zapisz szkic</button><button data-export>Pobierz .cpp</button>
+        <label class="file">Importuj .cpp<input id="import" type="file" accept=".cpp,.cc,.cxx,.txt"></label>
+      </div>
+      <div class="cards" id="drafts"></div>
+    </section>
+    <section id="builder">
+      <h2>Generator C++</h2>
+      <p>Dodaj moduły z Marketplace’u, ustaw ich parametry i kolejność. Studio połączy je w jeden program C++17.</p>
+      <div class="actions"><button id="toMarket">+ Dodaj moduły</button><button id="generate" class="primary">Wygeneruj C++</button></div>
+      <ol id="blocks" class="blocks"></ol>
+      <p id="empty">Nie ma jeszcze modułów. Zacznij od „Napis na ekranie” lub wybierz gotowy zestaw.</p>
+    </section>
+    <section id="editor" hidden>
+      <h2>Edytor i konsola</h2>
+      <div class="editor-grid">
+        <div><label for="code">Kod C++17</label><textarea id="code" spellcheck="false" maxlength="64000"></textarea><div class="actions"><button id="copy">Kopiuj kod</button><button data-export>Pobierz .cpp</button></div></div>
+        <div>
+          <label for="input">Wejście programu (std::cin)</label><textarea id="input" spellcheck="false" maxlength="8000" rows="4"></textarea>
+          <p>Po kliknięciu <strong>Kompiluj i uruchom</strong> kod i dane wejściowe zostaną wysłane do Judge0. Nie wpisuj haseł ani prywatnych danych.</p>
+          <div class="actions"><button id="run" class="primary">Kompiluj i uruchom</button><button id="stop" hidden>Anuluj oczekiwanie</button></div>
+          <p id="runStatus" role="status"></p><h3>Wynik</h3><pre id="output"></pre><pre id="errors" class="errors" hidden></pre>
+          <details><summary>Kompilacja lokalna</summary><p>Zapisz plik jako <code>projekt.cpp</code> i uruchom <code>g++ -std=c++17 projekt.cpp -o projekt</code>. Następnie <code>./projekt</code> albo <code>.\projekt.exe</code> w PowerShell.</p></details>
+        </div>
+      </div>
+    </section>
+    <section id="market" hidden>
+      <h2>Marketplace C++</h2>
+      <div class="actions"><label>Szukaj <input id="search" type="search" placeholder="np. średnia"></label><label>Kategoria <select id="category"></select></label></div>
+      <div class="cards" id="catalog"></div><h3>Gotowe zestawy</h3><div class="cards" id="presets"></div>
+    </section>
+    <section id="mine" hidden>
+      <h2>Moje szablony</h2><p>Zapisz obecny zestaw modułów i kod, żeby wrócić do nich później.</p>
+      <form id="templateForm" class="actions"><label>Nazwa szablonu <input id="templateName" required maxlength="70"></label><button>Zapisz szablon</button></form>
+      <div class="cards" id="templates"></div>
+    </section>
+    <section id="ai" hidden>
+      <h2>Qwen AI dla C++</h2>
+      <p id="locked">Zaloguj się do Studio HTML na zaakceptowane konto GitHub, a potem wróć do Studio C++. Generator, edytor, kompilator i eksport nie wymagają logowania.</p>
+      <a id="loginLink" href="https://portfolio-www.stachu-sitarski.workers.dev/studio/">Przejdź do logowania w Studio HTML →</a>
+      <div id="aiControls" hidden>
+        <p>AI dostaje aktualny kod dopiero po wysłaniu polecenia. Propozycja nie zmienia programu, dopóki jej nie zastosujesz.</p>
+        <label>Model <select id="aiMode"><option value="coder">Qwen 2.5 Coder</option><option value="economy">Qwen3 ekonomiczny</option></select></label>
+        <label>Polecenie <textarea id="prompt" maxlength="4000" rows="4" placeholder="Np. dodaj sprawdzanie poprawności danych z cin"></textarea></label>
+        <div class="actions"><button id="ask" class="primary">Wyślij do AI</button><button id="undo" disabled>Cofnij zmianę AI</button></div>
+        <p id="aiStatus" role="status"></p>
+        <div id="proposal" hidden><h3>Proponowany kod</h3><pre id="aiCode"></pre><div class="actions"><button id="applyAi">Zastosuj</button><button id="rejectAi">Odrzuć</button></div></div>
+      </div>
+    </section>
+  </div>
+</main>
+</body></html>
