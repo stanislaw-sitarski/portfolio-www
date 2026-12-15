@@ -183,7 +183,7 @@ td.row-selector,th.row-selector{min-width:25px;width:25px;text-align:center;padd
 .relation-card strong{display:block;color:white;background:rgb(152,41,66);padding:7px 10px}
 .relation-field{padding:5px 9px;border-bottom:1px solid rgb(236,236,236);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #relationLines{position:absolute;top:0;left:0;pointer-events:none;z-index:2}
-</style>
+.editable-cell{cursor:text}.editable-cell:hover{background:rgb(237,246,255)!important}.cell-editor{display:block;width:100%;min-width:80px;border:2px solid rgb(151,47,72);border-radius:0;padding:4px;background:white;color:rgb(30,30,30);font:inherit} </style>
 </head>
 <body>
 <header class="access-titlebar"><div class="quick-actions"><button type="button" id="quickSave" title="Eksport bazy">▣</button></div><div class="app-symbol">A</div><strong>S8t1a3 Database Studio — Baza danych</strong><span class="badge">SQLite</span><span class="grow"></span><a href="./">Portfolio</a></header>
@@ -317,7 +317,32 @@ function selectTable(name){current=name;renderTables();renderData();renderForm()
 function renderTables(){const box=$('tables');box.replaceChildren();const all=tables();if(!all.includes(current))current=all[0]||'';for(const name of all){const b=document.createElement('button');b.textContent='▤ '+name;b.className=name===current?'active':'';b.onclick=()=>{selectTable(name);tab('data')};box.append(b)}$('dbInfo').textContent=all.length+' tabel · zapis lokalny';renderReportSources();renderProjectObjects();renderQueryBuilderTables()}
 function tab(id){activeTab=id;for(const b of document.querySelectorAll('[data-tab]')){const on=b.dataset.tab===id;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on))}for(const section of document.querySelectorAll('.tab'))section.hidden=section.id!=='tab-'+id;if(id==='design')renderDesign();if(id==='relations')renderSchema();if(id==='forms')renderForm();if(id==='reports')renderReportSources();rememberObject(id,current);$('accessViewStatus').textContent=({data:'Widok arkusza danych',design:'Widok projektu tabeli',query:'Widok SQL',relations:'Relacje',forms:'Widok formularza',reports:'Widok raportu'})[id]||id}
 function rowData(table){const cols=columns(table),hasRowid=db.exec("SELECT sql FROM sqlite_master WHERE name="+JSON.stringify(table))[0]?.values[0]?.[0]||'';if(/WITHOUT\s+ROWID/i.test(hasRowid))throw Error('Edycja tabel WITHOUT ROWID jest dostępna poprzez SQL');const stmt=db.prepare('SELECT rowid, * FROM '+q(table)+' LIMIT 500'),rows=[];while(stmt.step())rows.push(stmt.get());stmt.free();return {cols,rows}}
-function renderData(){const el=$('dataTable');el.replaceChildren();$('tableTitle').textContent=current?'Tabela: '+current:'Wybierz tabelę';if(!current){$('dataInfo').textContent='Utwórz tabelę, aby rozpocząć.';$('recordCounter').textContent='—';return}try{const {cols,rows}=rowData(current),needle=$('filter').value.toLocaleLowerCase('pl-PL');const filtered=rows.filter(row=>!needle||row.slice(1).some(v=>String(v??'').toLocaleLowerCase('pl-PL').includes(needle)));drawGrid('dataTable',cols.map(x=>x.name),filtered.map(row=>row.slice(1)),(td,unused,rowIndex)=>{const key=filtered[rowIndex]?.[0];const edit=document.createElement('button');edit.textContent='Edytuj';edit.onclick=()=>{tab('forms');editForm(key)};const del=document.createElement('button');del.className='danger';del.textContent='Usuń';del.onclick=()=>{if(!confirm('Usunąć rekord?'))return;try{db.run('DELETE FROM '+q(current)+' WHERE rowid=?',[key]);persist();renderData();status('Rekord usunięty')}catch(e){status(e.message,true)}};td.append(edit,del)});$('dataInfo').textContent='Widoczne: '+filtered.length+' · maks. 500';$('recordCounter').textContent=filtered.length?'1 z '+filtered.length:'0 z 0'}catch(e){$('dataInfo').textContent=e.message}}
+function renderData(){const el=$('dataTable');el.replaceChildren();$('tableTitle').textContent=current?'Tabela: '+current:'Wybierz tabelę';if(!current){$('dataInfo').textContent='Utwórz tabelę, aby rozpocząć.';$('recordCounter').textContent='—';return}try{const {cols,rows}=rowData(current),needle=$('filter').value.toLocaleLowerCase('pl-PL');const filtered=rows.filter(row=>!needle||row.slice(1).some(v=>String(v??'').toLocaleLowerCase('pl-PL').includes(needle)));drawGrid('dataTable',cols.map(x=>x.name),filtered.map(row=>row.slice(1)),(td,unused,rowIndex)=>{const key=filtered[rowIndex]?.[0];const edit=document.createElement('button');edit.textContent='Edytuj';edit.onclick=()=>{tab('forms');editForm(key)};const del=document.createElement('button');del.className='danger';del.textContent='Usuń';del.onclick=()=>{if(!confirm('Usunąć rekord?'))return;try{db.run('DELETE FROM '+q(current)+' WHERE rowid=?',[key]);persist();renderData();status('Rekord usunięty')}catch(e){status(e.message,true)}};td.append(edit,del)});enableDatasheetEditing(filtered,cols,current);$('dataInfo').textContent='Widoczne: '+filtered.length+' · maks. 500';$('recordCounter').textContent=filtered.length?'1 z '+filtered.length:'0 z 0'}catch(e){$('dataInfo').textContent=e.message}}
+
+function enableDatasheetEditing(filtered,cols,tableName){
+ const trs=[...document.querySelectorAll('#dataTable tbody tr')];
+ trs.forEach((tr,i)=>{const cells=[...tr.children].filter(x=>!x.classList.contains('row-selector'));const row=filtered[i];if(!row)return;
+  cols.forEach((col,j)=>{const td=cells[j];if(!td)return;td.title='Dwuklik: edytuj komórkę';td.classList.add('editable-cell');
+   td.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation();if(td.querySelector('input,textarea'))return;
+    if(fieldKind(col.type)==='blob')return status('BLOB można edytować przez SQL',true);
+    const old=row[j+1],kind=fieldKind(col.type);const input=document.createElement('input');input.className='cell-editor';
+    input.type=kind==='date'?'date':kind==='datetime'?'datetime-local':kind==='integer'||kind==='decimal'?'number':'text';
+    if(input.type==='number')input.step=kind==='integer'?'1':'any';
+    input.value=old===null?'':kind==='datetime'?String(old).replace(' ','T').slice(0,16):String(old);
+    td.replaceChildren(input);input.focus();input.select?.();let done=false;
+    const finish=(save)=>{if(done)return;done=true;
+      if(save){try{let v=input.value.trim();if(v==='')v=null;else if(kind==='integer'||kind==='decimal'){if(!Number.isFinite(Number(v))||(kind==='integer'&&!Number.isSafeInteger(Number(v))))throw Error('Niepoprawna liczba');v=Number(v)}
+       db.run('UPDATE '+q(tableName)+' SET '+q(col.name)+' = ? WHERE rowid = ?',[v,row[0]]);persist();status('Zapisano zmianę: '+col.name);
+      }catch(err){status('Nie zapisano komórki: '+err.message,true)}}
+      renderData();
+    };
+    input.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();finish(true)}else if(ev.key==='Escape'){ev.preventDefault();finish(false)}});
+    input.addEventListener('blur',()=>finish(true));
+   });
+  });
+ });
+}
+
 function renderForm(){
  const el=$('formEditor');el.replaceChildren();if(!current){el.textContent='Wybierz tabelę z menu po lewej.';return}
  const cols=columns(current),fieldset=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent='Formularz: '+current;fieldset.append(legend);
