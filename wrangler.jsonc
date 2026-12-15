@@ -12,5 +12,8 @@
   "keep_vars": true,
   "ai": {
     "binding": "AI"
+  },
+  "vars": {
+    "CF_ACCOUNT_ID": "29017029ac61ff0970856158e86d2ef6"
   }
 }
