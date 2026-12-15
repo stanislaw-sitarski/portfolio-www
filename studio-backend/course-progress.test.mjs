@@ -136,3 +136,37 @@ test('an invite is only issued by owner and redeemable once by the designated OA
  assert.deepEqual((await session.json()).capabilities,{ai:true,publish:false,manage:false,bridge:false,usage:false});
  assert.equal((await login()).headers.get('Location'),'/studio/?invite=invalid');
 });
+
+test('trusted Studio users share metered counts, but only owner requests populate owner-only history',async()=>{
+ const e=env();await seed(e);
+ let i=0;
+ e.AI={async run(){
+  i++;
+  if(i===1)return {response:{code:'int main(){}',message:'Opis CPP'},usage:{prompt_tokens:1000,completion_tokens:2000}};
+  return {response:{html:'<p>ok</p>',css:'',message:'Opis HTML'},usage:{prompt_tokens:2000,completion_tokens:1000}};
+ }};
+ const opts=(s,method='GET')=>({cookie:cookie(s),origin:workerOrigin,method});
+ const usage='/api/studio-usage',history='/api/studio-ai-history';
+ assert.equal((await call(e,usage,{origin:workerOrigin,method:'GET'})).status,401);
+ assert.equal((await call(e,history,opts(member))).status,403);
+ assert.equal((await call(e,history,opts(member,'DELETE'))).status,403);
+ const cpp=await call(e,'/api/ai',{...opts(member,'POST'),body:{language:'cpp',prompt:'PRYWATNE_POLECENIE_ZAUFANE',code:'PRYWATNY_KOD_ZAUFANY',mode:'economy'}});
+ assert.equal(cpp.status,200);
+ const html=await call(e,'/api/ai',{...opts(owner,'POST'),body:{prompt:'Polecenie właściciela',html:'PRYWATNY_KOD_WŁAŚCICIELA',css:'CSS właściciela'}});
+ assert.equal(html.status,200);
+ const memberData=await(await call(e,usage,opts(member))).json();
+ const ownerData=await(await call(e,usage,opts(owner))).json();
+ assert.deepEqual(memberData,{...ownerData,historyAvailable:false});
+ assert.equal(ownerData.historyAvailable,true);
+ assert.equal(memberData.calls,2);assert.equal(memberData.input,3000);assert.equal(memberData.output,3000);
+ assert.equal(memberData.neuronsEstimate,276.484);
+ assert.equal(Object.keys(memberData).sort().join(','),'calls,day,historyAvailable,input,measured,neuronsEstimate,output,unknown');
+ const list=await(await call(e,history,opts(owner))).json();
+ assert.equal(list.items.length,1);
+ assert.equal(list.items[0].prompt,'Polecenie właściciela');
+ assert.equal(list.items[0].summary,'Opis HTML');
+ assert.ok(!JSON.stringify(list).includes('PRYWATNY'));
+ assert.equal((await call(e,history,opts(owner,'DELETE'))).status,200);
+ assert.deepEqual(await(await call(e,history,opts(owner))).json(),{items:[]});
+ assert.equal((await(await call(e,usage,opts(member))).json()).calls,2);
+});

@@ -7,7 +7,7 @@
   <link rel="icon" href="https://stanislaw-sitarski.github.io/assets/logo.png">
   <link rel="stylesheet" href="./cpp.css">
   <script type="module" src="./cpp-ui.mjs"></script>
-</head>
+<link rel="stylesheet" href="./studio-ai-data.css"><script type="module" src="./studio-ai-data.mjs"></script></head>
 <body>
 <header><a href="https://stanislaw-sitarski.github.io/">← Portfolio</a><h1>S8t1a3 Studio <span>C++</span></h1><div class="studio-lang-tabs" role="navigation" aria-label="Wybór języka"><a href="./?lang=html">HTML</a><a href="./cpp.html" aria-current="page">C++</a></div></header>
 <main>
@@ -64,7 +64,7 @@
       <h2>Qwen AI dla C++</h2>
       <p id="locked">Zaloguj się do Studio HTML na zaakceptowane konto GitHub, a potem wróć do Studio C++. Generator, edytor, kompilator i eksport nie wymagają logowania.</p>
       <a id="loginLink" href="https://portfolio-www.stachu-sitarski.workers.dev/studio/">Przejdź do logowania w Studio HTML →</a>
-      <div id="aiControls" hidden>
+      <div id="aiControls" hidden><div data-studio-ai-data></div>
         <p>AI dostaje aktualny kod dopiero po wysłaniu polecenia. Propozycja nie zmienia programu, dopóki jej nie zastosujesz.</p>
         <label>Model <select id="aiMode"><option value="coder">Qwen 2.5 Coder</option><option value="economy">Qwen3 ekonomiczny</option></select></label>
         <label>Polecenie <textarea id="prompt" maxlength="4000" rows="4" placeholder="Np. dodaj sprawdzanie poprawności danych z cin"></textarea></label>

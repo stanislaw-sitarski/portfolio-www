@@ -1,3 +1,4 @@
+import {handleStudioAiData} from './studio-ai-data.js';
 import {empty,forSync,merge} from '../assets/nauka-progress.mjs';
 
 const days=86400000, retain=180*days, codeLife=10*60*1000;
@@ -73,6 +74,8 @@ export class CourseProgress {
   this.sql.exec('CREATE TABLE IF NOT EXISTS rate (k TEXT PRIMARY KEY, hits INTEGER NOT NULL, expires INTEGER NOT NULL)');
   this.sql.exec('CREATE INDEX IF NOT EXISTS device_profiles ON devices(profile)');
   this.sql.exec('CREATE INDEX IF NOT EXISTS progress_expiry ON profiles(expires)');
+  this.sql.exec('CREATE TABLE IF NOT EXISTS studio_ai_daily (day TEXT PRIMARY KEY, calls INTEGER NOT NULL, measured INTEGER NOT NULL, input_tokens INTEGER NOT NULL, output_tokens INTEGER NOT NULL, neuron_micros INTEGER NOT NULL)');
+  this.sql.exec('CREATE TABLE IF NOT EXISTS studio_ai_history (id INTEGER PRIMARY KEY, created INTEGER NOT NULL, language TEXT NOT NULL, prompt TEXT NOT NULL, summary TEXT NOT NULL)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS studio_invites (hash TEXT PRIMARY KEY, target INTEGER UNIQUE NOT NULL, expires INTEGER NOT NULL)');
 
  }
@@ -93,8 +96,10 @@ export class CourseProgress {
    this.sql.exec('DELETE FROM rate WHERE expires<=?',now);
    this.sql.exec('DELETE FROM studio_invites WHERE expires<=?',now);
    this.sql.exec('DELETE FROM profiles WHERE expires<=?',now);
+   this.sql.exec('DELETE FROM studio_ai_daily WHERE day<?',new Date(now-2*days).toISOString().slice(0,10));
+   this.sql.exec('DELETE FROM studio_ai_history WHERE created<?',now-30*days);
   });
-  const next=this.get('SELECT MIN(expires) AS ts FROM (SELECT expires FROM profiles UNION ALL SELECT expires FROM studio_invites)')?.ts;
+  const next=this.get('SELECT MIN(expires) AS ts FROM (SELECT expires FROM profiles UNION ALL SELECT expires FROM studio_invites UNION ALL SELECT unixepoch(day)*1000+? AS expires FROM studio_ai_daily UNION ALL SELECT created+? AS expires FROM studio_ai_history)',3*days,30*days)?.ts;
   if(next)await this.storage.setAlarm(Math.max(now+3600000,Math.min(next,now+days)));
  }
  async invite(input){
@@ -154,6 +159,11 @@ export class CourseProgress {
   try {input=await req.json();}catch{return error('Nieprawidłowy JSON.',400);}
   if(!input||typeof input!=='object')return error('Brak polecenia.',400);
   const path=new URL(req.url).pathname;
+  if(path==='/studio-ai-data'){
+    const result=this.storage.transactionSync(()=>handleStudioAiData(this.sql,input));
+    if(input.action==='record'&&result.ok){try{await this.startAlarm();}catch{}}
+    return result;
+  }
   if(path==='/invite')return this.invite(input);
   if(path==='/owner-pair')return this.accountPair(input,'owner');
   if(path==='/member-pair')return this.accountPair(input,'member');

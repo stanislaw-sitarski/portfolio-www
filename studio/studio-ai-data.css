@@ -1,0 +1,12 @@
+[data-studio-ai-data]{color:inherit;min-width:0;margin:0 0 16px;padding:14px;border:1px solid var(--line,#435065);border-radius:11px;background:var(--panel,#131b2b)}
+[data-studio-ai-data] h3{margin:0 0 9px}
+[data-studio-ai-data] p{margin:7px 0;overflow-wrap:anywhere}
+.studio-ai-units{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.studio-ai-units button{min-height:44px}
+.studio-ai-units button[aria-pressed=true]{border-color:#9bbaff;background:#293b61;color:#f2f6ff}
+.studio-ai-figure{display:block;color:#a6c5ff;font-size:clamp(1.3rem,4vw,2rem);line-height:1.25;overflow-wrap:anywhere}
+.studio-ai-history{border-top:1px solid var(--line,#435065);margin-top:12px;padding-top:10px}
+.studio-ai-history summary{cursor:pointer;min-height:40px;padding-top:7px;font-weight:700}
+.studio-ai-history ul{list-style:none;padding:0}
+.studio-ai-history li{margin-top:9px;padding:10px;border:1px solid var(--line,#435065);border-radius:9px}
+.studio-ai-history .history-prompt{white-space:pre-wrap;color:inherit}

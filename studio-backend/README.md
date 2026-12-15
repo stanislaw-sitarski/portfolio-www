@@ -44,3 +44,9 @@ Testy: `node --test studio-backend/access.test.mjs studio/cpp.test.mjs` (do test
 - „Na lekcję” zachowuje lokalną kopię postępu i szkicu, a synchronizację włącza dopiero parowanie. Kod jest jednorazowy i ważny 10 minut. Synchronizowane są zaliczenia, początek kursu i pozycja w lekcji; wpisane odpowiedzi pozostają lokalne. Zapisy na serwerze wygasają po 180 dniach bez aktywności. Nie ma adresów MAC ani weryfikacji e-mail.
 - W zwykłym profilu limit to dwa połączone urządzenia. `/studio/#wlasciciel` pokazuje właścicielowi kod i wyłącznie jego własne urządzenia, bez limitu oraz z możliwością odłączania. Sam link lub kod nie zastępuje logowania do funkcji właściciela.
 - Wdrożenie wymaga migracji SQLite Durable Object `course-progress-v1`, zadeklarowanej w `wrangler.jsonc`. Do testów: `node --test studio-backend/course-progress.test.mjs studio-backend/access.test.mjs` (Node z `node:sqlite`).
+
+## Wspólny licznik Studio i prywatna historia
+
+`GET /api/studio-usage` pokazuje zagregowane dane HTML i C++ wyłącznie sesjom z dostępem do Qwen. Tokeny to raportowana suma wejścia i wyjścia; Neurons to szacunek na podstawie [stawek modeli Cloudflare](https://developers.cloudflare.com/workers-ai/platform/pricing/). Licznik nie ujawnia umów, kluczy, globalnych statystyk konta Cloudflare ani danych użytkowników. Zapytania bez raportu tokenów są liczone osobno. Statystyki obejmują zapytania od włączenia tego licznika. Globalny licznik `/api/ai-usage` nadal jest tylko dla właściciela.
+
+`/api/studio-ai-history` jest dostępne wyłącznie dla zweryfikowanego konta właściciela. Zapisuje do 25 jego poleceń i krótkich opisów odpowiedzi przez maksymalnie 30 dni. Nie zapisuje osobnej kopii zawartości edytora i nie zapisuje promptów kont zaufanych. Wczytanie starego polecenia do pola wymaga jego ręcznego wysłania. Licznik i historia korzystają z odrębnej instancji obecnego SQLite Durable Object.
