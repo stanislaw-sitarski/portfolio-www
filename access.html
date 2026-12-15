@@ -184,12 +184,69 @@ td.row-selector,th.row-selector{min-width:25px;width:25px;text-align:center;padd
 .relation-field{padding:5px 9px;border-bottom:1px solid rgb(236,236,236);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #relationLines{position:absolute;top:0;left:0;pointer-events:none;z-index:2}
 .editable-cell{cursor:text}.editable-cell:hover{background:rgb(237,246,255)!important}.cell-editor{display:block;width:100%;min-width:80px;border:2px solid rgb(151,47,72);border-radius:0;padding:4px;background:white;color:rgb(30,30,30);font:inherit} </style>
+<style id="access-workspace-layout">
+#tab-query{padding:0;background:#f2f2f2;min-width:0}
+#tab-query [hidden],#ribbon-query[hidden],[data-ribbon-tab="query-design"][hidden]{display:none!important}
+.query-views{display:flex;align-items:center;gap:3px;flex-wrap:wrap;padding:4px 8px;background:#ededed;border-bottom:1px solid #bbb}
+.query-views button,.qbe-command button{border:1px solid transparent;background:transparent;color:#222;border-radius:0;padding:5px 9px;min-height:30px;font-size:12px}
+.query-views button[aria-pressed=true]{background:#fff;border-color:#aaa;border-bottom:2px solid #a12142;font-weight:600}
+.query-views button:hover,.qbe-command button:hover{background:#f9e3ea;border-color:#cf9eac}
+.query-views .query-type{margin-left:auto;color:#505050;font-size:12px;padding:4px}
+.qbe-command{display:flex;gap:4px;flex-wrap:wrap;padding:3px 7px;background:#fff;border-bottom:1px solid #c0c0c0}
+.qbe-command .query-run{color:#a4262c;font-weight:700}
+.qbe-layout{margin:0;border:0;background:white;min-width:0}
+.qbe-design{display:grid;grid-template-rows:minmax(135px,var(--upper-size,270px)) 8px minmax(166px,1fr)}
+.qbe-upper{display:flex;min-width:0;min-height:0;overflow:hidden;background:#d9d9d9}
+.qbe-canvas{position:relative;min-width:0;flex:1;overflow:auto;background:#dedede;box-shadow:inset 0 1px 3px #0002}
+.qbe-board{position:relative;height:100%;min-height:100%;min-width:100%}
+#qbeSourceCards{position:relative;display:block;width:100%;height:100%;z-index:1}
+#qbeJoinLines{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:visible}
+.qbe-empty{display:block;color:#444;padding:13px;font-size:13px}
+.qbe-table-card{position:absolute;width:166px;display:block;border:1px solid #838383;border-radius:0;background:#fff;box-shadow:1px 2px 3px #0003;overflow:visible;max-height:none}
+.qbe-table-card header{display:flex;align-items:center;gap:4px;padding:0 3px;color:#222;background:#efefef;border-bottom:1px solid #909090;cursor:move;touch-action:none;user-select:none;min-height:28px}
+.qbe-table-card header strong{position:static;background:none;color:inherit;padding:2px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.qbe-table-card header button{border:0;background:transparent;padding:2px 5px;color:#333}
+.qbe-table-card ul{margin:0;padding:0;list-style:none;overflow:auto;max-height:125px}
+.qbe-table-card li button{display:block;width:100%;border:0;background:white;padding:3px 6px;color:#222;font-size:12px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.qbe-table-card li button:hover,.qbe-table-card li button:focus-visible{background:#f6dce4}
+.qbe-pane{width:min(185px,42%);flex:none;background:#fff;border-left:1px solid #aaa;padding:6px;overflow:auto}
+.qbe-pane h3{margin:2px 0 5px;font-size:13px}
+.qbe-pane button{display:block;width:100%;text-align:left;padding:5px;border-radius:0;margin:3px 0;overflow-wrap:anywhere}
+.qbe-pane button:disabled{opacity:.55}
+.qbe-splitter{background:linear-gradient(#aaa,#eee,#aaa);cursor:ns-resize;touch-action:none}
+.qbe-splitter:focus-visible{outline:2px solid #a12142;outline-offset:-2px}
+.qbe-grid-wrap{background:#fff;min-height:166px}
+#qbeGrid th{width:77px;min-width:77px;background:#e4e6eb;padding:4px 6px;border:1px solid #b2b4ba;box-shadow:inset 0 1px white}
+#qbeGrid td{width:146px;min-width:146px;padding:0!important;border:1px solid #b9b9b9}
+#qbeGrid input:not([type=checkbox]),#qbeGrid select{padding:4px 5px;border:0;min-height:23px}
+#qbeGrid input:focus,#qbeGrid select:focus{outline:2px solid #b04a62;outline-offset:-2px}
+.query-document{background:#fff;padding:10px;min-height:390px}
+.query-document #queryCode{font:14px/1.5 Consolas,monospace;min-height:210px;border-radius:0}
+.query-document #queryResult table{border-collapse:collapse}
+.query-document #queryResult th{background:#e5e5e5;border:1px solid #aaa}
+.query-document #queryResult td{border:1px solid #bcbcbc}
+.query-document #queryResult tr:nth-child(even){background:#f4f4f4}
+.query-hint{margin:0;padding:5px 8px;font-size:12px;border-top:1px solid #ddd;background:#f6f6f6}
+@media(max-width:680px){.qbe-design{grid-template-rows:minmax(140px,var(--upper-size,220px)) 8px minmax(166px,1fr)}.qbe-command button,.query-views button{min-height:35px}.query-views .query-type{display:none}.qbe-table-card{width:145px}.query-document{min-height:320px}}
+#tab-design #designGrid{max-height:300px;overflow:auto;background:white;border:1px solid #aeb0b6}
+#tab-design #designGrid th{position:sticky;top:0;background:#e6e7ea;color:#222;border:1px solid #aeb0b6}
+#tab-design #designGrid td{border:1px solid #b8b8b8;padding:0}
+#tab-design #designGrid td:not(:first-child){padding:4px 8px}
+#tab-design #designGrid button{border:0;border-radius:0;text-align:left;width:100%;padding:5px 8px;background:transparent;color:inherit}
+#tab-design #designGrid tr[aria-selected=true]{background:#f9e3ea}
+#tab-design .property-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#e9e9e9;color:#292929}
+#tab-design .property-title button{border-radius:0;padding:4px 8px}
+#tab-design .property-title button[aria-pressed=true]{border-bottom:2px solid #a12142;background:white}
+#designProperties{margin:0;padding:4px;background:white}
+#designProperties div{display:grid;grid-template-columns:minmax(90px,31%) 1fr;border-bottom:1px solid #ddd}
+#designProperties dt,#designProperties dd{padding:4px 8px;margin:0;overflow-wrap:anywhere}#designProperties dt{background:#f2f2f2}
+</style>
 </head>
 <body>
 <header class="access-titlebar"><div class="quick-actions"><button type="button" id="quickSave" title="Eksport bazy">▣</button></div><div class="app-symbol">A</div><strong>S8t1a3 Database Studio — Baza danych</strong><span class="badge">SQLite</span><span class="grow"></span><a href="./">Portfolio</a></header>
 <div class="access-ribbon" aria-label="Wstążka poleceń">
 <div class="ribbon-tabs" role="tablist" aria-label="Karty wstążki"><button type="button" id="fileTab" class="file-tab" aria-expanded="false">Plik</button>
-<button type="button" class="selected" data-ribbon-tab="home" aria-selected="true">Narzędzia główne</button><button type="button" data-ribbon-tab="create" aria-selected="false">Tworzenie</button><button type="button" data-ribbon-tab="external" aria-selected="false">Dane zewnętrzne</button><button type="button" data-ribbon-tab="tools" aria-selected="false">Narzędzia bazy danych</button>
+<button type="button" class="selected" data-ribbon-tab="home" aria-selected="true">Narzędzia główne</button><button type="button" data-ribbon-tab="create" aria-selected="false">Tworzenie</button><button type="button" data-ribbon-tab="external" aria-selected="false">Dane zewnętrzne</button><button type="button" data-ribbon-tab="tools" aria-selected="false">Narzędzia bazy danych</button><button type="button" data-ribbon-tab="query-design" aria-selected="false" hidden>Projekt kwerendy</button>
 </div>
 <div class="file-view" id="fileView" hidden><div class="file-menu"><h2>Plik</h2><button data-ribbon-action="newdb">Nowy</button><button data-ribbon-action="importdb">Otwórz SQLite</button><button data-ribbon-action="exportdb">Zapisz kopię</button><button id="closeFileMenu">← Powrót</button></div><div class="file-info"><h2>Informacje o bazie danych</h2><p>Baza SQLite przechowywana w tej przeglądarce. Eksportuj kopię, aby zachować dane.</p></div></div><div class="ribbon-content" id="ribbon-home">
 <div class="ribbon-group"><button data-ribbon-action="data"><span class="ribbon-icon">▦</span>Widok arkusza</button><button data-ribbon-action="design"><span class="ribbon-icon">▤</span>Widok projektu</button><small>Widoki</small></div>
@@ -206,10 +263,14 @@ td.row-selector,th.row-selector{min-width:25px;width:25px;text-align:center;padd
 <div class="ribbon-group"><button data-ribbon-action="importcsv"><span class="ribbon-icon">⇩</span>Import CSV</button><button data-ribbon-action="exportcsv"><span class="ribbon-icon">⇧</span>Eksport CSV</button><small>Pliki tekstowe</small></div>
 </div>
 <div class="ribbon-content" id="ribbon-tools" hidden>
-<div class="ribbon-group"><button data-ribbon-action="relations"><span class="ribbon-icon">⇄</span>Relacje</button><button data-ribbon-action="query"><span class="ribbon-icon">⌘</span>SQL</button><small>Analiza</small></div>
+<div class="ribbon-group"><button data-ribbon-action="relations"><span class="ribbon-icon">⇄</span>Relacje</button><button data-ribbon-action="querysql"><span class="ribbon-icon">⌘</span>SQL</button><small>Analiza</small></div>
 <div class="ribbon-group"><button data-ribbon-action="sample"><span class="ribbon-icon">◈</span>Baza przykładowa</button><button data-ribbon-action="newdb"><span class="ribbon-icon">＋</span>Nowa baza</button><small>Baza danych</small></div>
 </div>
-</div>
+<div class="ribbon-content" id="ribbon-query-design" hidden>
+<div class="ribbon-group"><button data-query-mode="design"><span class="ribbon-icon" aria-hidden="true">▤</span>Widok projektu</button><button data-query-mode="sql"><span class="ribbon-icon" aria-hidden="true">‹›</span>Widok SQL</button><button data-query-mode="results"><span class="ribbon-icon" aria-hidden="true">▦</span>Arkusz danych</button><small>Widoki</small></div>
+<div class="ribbon-group"><button data-ribbon-action="queryrun"><span class="ribbon-icon" aria-hidden="true">!</span>Uruchom</button><button data-ribbon-action="savequery"><span class="ribbon-icon" aria-hidden="true">▣</span>Zapisz</button><small>Wyniki</small></div>
+<div class="ribbon-group"><button data-ribbon-action="querysources"><span class="ribbon-icon" aria-hidden="true">⊞</span>Dodaj tabele</button><small>Konfiguracja kwerendy</small></div>
+</div></div>
 <main>
 <section class="hero"><h1>Baza danych</h1><p>Arkusz danych · Projekt tabeli · Kwerendy · SQLite</p></section>
 <div class="shell">
@@ -237,26 +298,31 @@ td.row-selector,th.row-selector{min-width:25px;width:25px;text-align:center;padd
 <fieldset><legend>Nowa tabela</legend><label>Nazwa tabeli<input id="tableName" placeholder="np. Klienci"></label><p class="muted">Każdy wiersz definicji to: <code>nazwa | typ | opcjonalny klucz obcy</code>. Dostępne: Krótki tekst, Długi tekst, Liczba, Duża liczba, Dziesiętna, Waluta, Data, Data/Godzina, Tak/Nie, Hiperłącze, GUID oraz typy SQLite. Wpisz nazwę typu z poniższej listy. Pole ID ma już autonumerowanie.</p><label>Przykładowe typy do skopiowania<select id="typePreset"><option value="">Wybierz typ</option></select></label><p class="muted" id="typeDescription">Typy Access są odwzorowywane na SQLite, nie są natywnymi typami Access.</p><textarea id="tableFields" spellcheck="false" placeholder="Imie | TEXT&#10;Wiek | INTEGER&#10;Miasto | TEXT&#10;KlientID | INTEGER | Klienci.ID"></textarea><p class="muted">Przykład: <code>Nazwa | SHORT_TEXT</code>, <code>Opis | LONG_TEXT</code>, <code>Cena | CURRENCY</code>, <code>DataZakupu | DATE</code>, <code>Aktywny | YESNO</code>.</p><div class="actions"><button id="saveTable" class="primary">Utwórz tabelę</button><button id="cancelTable">Anuluj</button></div></fieldset></div>
 <div class="tablewrap" id="dataTable"></div><div class="record-navigator"><span>Rekordy:</span><button id="recordFirst">|◀</button><button id="recordPrevious">◀</button><span id="recordCounter">—</span><button id="recordNext">▶</button><button id="recordLast">▶|</button><button id="recordNew">✳</button><span id="dataInfo" class="muted"></span></div>
 </section>
-<section class="tab" id="tab-query" hidden>
-<h2>Kwerenda — widok projektu</h2>
-<div class="qbe-toolbar"><button id="qbeAdd" type="button">+ Dodaj pole</button><button id="qbeLoad" type="button">Wstaw pola tabeli</button><button id="qbeBuild" class="primary" type="button">Utwórz SQL z siatki</button><button id="qbeRun" type="button">▶ Uruchom z siatki</button><button id="qbeClear" type="button">Wyczyść siatkę</button></div>
-<div class="qbe-layout"><div class="qbe-sources"><div class="qbe-source-header">Projekt kwerendy — źródła danych</div><div id="qbeSourceCards" class="qbe-cards"></div><p class="muted">Wybierz tabelę i opcjonalnie relację JOIN w projektancie niżej. Pola i kryteria ustaw w siatce.</p></div>
-<div class="qbe-grid-wrap"><table class="qbe-grid" id="qbeGrid"><tbody>
-<tr data-qbe="field"><th>Pole:</th></tr><tr data-qbe="table"><th>Tabela:</th></tr><tr data-qbe="sort"><th>Sortuj:</th></tr><tr data-qbe="show"><th>Pokaż:</th></tr><tr data-qbe="criteria"><th>Kryteria:</th></tr><tr data-qbe="or"><th>Lub:</th></tr>
+<section class="tab" id="tab-query" aria-label="Kwerenda" hidden>
+<div class="query-views" aria-label="Widok kwerendy">
+<button type="button" data-query-mode="design" aria-pressed="true">Widok projektu</button><button type="button" data-query-mode="sql" aria-pressed="false">Widok SQL</button><button type="button" data-query-mode="results" aria-pressed="false">Arkusz danych</button><span class="query-type">Kwerenda wybierająca · SQLite</span></div>
+<div data-query-pane="design">
+<div class="qbe-command"><button id="qbeRun" class="query-run" type="button">❗ Uruchom</button><button id="qbeSourcesToggle" type="button" aria-expanded="true" aria-controls="qbePane">⊞ Dodaj tabele</button><button id="qbeAdd" type="button">Wstaw kolumnę</button><button id="qbeLoad" type="button">Wstaw wszystkie pola</button><button id="qbeBuild" type="button">Pokaż SQL</button><button id="qbeClear" type="button">Wyczyść projekt</button></div>
+<div class="qbe-layout qbe-design" id="qbeDesign">
+<div class="qbe-upper"><div id="qbeCanvas" class="qbe-canvas" aria-label="Tabele i sprzężenia kwerendy"><div id="qbeBoard" class="qbe-board"><div id="qbeSourceCards"></div><svg id="qbeJoinLines" aria-hidden="true"></svg></div></div><aside class="qbe-pane" id="qbePane"><h3>Dodawanie tabel</h3><div id="qbeSourcePicker"></div></aside></div>
+<div class="qbe-splitter" id="qbeSplitter" role="separator" aria-label="Zmień wysokość panelu tabel" aria-orientation="horizontal" aria-valuemin="130" aria-valuemax="560" aria-valuenow="270" tabindex="0"></div>
+<div class="qbe-grid-wrap" id="qbeGridWrap" tabindex="0" aria-label="Siatka projektu kwerendy"><table class="qbe-grid" id="qbeGrid"><tbody>
+<tr data-qbe="field"><th scope="row">Pole:</th></tr><tr data-qbe="table"><th scope="row">Tabela:</th></tr><tr data-qbe="sort"><th scope="row">Sortuj:</th></tr><tr data-qbe="show"><th scope="row">Pokaż:</th></tr><tr data-qbe="criteria"><th scope="row">Kryteria:</th></tr><tr data-qbe="or"><th scope="row">Lub:</th></tr>
 </tbody></table></div></div>
-<p class="muted">Wpisz np. <code>Warszawa</code>, <code>&gt;= 10</code>, <code>Like "A*"</code>, <code>Is Null</code> lub <code>Between 1 And 20</code>. Kryteria w jednym wierszu łączą się przez AND, w wierszach Kryteria/Lub — przez OR. To składnia zbliżona do Accessa, tłumaczona na SQLite.</p>
-<details class="legacy-builder"><summary>Dodatkowe opcje projektanta SQL</summary><fieldset><legend>Graficzny projektant SELECT</legend><div class="toolbar"><label>Tabela<select id="builderTable"></select></label><label>Pola (z Ctrl wybierz kilka)<select id="builderColumns" multiple size="5"></select></label><label>Dołącz tabelę (JOIN)<select id="builderJoin"><option value="">Bez połączenia</option></select></label><label>Warunek WHERE (opcjonalnie)<input id="builderWhere" placeholder="np. Miasto = 'Warszawa'"></label><label>Grupuj po<select id="builderGroup"><option value="">Nie grupuj</option></select></label><label>Sortuj po<select id="builderSort"><option value="">Bez sortowania</option></select></label><label>Kierunek<select id="builderDirection"><option value="ASC">Rosnąco</option><option value="DESC">Malejąco</option></select></label><label>Limit wyników<input id="builderLimit" type="number" min="1" max="10000" value="500"></label><button id="buildSql" class="primary">Utwórz SQL</button></div><p class="muted">Projektant tworzy SELECT, automatyczny JOIN na podstawie kluczy obcych, GROUP BY i ORDER BY. Wpisany warunek WHERE jest fragmentem SQL — przed uruchomieniem sprawdź wygenerowane polecenie.</p></fieldset></details><p>Wykonuj <code>SELECT</code>, <code>JOIN</code>, <code>GROUP BY</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, <code>CREATE VIEW</code> i inne polecenia SQLite.</p>
+<p class="query-hint">Dodaj tabelę i wybierz jej pola. Karty tabel można przesuwać. Pola można przeciągać do siatki lub łączyć przez przeciągnięcie na pole innej tabeli.</p></div>
+<div class="query-document" data-query-pane="sql" hidden>
 <label>SQL<textarea id="queryCode" spellcheck="false">SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;</textarea></label>
-<div class="actions"><button id="runQuery" class="primary">▶ Uruchom kwerendę</button><button id="saveQuery">Zapisz kwerendę</button><button id="queryCsv">Eksport wyniku CSV</button></div>
+<div class="actions"><button id="runQuery" class="primary">Uruchom kwerendę</button><button id="saveQuery">Zapisz kwerendę</button></div>
 <div class="toolbar"><label>Wybierz zapisane zapytanie<select id="queryList"><option value="">—</option></select></label><button id="loadQuery">Wczytaj</button><button id="deleteQuery" class="danger">Usuń zapis</button></div>
-<div class="query-explain actions"><button type="button" id="explainQuery">Plan zapytania (EXPLAIN)</button><button type="button" id="validateDb">Sprawdź integralność bazy</button><button type="button" id="backupBeforeSql">Utwórz kopię .sqlite</button></div><div id="queryInfo" class="muted"></div><pre id="queryPlan" class="query-plan" hidden></pre><div class="tablewrap" id="queryResult"></div><p class="muted">Wyniki pokazują maksymalnie 500 wierszy. Modyfikujące zapytania zmieniają bazę i zapisują się automatycznie.</p>
-<h3>Przykłady</h3><div class="queryExamples"><button data-sql="SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;">Lista tabel</button> <button data-sql="PRAGMA foreign_key_list('Zgloszenia');">Klucze obce</button> <button data-sql="SELECT * FROM Klienci LIMIT 100;">Wybierz klientów</button></div>
+<div class="query-explain actions"><button type="button" id="explainQuery">Plan zapytania (EXPLAIN)</button><button type="button" id="validateDb">Sprawdź integralność bazy</button><button type="button" id="backupBeforeSql">Utwórz kopię .sqlite</button></div><pre id="queryPlan" class="query-plan" hidden></pre><details class="legacy-builder"><summary>Dodatkowe opcje projektanta SQL</summary><fieldset><legend>Graficzny projektant SELECT</legend><div class="toolbar"><label>Tabela<select id="builderTable"></select></label><label>Pola (z Ctrl wybierz kilka)<select id="builderColumns" multiple size="5"></select></label><label>Dołącz tabelę (JOIN)<select id="builderJoin"><option value="">Bez połączenia</option></select></label><label>Warunek WHERE (opcjonalnie)<input id="builderWhere" placeholder="np. Miasto = 'Warszawa'"></label><label>Grupuj po<select id="builderGroup"><option value="">Nie grupuj</option></select></label><label>Sortuj po<select id="builderSort"><option value="">Bez sortowania</option></select></label><label>Kierunek<select id="builderDirection"><option value="ASC">Rosnąco</option><option value="DESC">Malejąco</option></select></label><label>Limit wyników<input id="builderLimit" type="number" min="1" max="10000" value="500"></label><button id="buildSql" class="primary">Utwórz SQL</button></div><p class="muted">Projektant tworzy SELECT, automatyczny JOIN na podstawie kluczy obcych, GROUP BY i ORDER BY. Wpisany warunek WHERE jest fragmentem SQL — przed uruchomieniem sprawdź wygenerowane polecenie.</p></fieldset></details><h3>Przykłady</h3><div class="queryExamples"><button data-sql="SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;">Lista tabel</button> <button data-sql="PRAGMA foreign_key_list('Zgloszenia');">Klucze obce</button> <button data-sql="SELECT * FROM Klienci LIMIT 100;">Wybierz klientów</button></div>
+</div>
+<div class="query-document" data-query-pane="results" hidden><div class="actions"><button id="queryCsv" type="button">Eksport wyniku CSV</button></div><p id="queryInfo" class="muted" aria-live="polite">Uruchom kwerendę, aby wyświetlić wyniki.</p><div class="tablewrap" id="queryResult"></div></div>
 </section>
 <section class="tab" id="tab-design" hidden>
 <h2>Widok projektu tabeli</h2><p>Struktura pól, klucze i indeksy wybranej tabeli. Możesz dodać nowe pole, a istniejące definicje zmieniać za pomocą SQL. Przed zmianami struktury wyeksportuj kopię bazy.</p>
-<h3 id="designTitle">Wybierz tabelę</h3><div class="tablewrap access-design-grid" id="designGrid"></div><div class="field-properties"><div class="property-title">Właściwości pola　 |　 Ogólne　 |　 Odnośnik</div><p>Wybierz pole, aby sprawdzić jego typ i ograniczenia. Zaawansowane właściwości Access nie są obsługiwane.</p></div>
+<h3 id="designTitle">Wybierz tabelę</h3><div class="tablewrap access-design-grid" id="designGrid"></div><div class="field-properties"><div class="property-title"><strong>Właściwości pola</strong><button type="button" data-field-properties="general" aria-pressed="true">Ogólne</button><button type="button" data-field-properties="relation" aria-pressed="false">Odnośnik</button></div><dl id="designProperties" aria-live="polite"></dl></div>
 <fieldset><legend>Dodaj pole do istniejącej tabeli</legend><div class="toolbar"><label>Nazwa pola<input id="designField" placeholder="np. Telefon"></label><label>Typ<select id="designType"></select></label><button id="designAdd" class="primary">Dodaj pole</button></div></fieldset>
-<h3>SQL tworzący tabelę</h3><textarea id="designSql" readonly spellcheck="false"></textarea>
+<details><summary>SQL tworzący tabelę</summary><textarea id="designSql" aria-label="SQL tworzący tabelę" readonly spellcheck="false"></textarea></details>
 </section>
 <section class="tab" id="tab-relations" hidden>
 <h2>Relacje i struktura</h2><p>Relacje tworzą ograniczenia <code>FOREIGN KEY</code> silnika SQLite. Zdefiniuj je podczas tworzenia tabeli lub za pomocą SQL. Istniejącej relacji nie można dodać w SQLite bez przebudowania tabeli.</p>
@@ -301,8 +367,8 @@ function fieldKind(type){const t=String(type||'').toUpperCase();if(/YESNO|BOOLEA
 function setupTypes(){for(const def of FIELD_TYPES){const opt=document.createElement('option');opt.value=def[0];opt.textContent=def[1];$('designType').append(opt);const p=opt.cloneNode(true);$('typePreset').append(p)}$('designType').value='SHORT_TEXT';$('typePreset').onchange=()=>{const def=TYPE_BY_NAME[$('typePreset').value];$('typeDescription').textContent=def?def[3]:'Typy Access są odwzorowywane na SQLite, nie są natywnymi typami Access.'}}
 
 function status(message,error=false){$('status').textContent=message;$('status').classList.toggle('error',error)}
-function saveQueries(){try{localStorage.setItem(storageName+':queries',JSON.stringify(storedQueries))}catch{}renderQueryList();if(db)renderProjectObjects()}
-function readQueries(){try{storedQueries=JSON.parse(localStorage.getItem(storageName+':queries')||'{}')}catch{storedQueries={}}}
+function saveQueries(){try{localStorage.setItem(storageName+':queries',JSON.stringify(storedQueries));localStorage.setItem(storageName+':query-designs',JSON.stringify(queryDesigns))}catch{}renderQueryList();if(db)renderProjectObjects()}
+function readQueries(){try{Object.assign(queryDesigns,JSON.parse(localStorage.getItem(storageName+':query-designs')||'{}'))}catch{}try{storedQueries=Object.assign(Object.create(null),JSON.parse(localStorage.getItem(storageName+':queries')||'{}'))}catch{storedQueries=Object.create(null)}}
 function openStorage(){return new Promise((resolve,reject)=>{const r=indexedDB.open(storageName,version);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 async function persisted(){const s=await openStorage();return new Promise((resolve,reject)=>{const tx=s.transaction('files','readonly'),r=tx.objectStore('files').get('main');r.onsuccess=()=>{resolve(r.result);s.close()};r.onerror=()=>{reject(r.error);s.close()}})}
 let saving=Promise.resolve();
@@ -314,8 +380,8 @@ function csvEncode(rows){return rows.map(row=>row.map(v=>{const s=v===null||v===
 function csvParse(text){const lines=[];let row=[],field='',quotes=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(quotes&&text[i+1]==='"'){field+='"';i++}else quotes=!quotes}else if(!quotes&&(c===';'||c===','&&text.indexOf(';')<0)){row.push(field);field=''}else if(!quotes&&(c==='\n'||c==='\r')){if(c==='\r'&&text[i+1]==='\n')i++;row.push(field);if(row.some(x=>x!==''))lines.push(row);row=[];field=''}else field+=c}if(quotes)throw Error('Niepoprawny plik CSV: niedomknięty cudzysłów');row.push(field);if(row.some(x=>x!==''))lines.push(row);return lines}
 function drawGrid(target,head,rows,actions){const el=$(target);el.replaceChildren();if(!head.length){const p=document.createElement('p');p.className='muted';p.textContent='Brak danych do wyświetlenia.';el.append(p);return}const table=document.createElement('table'),thead=document.createElement('thead'),tr=document.createElement('tr');for(const h of head){const th=document.createElement('th');th.textContent=h;tr.append(th)}if(actions){const th=document.createElement('th');th.textContent='Akcje';tr.append(th)}if(target==='dataTable'){const th=document.createElement('th');th.className='row-selector';tr.prepend(th)}thead.append(tr);table.append(thead);const body=document.createElement('tbody');for(const [rowIndex,row] of rows.entries()){const tr=document.createElement('tr');if(target==='dataTable'){const td=document.createElement('td');td.className='row-selector';td.textContent=rowIndex===0?'▶':'';tr.append(td)}for(const value of row){const td=document.createElement('td');td.textContent=value===null?'NULL':value instanceof Uint8Array?'BLOB ('+value.length+' B)':String(value);tr.append(td)}if(actions){const td=document.createElement('td');actions(td,row,rowIndex);tr.append(td);if(target==='dataTable'){tr.tabIndex=0;tr.addEventListener('click',e=>{if(e.target.closest('button'))return;for(const item of body.children)item.classList.remove('selected-row');tr.classList.add('selected-row');$('recordCounter').textContent=(rowIndex+1)+' z '+rows.length});tr.addEventListener('dblclick',e=>{if(!e.target.closest('button'))td.querySelector('button')?.click()})}}body.append(tr)}table.append(body);el.append(table)}
 function selectTable(name){current=name;renderTables();renderData();renderForm();renderDesign();rememberObject('data',name)}
-function renderTables(){const box=$('tables');box.replaceChildren();const all=tables();if(!all.includes(current))current=all[0]||'';for(const name of all){const b=document.createElement('button');b.textContent='▤ '+name;b.className=name===current?'active':'';b.onclick=()=>{selectTable(name);tab('data')};box.append(b)}$('dbInfo').textContent=all.length+' tabel · zapis lokalny';renderReportSources();renderProjectObjects();renderQueryBuilderTables()}
-function tab(id){activeTab=id;for(const b of document.querySelectorAll('[data-tab]')){const on=b.dataset.tab===id;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on))}for(const section of document.querySelectorAll('.tab'))section.hidden=section.id!=='tab-'+id;if(id==='design')renderDesign();if(id==='relations')renderSchema();if(id==='forms')renderForm();if(id==='reports')renderReportSources();rememberObject(id,current);$('accessViewStatus').textContent=({data:'Widok arkusza danych',design:'Widok projektu tabeli',query:'Widok SQL',relations:'Relacje',forms:'Widok formularza',reports:'Widok raportu'})[id]||id}
+function renderTables(){const box=$('tables');box.replaceChildren();const all=tables();if(!all.includes(current))current=all[0]||'';for(const name of all){const b=document.createElement('button');b.textContent='▤ '+name;b.className=name===current?'active':'';b.onclick=()=>{selectTable(name);tab('data')};box.append(b)}$('dbInfo').textContent=all.length+' tabel · zapis lokalny';renderReportSources();renderProjectObjects();renderQueryBuilderTables();qbeRefresh()}
+function tab(id){activeTab=id;for(const b of document.querySelectorAll('[data-tab]')){const on=b.dataset.tab===id;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on))}for(const section of document.querySelectorAll('.tab'))section.hidden=section.id!=='tab-'+id;if(id==='design')renderDesign();if(id==='relations')renderSchema();if(id==='forms')renderForm();if(id==='reports')renderReportSources();rememberObject(id,id==='query'?'':current);const queryRibbon=document.querySelector('[data-ribbon-tab="query-design"]');queryRibbon.hidden=id!=='query';if(id!=='query'&&queryRibbon.classList.contains('selected'))ribbonTab('home');$('accessViewStatus').textContent=({data:'Widok arkusza danych',design:'Widok projektu tabeli',query:'Widok SQL',relations:'Relacje',forms:'Widok formularza',reports:'Widok raportu'})[id]||id;if(id==='query')queryView(queryMode)}
 function rowData(table){const cols=columns(table),hasRowid=db.exec("SELECT sql FROM sqlite_master WHERE name="+JSON.stringify(table))[0]?.values[0]?.[0]||'';if(/WITHOUT\s+ROWID/i.test(hasRowid))throw Error('Edycja tabel WITHOUT ROWID jest dostępna poprzez SQL');const stmt=db.prepare('SELECT rowid, * FROM '+q(table)+' LIMIT 500'),rows=[];while(stmt.step())rows.push(stmt.get());stmt.free();return {cols,rows}}
 function renderData(){const el=$('dataTable');el.replaceChildren();$('tableTitle').textContent=current?'Tabela: '+current:'Wybierz tabelę';if(!current){$('dataInfo').textContent='Utwórz tabelę, aby rozpocząć.';$('recordCounter').textContent='—';return}try{const {cols,rows}=rowData(current),needle=$('filter').value.toLocaleLowerCase('pl-PL');const filtered=rows.filter(row=>!needle||row.slice(1).some(v=>String(v??'').toLocaleLowerCase('pl-PL').includes(needle)));drawGrid('dataTable',cols.map(x=>x.name),filtered.map(row=>row.slice(1)),(td,unused,rowIndex)=>{const key=filtered[rowIndex]?.[0];const edit=document.createElement('button');edit.textContent='Edytuj';edit.onclick=()=>{tab('forms');editForm(key)};const del=document.createElement('button');del.className='danger';del.textContent='Usuń';del.onclick=()=>{if(!confirm('Usunąć rekord?'))return;try{db.run('DELETE FROM '+q(current)+' WHERE rowid=?',[key]);persist();renderData();status('Rekord usunięty')}catch(e){status(e.message,true)}};td.append(edit,del)});enableDatasheetEditing(filtered,cols,current);$('dataInfo').textContent='Widoczne: '+filtered.length+' · maks. 500';$('recordCounter').textContent=filtered.length?'1 z '+filtered.length:'0 z 0'}catch(e){$('dataInfo').textContent=e.message}}
 
@@ -403,58 +469,273 @@ function drawRelationLines(){
  }}}
 
 function renderSchema(){renderRelationDiagram();const el=$('schema');el.replaceChildren();for(const name of tables()){const div=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent=name;div.append(legend);const cols=columns(name);const ul=document.createElement('ul');for(const c of cols){const li=document.createElement('li');li.textContent=c.name+' — '+(c.type||'TEXT')+(c.pk?' · PRIMARY KEY':'')+(c.notnull?' · NOT NULL':'');ul.append(li)}div.append(ul);const rel=db.exec('PRAGMA foreign_key_list('+q(name)+')');if(rel.length){const title=document.createElement('strong');title.textContent='Relacje:';div.append(title);const list=document.createElement('ul');for(const row of rel[0].values){const li=document.createElement('li');li.textContent=row[3]+' → '+row[2]+'.'+row[4]+' · ON DELETE '+row[6];list.append(li)}div.append(list)}el.append(div)}if(!tables().length)el.textContent='Brak tabel.'}
-function runSQL(){const sql=$('queryCode').value.trim();if(!sql)return;const readOnly=/^\s*(?:SELECT|EXPLAIN)\b/i.test(sql)&&!/(?:;\s*[^\s-]|\b(?:INSERT|UPDATE|DELETE|DROP|ALTER|REPLACE|CREATE|ATTACH|DETACH|VACUUM)\b)/i.test(sql);if(!readOnly&&!confirm('To polecenie SQL może zmienić lub usunąć dane. Czy chcesz je wykonać? Warto najpierw pobrać kopię .sqlite.'))return;try{const before=db.getRowsModified();const result=db.exec(sql);lastQuery=result.length?result[result.length-1]:null;renderQueryResult();if(db.getRowsModified()!==before||!/^\s*(SELECT|PRAGMA|EXPLAIN)\b/i.test(sql)){persist();renderTables();renderData()}$('queryInfo').textContent='Kwerenda wykonana · wyniki: '+(lastQuery?.values.length??0)+' · zmienionych rekordów: '+db.getRowsModified();status('SQL wykonany pomyślnie')}catch(e){status('Błąd SQL: '+e.message,true);$('queryInfo').textContent=e.message}}
+function runSQL(){const sql=$('queryCode').value.trim();if(!sql)return;const readOnly=/^\s*(?:SELECT|EXPLAIN)\b/i.test(sql)&&!/(?:;\s*[^\s-]|\b(?:INSERT|UPDATE|DELETE|DROP|ALTER|REPLACE|CREATE|ATTACH|DETACH|VACUUM)\b)/i.test(sql);if(!readOnly&&!confirm('To polecenie SQL może zmienić lub usunąć dane. Czy chcesz je wykonać? Warto najpierw pobrać kopię .sqlite.'))return;try{const before=db.getRowsModified();const result=db.exec(sql);lastQuery=result.length?result[result.length-1]:null;renderQueryResult();if(db.getRowsModified()!==before||!/^\s*(SELECT|PRAGMA|EXPLAIN)\b/i.test(sql)){persist();renderTables();renderData()}$('queryInfo').textContent='Kwerenda wykonana · wyniki: '+(lastQuery?.values.length??0)+' · zmienionych rekordów: '+db.getRowsModified();status('SQL wykonany pomyślnie');return true}catch(e){status('Błąd SQL: '+e.message,true);$('queryInfo').textContent=e.message;return false}}
 function renderQueryResult(){const v=lastQuery;drawGrid('queryResult',v?.columns||[],(v?.values||[]).slice(0,500));}
-function renderProjectObjects(){for(const [id,names,onclick] of [['projectQueries',Object.keys(storedQueries).sort(),name=>{$('queryCode').value=storedQueries[name];tab('query')}],['projectForms',tables(),name=>{selectTable(name);tab('forms')}],['projectReports',tables(),name=>{selectTable(name);tab('reports');$('reportSource').value='table:'+name;report()}]]){const box=$(id);box.replaceChildren();if(!names.length){const p=document.createElement('span');p.className='muted';p.textContent='Brak obiektów';box.append(p)}for(const name of names){const b=document.createElement('button');b.textContent=name;b.onclick=()=>onclick(name);box.append(b)}}}
+function renderProjectObjects(){for(const [id,names,onclick] of [['projectQueries',Object.keys(storedQueries).sort(),name=>openSavedQuery(name)],['projectForms',tables(),name=>{selectTable(name);tab('forms')}],['projectReports',tables(),name=>{selectTable(name);tab('reports');$('reportSource').value='table:'+name;report()}]]){const box=$(id);box.replaceChildren();if(!names.length){const p=document.createElement('span');p.className='muted';p.textContent='Brak obiektów';box.append(p)}for(const name of names){const b=document.createElement('button');b.textContent=name;b.onclick=()=>onclick(name);box.append(b)}}}
 function renderQueryBuilderTables(){const s=$('builderTable'),prev=s.value;s.replaceChildren();for(const name of tables()){const o=document.createElement('option');o.value=name;o.textContent=name;s.append(o)}if(tables().includes(prev))s.value=prev;renderBuilderColumns()}
 function renderBuilderColumns(){const box=$('builderColumns'),join=$('builderJoin'),group=$('builderGroup'),sort=$('builderSort');box.replaceChildren();join.replaceChildren();group.replaceChildren();sort.replaceChildren();for(const [select,label] of [[join,'Bez połączenia'],[group,'Nie grupuj'],[sort,'Bez sortowania']]){const opt=document.createElement('option');opt.value='';opt.textContent=label;select.append(opt)}const base=$('builderTable').value;if(!base)return;for(const col of columns(base)){const o=document.createElement('option');o.value=col.name;o.textContent=col.name;o.selected=true;box.append(o);for(const select of [group,sort]){const opt=document.createElement('option');opt.value=col.name;opt.textContent=col.name;select.append(opt)}}for(const other of tables().filter(x=>x!==base)){const connection=findJoin(base,other);if(connection){const opt=document.createElement('option');opt.value=other;opt.textContent=other+' (relacja FK)';join.append(opt)}}}
 function findJoin(left,right){const fk=(table)=>db.exec('PRAGMA foreign_key_list('+q(table)+')')[0]?.values||[];for(const r of fk(left)){if(r[2]===right)return {left:left,leftField:r[3],right,rightField:r[4]||'ID'}}for(const r of fk(right)){if(r[2]===left)return {left:right,leftField:r[3],right:left,rightField:r[4]||'ID'}}return null}
 
 /* Projektowanie kwerend w siatce QBE (SQLite, bez VBA/ACE). */
-const qbeColumns=[];const qbeRowTypes=['field','table','sort','show','criteria','or'];
-function qbeCell(type,index){return document.querySelector('#qbeGrid tr[data-qbe="'+type+'"] td[data-index="'+index+'"]')}
-function qbeAvailable(){const selected=$('builderTable').value,joined=$('builderJoin').value;return [selected,joined].filter(Boolean).flatMap(name=>columns(name).map(col=>({table:name,name:col.name})))}
-function qbeAddColumn(table='',field=''){
- const index=qbeColumns.length;qbeColumns.push({table,field,sort:'',show:true,criteria:'',or:''});
- const available=qbeAvailable();if(!table&&available.length){qbeColumns[index].table=available[0].table;qbeColumns[index].field=available[Math.min(index,available.length-1)].name}
- for(const type of qbeRowTypes){const tr=document.querySelector('#qbeGrid tr[data-qbe="'+type+'"]');const td=document.createElement('td');td.dataset.index=String(index);let control;
-  if(type==='field'||type==='table'||type==='sort'){control=document.createElement('select');if(type==='sort'){for(const [v,t] of [['','—'],['ASC','Rosnąco'],['DESC','Malejąco']]){const opt=document.createElement('option');opt.value=v;opt.textContent=t;control.append(opt)}}}
-  else {control=document.createElement('input');control.type=type==='show'?'checkbox':'text';if(type==='show')control.checked=true;else control.placeholder=type==='criteria'?'np. > 5':'Alternatywa'}
-  control.setAttribute('aria-label',type+' — kolumna '+(index+1));control.addEventListener('change',()=>{qbeColumns[index][type]=type==='show'?control.checked:control.value;if(type==='table'){const options=qbeAvailable().filter(x=>x.table===control.value);qbeColumns[index].field=options[0]?.name||'';qbeRefreshSelectors()}});if(type==='criteria'||type==='or')control.addEventListener('input',()=>{qbeColumns[index][type]=control.value});td.append(control);tr.append(td);
- }qbeRefreshSelectors()
-}
-function qbeRefreshSelectors(){const sources=[$('builderTable').value,$('builderJoin').value].filter(Boolean);for(let i=0;i<qbeColumns.length;i++){const c=qbeColumns[i];if(!sources.includes(c.table))c.table=sources[0]||'';const available=qbeAvailable().filter(x=>x.table===c.table);if(!available.some(x=>x.name===c.field))c.field=available[0]?.name||'';for(const type of ['table','field']){const el=qbeCell(type,i)?.firstElementChild;if(!el)continue;el.replaceChildren();const values=type==='table'?sources:available.map(x=>x.name);for(const v of values){const opt=document.createElement('option');opt.value=v;opt.textContent=v;el.append(opt)}el.value=c[type]}}qbeRenderSources()}
-function qbeRenderSources(){const el=$('qbeSourceCards');el.replaceChildren();for(const t of [$('builderTable').value,$('builderJoin').value].filter(Boolean)){const box=document.createElement('div');box.className='qbe-table-card';const title=document.createElement('strong');title.textContent='▦ '+t;box.append(title);for(const col of columns(t)){const line=document.createElement('button');line.type='button';line.textContent=(col.pk?'🔑 ':'')+col.name;line.title='Dodaj pole do siatki';line.onclick=()=>qbeAddColumn(t,col.name);box.append(line)}el.append(box)}}
 function qbeCriterion(column,criterion){const text=criterion.trim();if(!text)return '';let op='=',val=text;const nullMatch=text.match(/^is\s+(not\s+)?null$/i);if(nullMatch)return column+' IS '+(nullMatch[1]?'NOT ':'')+'NULL';
  const between=text.match(/^between\s+(.+?)\s+and\s+(.+)$/i);if(between)return column+' BETWEEN '+qbeLiteral(between[1])+' AND '+qbeLiteral(between[2]);
  const like=text.match(/^(?:like)\s+(.+)$/i);if(like){const wildcard=qbeUnquote(like[1]).replace(/[*]/g,'%').replace(/[?]/g,'_');return column+' LIKE '+qbeLiteral(wildcard)}
  const compare=text.match(/^(>=|<=|<>|!=|=|>|<)\s*(.+)$/);if(compare){op=compare[1];val=compare[2]}return column+' '+op+' '+qbeLiteral(val)}
 function qbeUnquote(v){const s=v.trim();return (/^".*"$/s.test(s)||/^'.*'$/s.test(s))?s.slice(1,-1):s}
 function qbeLiteral(v){const s=qbeUnquote(String(v));if(/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(s))return s;return "'"+s.replace(/'/g,"''")+"'"}
-function qbeBuildSQL(){const table=$('builderTable').value;if(!table)throw Error('Najpierw wybierz tabelę');const join=$('builderJoin').value,relationship=join?findJoin(table,join):null;if(join&&!relationship)throw Error('Brak relacji dla JOIN');const valid=qbeColumns.filter(c=>c.table&&c.field),shown=valid.filter(c=>c.show);if(!shown.length)throw Error('Zaznacz Pokaż dla przynajmniej jednego pola');
- const col=c=>q(c.table)+'.'+q(c.field);const selects=shown.map(col);
+
+let queryMode='design',qbeReady=false,qbeLastSQL='',queryDesigns=Object.create(null),loadedQueryName='';
+const qbeColumns=[],qbeSources=[],qbePositions=new Map(),qbeManual=[],qbeRows=['field','table','sort','show','criteria','or'];
+function queryView(mode,open=false){
+ if(open&&activeTab!=='query')tab('query');
+ queryMode=mode;
+ document.querySelectorAll('[data-query-pane]').forEach(p=>p.hidden=p.dataset.queryPane!==mode);
+ document.querySelectorAll('[data-query-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.queryMode===mode)));
+ if(activeTab==='query')$('accessViewStatus').textContent=({design:'Widok projektu kwerendy',sql:'Widok SQL',results:'Widok arkusza danych'})[mode];
+ if(mode==='design'&&qbeReady)requestAnimationFrame(qbeDrawLinks);
+}
+function openQueryDesign(){tab('query');queryView('design');ribbonTab('query-design')}
+function openQuerySQL(){tab('query');queryView('sql')}
+function queryRunCurrent(){
+ if(queryMode==='design'){try{qbeBuildSQL()}catch(e){status(e.message,true);return}}
+ if(!db)return status('Baza jeszcze się ładuje.',true);
+ if(runSQL())queryView('results');
+}
+function qbeCell(type,index){return document.querySelector('#qbeGrid tr[data-qbe="'+type+'"] td[data-index="'+index+'"]')}
+function qbeFields(t){return t?columns(t):[]}
+function qbeOption(value,label=value){const o=document.createElement('option');o.value=value;o.textContent=label;return o}
+function qbeAddColumn(table='',field=''){
+ const index=qbeColumns.length;qbeColumns.push({table,field,sort:'',show:true,criteria:'',or:''});
+ for(const type of qbeRows){
+  const td=document.createElement('td');td.dataset.index=String(index);
+  const control=document.createElement(['field','table','sort'].includes(type)?'select':'input');
+  if(type==='sort')for(const [v,t] of [['','—'],['ASC','Rosnąco'],['DESC','Malejąco']])control.append(qbeOption(v,t));
+  if(control.tagName==='INPUT'){control.type=type==='show'?'checkbox':'text';if(type==='show')control.checked=true}
+  const label=document.querySelector('#qbeGrid tr[data-qbe="'+type+'"] th').textContent;
+  control.setAttribute('aria-label',label+' '+(index+1));
+  control.addEventListener(type==='criteria'||type==='or'?'input':'change',()=>{
+   const c=qbeColumns[index];
+   if(type==='field'){
+    const selected=control.value?JSON.parse(control.value):['',''];
+    [c.table,c.field]=selected;qbeRefreshSelectors();return;
+   }
+   c[type]=type==='show'?control.checked:control.value;
+   if(type==='table'){c.field='';qbeRefreshSelectors()}
+  });
+  td.append(control);document.querySelector('#qbeGrid tr[data-qbe="'+type+'"]').append(td)
+ }
+ qbeRefreshSelectors();
+}
+function qbeRefreshSelectors(){
+ for(const [i,c] of qbeColumns.entries()){
+  if(c.table&&!qbeSources.includes(c.table)){c.table='';c.field=''}
+  if(c.field&&c.field!=='*'&&!qbeFields(c.table).some(f=>f.name===c.field))c.field='';
+  const t=qbeCell('table',i).firstElementChild,f=qbeCell('field',i).firstElementChild;
+  t.replaceChildren(qbeOption('',''),...qbeSources.map(x=>qbeOption(x)));
+  t.value=c.table;
+  f.replaceChildren(qbeOption('',''));
+  for(const name of (c.table?[c.table]:qbeSources)){
+   for(const nameField of ['*',...qbeFields(name).map(x=>x.name)])f.append(qbeOption(JSON.stringify([name,nameField]),c.table?nameField:name+'.'+nameField));
+  }
+  f.value=c.field?JSON.stringify([c.table,c.field]):'';
+ }
+}
+function qbeSelectField(t,f,index){
+ const free=Number.isInteger(index)?index:qbeColumns.findIndex(c=>!c.field&&(!c.table||c.table===t));
+ if(free<0)qbeAddColumn(t,f);
+ else{qbeColumns[free].table=t;qbeColumns[free].field=f;qbeRefreshSelectors()}
+}
+function qbeRemove(t){
+ const at=qbeSources.indexOf(t);if(at>=0)qbeSources.splice(at,1);
+ for(let i=qbeManual.length-1;i>=0;i--)if(qbeManual[i].left===t||qbeManual[i].right===t)qbeManual.splice(i,1);
+ qbeRefresh()
+}
+function qbeClearGrid(){
+ qbeColumns.length=0;
+ document.querySelectorAll('#qbeGrid td').forEach(x=>x.remove());
+ for(let i=0;i<5;i++)qbeAddColumn()
+}
+function qbeAddSource(t){
+ if(!t||qbeSources.includes(t)||!tables().includes(t))return;
+ qbeSources.push(t);qbeRefresh()
+}
+function qbeRefresh(){
+ if(!qbeReady||!db)return;
+ const existing=tables();
+ for(let i=qbeSources.length-1;i>=0;i--)if(!existing.includes(qbeSources[i]))qbeSources.splice(i,1);
+ for(let i=qbeManual.length-1;i>=0;i--){const j=qbeManual[i];if(!qbeSources.includes(j.left)||!qbeSources.includes(j.right)||!qbeFields(j.left).some(f=>f.name===j.leftField)||!qbeFields(j.right).some(f=>f.name===j.rightField))qbeManual.splice(i,1)}
+ const list=$('qbeSourcePicker');list.replaceChildren();
+ for(const t of existing){
+  const b=document.createElement('button');b.type='button';b.textContent=t;b.disabled=qbeSources.includes(t);
+  b.addEventListener('click',()=>qbeAddSource(t));list.append(b)
+ }
+ if(!existing.length)list.textContent='W bazie nie ma tabel. Utwórz tabelę lub otwórz bazę.';
+ qbeRenderSources();qbeRefreshSelectors()
+}
+function qbeGetEdge(a,b){
+ return qbeManual.find(j=>(j.left===a&&j.right===b)||(j.left===b&&j.right===a))||findJoin(a,b);
+}
+function qbeSizeBoard(){
+ const canvas=$('qbeCanvas'),board=$('qbeBoard');
+ let w=canvas.clientWidth,H=canvas.clientHeight;
+ for(const card of $('qbeSourceCards').children)if(card.classList.contains('qbe-table-card')){
+  w=Math.max(w,card.offsetLeft+card.offsetWidth+15);H=Math.max(H,card.offsetTop+card.offsetHeight+12)
+ }
+ board.style.width=w+'px';board.style.height=H+'px';
+}
+function qbeDrawLinks(){
+ if($('tab-query').hidden||queryMode!=='design')return;
+ qbeSizeBoard();
+ const board=$('qbeBoard'),svg=$('qbeJoinLines'),rect=board.getBoundingClientRect(),ns='http://www.w3.org/2000/svg';
+ svg.setAttribute('width',String(board.clientWidth));svg.setAttribute('height',String(board.clientHeight));svg.replaceChildren();
+ const boxes=new Map([...document.querySelectorAll('#qbeSourceCards .qbe-table-card')].map(c=>[c.dataset.source,c]));
+ const field=(card,name)=>[...card.querySelectorAll('li button')].find(x=>x.dataset.field===name);
+ for(let i=0;i<qbeSources.length;i++)for(let j=i+1;j<qbeSources.length;j++){
+  const rel=qbeGetEdge(qbeSources[i],qbeSources[j]);if(!rel)continue;
+  const a=boxes.get(rel.left),b=boxes.get(rel.right);if(!a||!b)continue;
+  const left=a.getBoundingClientRect(),right=b.getBoundingClientRect(), leftFirst=left.x<=right.x;
+  const x1=(leftFirst?left.right:left.left)-rect.left,x2=(leftFirst?right.left:right.right)-rect.left;
+  function y(card,f,r){const v=field(card,f)?.getBoundingClientRect();return (v?Math.max(r.top+25,Math.min(r.bottom-5,(v.top+v.bottom)/2)):r.top+25)-rect.top}
+  const y1=y(a,rel.leftField,left),y2=y(b,rel.rightField,right),mid=(x1+x2)/2;
+  const path=document.createElementNS(ns,'path');path.setAttribute('d','M '+x1+' '+y1+' H '+mid+' V '+y2+' H '+x2);
+  path.setAttribute('fill','none');path.setAttribute('stroke','#6a3545');path.setAttribute('stroke-width','2');
+  const title=document.createElementNS(ns,'title');title.textContent=rel.left+'.'+rel.leftField+' = '+rel.right+'.'+rel.rightField;path.append(title);svg.append(path)
+ }
+}
+function qbeRenderSources(){
+ const el=$('qbeSourceCards');el.replaceChildren();
+ if(!qbeSources.length){const p=document.createElement('span');p.className='qbe-empty';p.textContent='Dodaj tabelę, aby rozpocząć projekt kwerendy.';el.append(p)}
+ for(const [i,t] of qbeSources.entries()){
+  const box=document.createElement('div');box.className='qbe-table-card';box.dataset.source=t;
+  const pos=qbePositions.get(t)||{x:14+i*204,y:14},header=document.createElement('header'),title=document.createElement('strong'),close=document.createElement('button');
+  box.style.left=pos.x+'px';box.style.top=pos.y+'px';title.textContent=t;close.type='button';close.textContent='×';close.setAttribute('aria-label','Usuń tabelę '+t+' z projektu');
+  close.onclick=()=>qbeRemove(t);header.append(title,close);box.append(header);el.append(box);
+  header.addEventListener('pointerdown',e=>{
+   if(e.target.closest('button')||e.button!==0)return;
+   header.setPointerCapture(e.pointerId);
+   const fromX=e.clientX,fromY=e.clientY,startX=box.offsetLeft,startY=box.offsetTop;
+   header.onpointermove=m=>{const x=Math.max(0,startX+m.clientX-fromX),y=Math.max(0,startY+m.clientY-fromY);box.style.left=x+'px';box.style.top=y+'px';qbePositions.set(t,{x,y});qbeDrawLinks()};
+   header.onlostpointercapture=()=>{header.onpointermove=null}
+  });
+  const list=document.createElement('ul');
+  for(const col of [{name:'*'},...qbeFields(t)]){
+   const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent=(col.pk?'🔑 ':'')+col.name;b.dataset.field=col.name;b.draggable=true;b.title='Dodaj pole do siatki';
+   b.onclick=()=>qbeSelectField(t,col.name);
+   b.ondragstart=e=>{e.dataTransfer.effectAllowed='copy';e.dataTransfer.setData('application/x-qbe-field',JSON.stringify([t,col.name]))};
+   b.ondragover=e=>{if(col.name!=='*'&&Array.from(e.dataTransfer.types).includes('application/x-qbe-field'))e.preventDefault()};
+   b.ondrop=e=>{const payload=qbeReadDrop(e);if(!payload)return;e.preventDefault();e.stopPropagation();const [other,f]=payload;
+    if(other===t||f==='*'||col.name==='*')return;
+    const prev=qbeManual.findIndex(j=>(j.left===t&&j.right===other)||(j.left===other&&j.right===t));
+    if(prev>=0)qbeManual.splice(prev,1);
+    qbeManual.push({left:other,leftField:f,right:t,rightField:col.name});qbeDrawLinks();status('Sprzężenie: '+other+'.'+f+' = '+t+'.'+col.name)
+   };
+   li.append(b);list.append(li)
+  }
+  list.addEventListener('scroll',qbeDrawLinks);box.append(list)
+ }
+ requestAnimationFrame(qbeDrawLinks)
+}
+function qbeReadDrop(e){
+ try{const [t,f]=JSON.parse(e.dataTransfer.getData('application/x-qbe-field'));if(qbeSources.includes(t)&&(f==='*'||qbeFields(t).some(c=>c.name===f)))return [t,f]}catch{}
+ return null
+}
+function qbeBuildSQL(){
+ const [first,...rest]=qbeSources;
+ if(!first)throw Error('Dodaj przynajmniej jedną tabelę do projektu.');
+ const valid=qbeColumns.filter(c=>c.table&&c.field),shown=valid.filter(c=>c.show);
+ if(!shown.length)throw Error('Dodaj przynajmniej jedno pole z zaznaczoną opcją Pokaż.');
+ if(valid.some(c=>c.field==='*'&&(c.criteria||c.or||c.sort)))throw Error('Sortowanie i kryteria wymagają konkretnego pola.');
+ const col=c=>q(c.table)+'.'+(c.field==='*'?'*':q(c.field));
+ const linked=[first],remaining=rest.slice(),joins=[];
+ while(remaining.length){
+  let edge,next='';
+  for(const t of remaining){
+   for(const a of linked){const j=qbeGetEdge(a,t);if(j){edge=j;next=t;break}}
+   if(edge)break
+  }
+  if(!edge)throw Error('Brak sprzężenia dla: '+remaining.join(', ')+'. Połącz pola na diagramie.');
+  joins.push(' INNER JOIN '+q(next)+' ON '+col({table:edge.left,field:edge.leftField})+' = '+col({table:edge.right,field:edge.rightField}));
+  linked.push(next);remaining.splice(remaining.indexOf(next),1);
+ }
  const clauses=['criteria','or'].map(kind=>valid.map(c=>c[kind]?.trim()?qbeCriterion(col(c),c[kind]):'').filter(Boolean)).filter(row=>row.length).map(row=>'('+row.join(' AND ')+')');
  const sorts=valid.filter(c=>c.sort).map(c=>col(c)+' '+c.sort);
- const sql='SELECT '+selects.join(', ')+' FROM '+q(table)+(relationship?' LEFT JOIN '+q(join)+' ON '+q(relationship.left)+'.'+q(relationship.leftField)+' = '+q(relationship.right)+'.'+q(relationship.rightField):'')+(clauses.length?' WHERE '+clauses.join(' OR '):'')+(sorts.length?' ORDER BY '+sorts.join(', '):'')+' LIMIT 500;';
- $('queryCode').value=sql;return sql
+ const sql='SELECT '+shown.map(col).join(', ')+' FROM '+q(first)+joins.join('')+(clauses.length?' WHERE '+clauses.join(' OR '):'')+(sorts.length?' ORDER BY '+sorts.join(', '):'')+' LIMIT 500;';
+ $('queryCode').value=sql;qbeLastSQL=sql;return sql
 }
 function qbeSetUp(){
+ qbeReady=true;qbeClearGrid();qbeRefresh();
+ const pane=$('qbePane'),toggle=$('qbeSourcesToggle');
+ toggle.onclick=()=>{pane.hidden=!pane.hidden;toggle.setAttribute('aria-expanded',String(!pane.hidden));qbeDrawLinks()};
  $('qbeAdd').onclick=()=>qbeAddColumn();
- $('qbeLoad').onclick=()=>{const t=$('builderTable').value;if(!t)return status('Najpierw wybierz tabelę',true);for(const col of columns(t))qbeAddColumn(t,col.name)};
- $('qbeClear').onclick=()=>{qbeColumns.length=0;for(const t of qbeRowTypes){document.querySelectorAll('#qbeGrid tr[data-qbe="'+t+'"] td').forEach(x=>x.remove())}qbeRenderSources()};
- $('qbeBuild').onclick=()=>{try{qbeBuildSQL();status('Wygenerowano SQL z siatki projektu')}catch(e){status(e.message,true)}};
- $('qbeRun').onclick=()=>{try{qbeBuildSQL();runSQL()}catch(e){status(e.message,true)}};
- $('builderJoin').addEventListener('change',qbeRefreshSelectors);
- $('builderTable').addEventListener('change',qbeRefreshSelectors);
- qbeAddColumn();
+ $('qbeLoad').onclick=()=>{for(const t of qbeSources)for(const col of qbeFields(t))qbeSelectField(t,col.name)};
+ $('qbeClear').onclick=()=>{qbeSources.length=qbeManual.length=0;qbeLastSQL='';loadedQueryName='';qbePositions.clear();qbeClearGrid();qbeRefresh()};
+ $('qbeBuild').onclick=()=>{try{qbeBuildSQL();queryView('sql');status('Wygenerowano SQL z projektu.')}catch(e){status(e.message,true)}};
+ $('qbeRun').onclick=queryRunCurrent;
+ const grid=$('qbeGridWrap');
+ grid.ondragover=e=>{if(Array.from(e.dataTransfer.types).includes('application/x-qbe-field'))e.preventDefault()};
+ grid.ondrop=e=>{const payload=qbeReadDrop(e);if(!payload)return;e.preventDefault();const n=e.target.closest('td[data-index]')?.dataset.index;qbeSelectField(...payload,n===undefined?undefined:Number(n))};
+ const split=$('qbeSplitter');
+ function splitAt(y){const n=Math.min(560,Math.max(130,Math.round(y)));$('qbeDesign').style.setProperty('--upper-size',n+'px');split.setAttribute('aria-valuenow',String(n));qbeDrawLinks()}
+ split.onpointerdown=e=>{if(e.button!==0)return;split.setPointerCapture(e.pointerId);const dy=e.clientY-split.getBoundingClientRect().top;split.onpointermove=m=>splitAt(m.clientY-$('qbeDesign').getBoundingClientRect().top-dy)};
+ split.onlostpointercapture=()=>{split.onpointermove=null};
+ split.onkeydown=e=>{if(!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();splitAt(split.getBoundingClientRect().top-$('qbeDesign').getBoundingClientRect().top+(e.key==='ArrowDown'?20:-20))};
+ if(typeof ResizeObserver==='function')new ResizeObserver(qbeDrawLinks).observe($('qbeCanvas'));
 }
 
-function renderDesign(){const table=current;$('designTitle').textContent=table?'Tabela: '+table:'Wybierz tabelę';if(!table){$('designGrid').replaceChildren();$('designSql').value='';return}const cols=columns(table),rows=cols.map(c=>[c.name,c.type||'TEXT',c.pk?'TAK':'—',c.notnull?'TAK':'—',c.def??'—']);drawGrid('designGrid',['Nazwa pola','Typ','Klucz główny','NOT NULL','Domyślnie'],rows);const s=db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name=?");s.bind([table]);$('designSql').value=s.step()?String(s.get()[0]):'';s.free()}
+let designFieldName='',designPropertyView='general',designPrev='';
+function showFieldProperties(field){
+ const pane=$('designProperties');pane.replaceChildren();
+ const data=!field?[['Pole','Wybierz wiersz projektu tabeli.']]:designPropertyView==='general'?
+ [['Nazwa pola',field.name],['Typ danych SQLite',field.type||'TEXT'],['Wymagane',field.notnull||field.pk?'Tak':'Nie'],['Wartość domyślna',field.def??'—'],['Klucz główny',field.pk?'Tak':'Nie']]:
+ (db.exec('PRAGMA foreign_key_list('+q(current)+')')[0]?.values||[]).filter(r=>r[3]===field.name).map(r=>['Tabela i pole',r[2]+'.'+(r[4]||'(klucz główny)')]);
+ for(const [key,value] of (data.length?data:[['Relacja','To pole nie jest kluczem obcym.']])){
+  const group=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
+  dt.textContent=key;dd.textContent=value;group.append(dt,dd);pane.append(group)
+ }
+}
+function renderDesign(){
+ if(!db)return;
+ const table=current;$('designTitle').textContent=table?'Tabela: '+table:'Wybierz tabelę';
+ if(!table){$('designGrid').replaceChildren();$('designSql').value='';showFieldProperties(null);return}
+ const cols=columns(table);
+ if(designPrev!==table){designPrev=table;designFieldName=''}
+ if(!cols.some(c=>c.name===designFieldName))designFieldName=cols[0]?.name||'';
+ drawGrid('designGrid',['Nazwa pola','Typ danych','Opis'],cols.map(c=>[c.name,c.type||'TEXT',c.pk?'Klucz główny':'']));
+ const rows=[...$('designGrid').querySelectorAll('tbody tr')];
+ function select(i){designFieldName=cols[i].name;rows.forEach((tr,n)=>tr.setAttribute('aria-selected',String(n===i)));showFieldProperties(cols[i])}
+ rows.forEach((tr,i)=>{const b=document.createElement('button');b.type='button';b.textContent=(cols[i].pk?'🔑 ':'')+cols[i].name;b.onclick=()=>select(i);tr.cells[0].replaceChildren(b)});
+ const selected=cols.findIndex(c=>c.name===designFieldName);if(selected>=0)select(selected);else showFieldProperties(null);
+ const s=db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name=?");s.bind([table]);$('designSql').value=s.step()?String(s.get()[0]):'';s.free()
+}
+document.querySelectorAll('[data-field-properties]').forEach(b=>b.onclick=()=>{
+ designPropertyView=b.dataset.fieldProperties;
+ document.querySelectorAll('[data-field-properties]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+ showFieldProperties(current?columns(current).find(c=>c.name===designFieldName):null)
+});
+
+function openSavedQuery(name,forceSQL=false){
+ if(!Object.hasOwn(storedQueries,name))return;
+ const sql=storedQueries[name],saved=queryDesigns[name];loadedQueryName=name;
+ if(!forceSQL&&saved?.sql===sql&&qbeReady&&saved.sources.every(t=>tables().includes(t))){
+  qbeSources.splice(0,qbeSources.length,...saved.sources);qbeManual.splice(0,qbeManual.length,...saved.joins);
+  qbePositions.clear();for(const [t,pos] of saved.positions)qbePositions.set(t,pos);
+  qbeColumns.length=0;document.querySelectorAll('#qbeGrid td').forEach(x=>x.remove());
+  saved.fields.forEach((c,i)=>{
+   qbeAddColumn(c.table,c.field);Object.assign(qbeColumns[i],c);
+   for(const type of ['sort','criteria','or'])qbeCell(type,i).firstElementChild.value=c[type];
+   qbeCell('show',i).firstElementChild.checked=c.show;
+  });
+  qbeRefresh();$('queryCode').value=sql;qbeLastSQL=sql;openQueryDesign();return
+ }
+ $('queryCode').value=sql;qbeLastSQL='';openQuerySQL()
+}
+
 function renderQueryList(){const s=$('queryList'),selected=s.value;s.replaceChildren();const empty=document.createElement('option');empty.value='';empty.textContent='— wybierz —';s.append(empty);for(const name of Object.keys(storedQueries).sort()){const opt=document.createElement('option');opt.value=name;opt.textContent=name;s.append(opt)}if(Object.hasOwn(storedQueries,selected))s.value=selected}
 function renderReportSources(){const s=$('reportSource'),prev=s.value;s.replaceChildren();for(const name of tables()){const opt=document.createElement('option');opt.value='table:'+name;opt.textContent='Tabela: '+name;s.append(opt)}for(const [name,sql] of Object.entries(storedQueries)){if(!/^\s*(SELECT|WITH)\b/i.test(sql))continue;const opt=document.createElement('option');opt.value='query:'+name;opt.textContent='Kwerenda: '+name;s.append(opt)}if([...s.options].some(x=>x.value===prev))s.value=prev}
 function report(){const source=$('reportSource').value;if(!source)return status('Nie ma źródła raportu',true);let title,sql;if(source.startsWith('table:')){title=source.slice(6);sql='SELECT * FROM '+q(title)}else{title=source.slice(6);sql=storedQueries[title]}try{const v=db.exec(sql)[0];if(!v)throw Error('Kwerenda nie zwróciła tabeli');lastReport=v;const box=$('reportPrint');box.replaceChildren();const heading=document.createElement('h2');heading.textContent='Raport: '+title;const sub=document.createElement('p');sub.textContent='Wygenerowano: '+new Date().toLocaleString('pl-PL')+' · '+v.values.length+' rekordów';box.append(heading,sub);const wrap=document.createElement('div');wrap.className='tablewrap';wrap.id='printTable';box.append(wrap);drawGrid('printTable',v.columns,v.values.slice(0,2000));status('Raport gotowy')}catch(e){status('Błąd raportu: '+e.message,true)}}
 async function init(){try{if(typeof initSqlJs!=='function')throw Error('Nie udało się pobrać biblioteki sql.js — sprawdź połączenie z internetem');SQL=await initSqlJs({locateFile:n=>'https://cdn.jsdelivr.net/npm/sql.js@1.17.0/dist/'+n});const saved=await persisted().catch(()=>null);db=saved?new SQL.Database(new Uint8Array(saved)):new SQL.Database();db.exec('PRAGMA foreign_keys=ON');readQueries();renderQueryList();renderTables();renderData();status(saved?'Wczytano bazę zapisaną w przeglądarce':'Nowa baza gotowa · utwórz tabelę lub wczytaj plik')}catch(e){status('Nie można uruchomić bazy danych: '+e.message,true);$('dbInfo').textContent='Błąd uruchamiania'}}
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>b.dataset.tab==='query'?openQueryDesign():tab(b.dataset.tab));
+document.querySelectorAll('[data-query-mode]').forEach(b=>b.onclick=()=>queryView(b.dataset.queryMode,true));
 $('newDb').onclick=()=>{if(!confirm('Utworzyć pustą bazę? Niezapisane do pliku dane bieżącej bazy zostaną zastąpione.'))return;db.close();db=new SQL.Database();db.exec('PRAGMA foreign_keys=ON');current='';persist();renderTables();renderData();status('Utworzono pustą bazę')};
 $('sampleDb').onclick=()=>{if(!confirm('Wczytać przykładową bazę? Zastąpi ona bieżącą bazę.'))return;db.close();db=new SQL.Database();db.exec('PRAGMA foreign_keys=ON');db.exec("CREATE TABLE Klienci(ID INTEGER PRIMARY KEY,Imie TEXT NOT NULL,Miasto TEXT); CREATE TABLE Zgloszenia(ID INTEGER PRIMARY KEY,KlientID INTEGER NOT NULL,Opis TEXT,Status TEXT,FOREIGN KEY(KlientID) REFERENCES Klienci(ID)); INSERT INTO Klienci(Imie,Miasto) VALUES('Anna','Warszawa'),('Marek','Kraków'); INSERT INTO Zgloszenia(KlientID,Opis,Status) VALUES(1,'Pralka','Nowe'),(2,'Lodówka','W toku');");current='Klienci';persist();renderTables();renderData();status('Załadowano przykładową bazę: Klienci i Zgloszenia')};
 $('downloadDb').onclick=()=>{bytes(db.export(),'s8t1a3-baza.sqlite');status('Wyeksportowano plik SQLite')};
@@ -462,7 +743,7 @@ $('loadDb').onclick=()=>$('dbFile').click();
 $('dbFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const test=new SQL.Database(new Uint8Array(await f.arrayBuffer()));const result=test.exec('PRAGMA integrity_check');if(result[0]?.values[0]?.[0]!=='ok'){test.close();throw Error('Uszkodzony plik SQLite')}test.exec('PRAGMA foreign_keys=ON');db.close();db=test;current='';persist();renderTables();renderData();status('Zaimportowano '+f.name)}catch(ex){status('Błąd importu: '+ex.message,true)}e.target.value=''};
 $('openDesign').onclick=()=>tab('design');
 $('builderTable').onchange=renderBuilderColumns;
-$('buildSql').onclick=()=>{const table=$('builderTable').value;if(!table)return status('Wybierz tabelę',true);const join=$('builderJoin').value,relationship=join?findJoin(table,join):null;if(join&&!relationship)return status('Nie znaleziono relacji FK — użyj ręcznie JOIN w SQL',true);const cols=[...$('builderColumns').selectedOptions].map(x=>q(table)+'.'+q(x.value));const group=$('builderGroup').value,sort=$('builderSort').value,where=$('builderWhere').value.trim();const limit=Number($('builderLimit').value);if(!Number.isSafeInteger(limit)||limit<1||limit>10000)return status('Limit musi wynosić od 1 do 10000',true);const sql='SELECT '+(cols.length?cols.join(', '):q(table)+'.*')+(join?', '+q(join)+'.*':'')+' FROM '+q(table)+(relationship?' LEFT JOIN '+q(join)+' ON '+q(relationship.left)+'.'+q(relationship.leftField)+' = '+q(relationship.right)+'.'+q(relationship.rightField):'')+(where?' WHERE '+where:'')+(group?' GROUP BY '+q(table)+'.'+q(group):'')+(sort?' ORDER BY '+q(table)+'.'+q(sort)+' '+$('builderDirection').value:'')+' LIMIT '+limit+';';$('queryCode').value=sql;tab('query');status('Utworzono zapytanie. Sprawdź SQL i kliknij Uruchom kwerendę.')};
+$('buildSql').onclick=()=>{const table=$('builderTable').value;if(!table)return status('Wybierz tabelę',true);const join=$('builderJoin').value,relationship=join?findJoin(table,join):null;if(join&&!relationship)return status('Nie znaleziono relacji FK — użyj ręcznie JOIN w SQL',true);const cols=[...$('builderColumns').selectedOptions].map(x=>q(table)+'.'+q(x.value));const group=$('builderGroup').value,sort=$('builderSort').value,where=$('builderWhere').value.trim();const limit=Number($('builderLimit').value);if(!Number.isSafeInteger(limit)||limit<1||limit>10000)return status('Limit musi wynosić od 1 do 10000',true);const sql='SELECT '+(cols.length?cols.join(', '):q(table)+'.*')+(join?', '+q(join)+'.*':'')+' FROM '+q(table)+(relationship?' LEFT JOIN '+q(join)+' ON '+q(relationship.left)+'.'+q(relationship.leftField)+' = '+q(relationship.right)+'.'+q(relationship.rightField):'')+(where?' WHERE '+where:'')+(group?' GROUP BY '+q(table)+'.'+q(group):'')+(sort?' ORDER BY '+q(table)+'.'+q(sort)+' '+$('builderDirection').value:'')+' LIMIT '+limit+';';$('queryCode').value=sql;openQuerySQL();status('Utworzono zapytanie. Sprawdź SQL i kliknij Uruchom kwerendę.')};
 $('designAdd').onclick=()=>{if(!current)return status('Wybierz tabelę',true);const name=$('designField').value.trim();if(!/^[\p{L}_][\p{L}\p{N}_ ]{0,55}$/u.test(name))return status('Niepoprawna nazwa pola',true);if(columns(current).some(c=>c.name.toLowerCase()===name.toLowerCase()))return status('Pole już istnieje',true);try{db.run('ALTER TABLE '+q(current)+' ADD COLUMN '+q(name)+' '+resolveFieldType($('designType').value,name).sql);persist();renderDesign();renderData();renderForm();renderBuilderColumns();$('designField').value='';status('Pole dodane: '+name)}catch(e){status(e.message,true)}};
 $('addTable').onclick=()=>{$('newTableForm').hidden=false;tab('data');$('tableName').focus()};
 $('cancelTable').onclick=()=>$('newTableForm').hidden=true;
@@ -472,8 +753,8 @@ $('filter').oninput=renderData;
 $('importCsv').onclick=()=>{if(!current)return status('Wybierz tabelę',true);$('csvFile').click()};
 $('csvFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const lines=csvParse((await f.text()).replace(/^\uFEFF/,''));if(lines.length<2)throw Error('CSV musi zawierać nagłówek i rekordy');const head=lines[0].map(x=>x.trim()),known=columns(current).map(x=>x.name);if(head.some(x=>!known.includes(x)))throw Error('Nagłówki CSV muszą odpowiadać kolumnom tabeli');db.exec('BEGIN');try{const stmt=db.prepare('INSERT INTO '+q(current)+' ('+head.map(q).join(',')+') VALUES ('+head.map(()=>'?').join(',')+')');for(const row of lines.slice(1)){if(row.length!==head.length)throw Error('Nieprawidłowa liczba kolumn w CSV');stmt.run(row.map(x=>x===''?null:x))}stmt.free();db.exec('COMMIT')}catch(ex){db.exec('ROLLBACK');throw ex}persist();renderData();status('Zaimportowano '+(lines.length-1)+' rekordów z CSV')}catch(ex){status('Błąd CSV: '+ex.message,true)}e.target.value=''};
 $('exportCsv').onclick=()=>{if(!current)return;const cols=columns(current).map(x=>x.name),v=db.exec('SELECT * FROM '+q(current))[0];bytes('\uFEFF'+csvEncode([cols,...(v?.values||[])]),current+'.csv','text/csv;charset=utf-8');status('Wyeksportowano CSV')};
-$('runQuery').onclick=runSQL;
-$('queryCode').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();runSQL()}});
+$('runQuery').onclick=queryRunCurrent;
+$('queryCode').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();queryRunCurrent()}});
 $('backupNow').onclick=()=>$('downloadDb').click();
 $('backupBeforeSql').onclick=()=>$('downloadDb').click();
 $('explainQuery').onclick=()=>{try{const sql=$('queryCode').value.trim();if(!/^SELECT\b/i.test(sql)||/;\s*\S/.test(sql.slice(0,-1)))throw Error('Plan jest dostępny dla pojedynczej kwerendy SELECT');const v=db.exec('EXPLAIN QUERY PLAN '+sql)[0];$('queryPlan').hidden=false;$('queryPlan').textContent=v? v.values.map(row=>row.map((x,i)=>v.columns[i]+': '+x).join(' | ')).join('\n'):'Brak danych planu';status('Plan zapytania wygenerowany')}catch(e){$('queryPlan').hidden=true;status('Nie można pokazać planu: '+e.message,true)}};
@@ -482,9 +763,9 @@ $('renameTable').onclick=()=>{if(!current)return status('Najpierw wybierz tabel�
 $('deleteTable').onclick=()=>{if(!current)return status('Najpierw wybierz tabelę',true);const name=current;const confirmation=prompt('Usunięcie tabeli jest nieodwracalne. Aby usunąć tabelę, wpisz dokładnie jej nazwę: '+name);if(confirmation!==name)return;try{db.run('DROP TABLE '+q(name));current='';persist();renderTables();renderData();renderSchema();renderForm();status('Tabela '+name+' została usunięta. Przywracanie wymaga kopii zapasowej.')}catch(e){status('Nie można usunąć tabeli: '+e.message,true)}};
 
 $('queryCsv').onclick=()=>{if(!lastQuery)return status('Najpierw uruchom kwerendę SELECT',true);bytes('\uFEFF'+csvEncode([lastQuery.columns,...lastQuery.values]),'wynik-kwerendy.csv','text/csv;charset=utf-8')};
-$('saveQuery').onclick=()=>{const name=prompt('Nazwa kwerendy:');if(!name?.trim())return;storedQueries[name.trim()]=$('queryCode').value;saveQueries();status('Zapisano kwerendę '+name.trim())};
-$('loadQuery').onclick=()=>{const name=$('queryList').value;if(name&&Object.hasOwn(storedQueries,name))$('queryCode').value=storedQueries[name]};
-$('deleteQuery').onclick=()=>{const name=$('queryList').value;if(!name||!confirm('Usunąć zapisaną kwerendę?'))return;delete storedQueries[name];saveQueries();status('Usunięto zapis kwerendy')};
+$('saveQuery').onclick=()=>{if(queryMode==='design'){try{qbeBuildSQL()}catch(e){status(e.message,true);return}}const name=prompt('Nazwa kwerendy:',loadedQueryName)?.trim();if(!name)return;const sql=$('queryCode').value;if(Object.hasOwn(storedQueries,name)&&!confirm('Zastąpić zapisaną kwerendę '+name+'?'))return;storedQueries[name]=sql;if(sql===qbeLastSQL&&qbeSources.length){queryDesigns[name]={sql,sources:qbeSources.slice(),joins:qbeManual.map(x=>({...x})),positions:[...qbePositions],fields:qbeColumns.map(x=>({...x}))}}else delete queryDesigns[name];loadedQueryName=name;saveQueries();status('Zapisano kwerendę '+name)};
+$('loadQuery').onclick=()=>{const name=$('queryList').value;if(name)openSavedQuery(name,true)};
+$('deleteQuery').onclick=()=>{const name=$('queryList').value;if(!name||!confirm('Usunąć zapisaną kwerendę?'))return;delete storedQueries[name];delete queryDesigns[name];if(loadedQueryName===name)loadedQueryName='';saveQueries();status('Usunięto zapis kwerendy')};
 document.querySelectorAll('[data-sql]').forEach(b=>b.onclick=()=>{$('queryCode').value=b.dataset.sql});
 $('buildReport').onclick=report;$('printReport').onclick=()=>window.print();$('reportCsv').onclick=()=>{if(!lastReport)return status('Najpierw wygeneruj raport',true);bytes('\uFEFF'+csvEncode([lastReport.columns,...lastReport.values]),'raport.csv','text/csv;charset=utf-8')};
 
@@ -493,7 +774,7 @@ function rememberObject(view,name){if(!db)return;const label=({data:'Tabela',des
 function renderObjectTabs(){const root=$('objectTabs');root.replaceChildren();for(const obj of openedObjects){const outer=document.createElement('span');outer.className='object-tab'+(obj.key===selectedObject?' selected':'');const b=document.createElement('button');b.textContent=obj.label+(obj.name?' · '+obj.name:'');b.onclick=()=>{if(obj.name&&tables().includes(obj.name))current=obj.name;tab(obj.view);renderTables();renderData()};const close=document.createElement('button');close.type='button';close.className='close-object';close.textContent='×';close.setAttribute('aria-label','Zamknij kartę '+(obj.name||obj.label));close.onclick=()=>{const ix=openedObjects.findIndex(o=>o.key===obj.key);if(ix>=0)openedObjects.splice(ix,1);if(selectedObject===obj.key){selectedObject='';const last=openedObjects.at(-1);if(last){if(last.name&&tables().includes(last.name))current=last.name;tab(last.view)}else renderObjectTabs()}else renderObjectTabs()};outer.append(b,close);root.append(outer)}if(!openedObjects.length){const p=document.createElement('span');p.className='object-hint';p.textContent='Brak otwartych obiektów';root.append(p)}}
 function ribbonTab(id){$('fileView').hidden=true;$('fileTab').setAttribute('aria-expanded','false');for(const b of document.querySelectorAll('[data-ribbon-tab]')){const on=b.dataset.ribbonTab===id;b.classList.toggle('selected',on);b.setAttribute('aria-selected',String(on))}for(const pane of document.querySelectorAll('.ribbon-content'))pane.hidden=pane.id!=='ribbon-'+id}
 document.querySelectorAll('[data-ribbon-tab]').forEach(b=>b.onclick=()=>ribbonTab(b.dataset.ribbonTab));$('fileTab').onclick=()=>{const show=$('fileView').hidden;$('fileView').hidden=!show;$('fileTab').setAttribute('aria-expanded',String(show));for(const pane of document.querySelectorAll('.ribbon-content'))pane.hidden=show||pane.id!=='ribbon-home'};$('closeFileMenu').onclick=()=>ribbonTab('home');$('quickSave').onclick=()=>$('downloadDb').click();$('collapseNavigation').onclick=()=>{const shell=document.querySelector('.shell');shell.classList.toggle('navigation-collapsed');$('collapseNavigation').textContent=shell.classList.contains('navigation-collapsed')?'»':'«'};
-const ribbonActions={data:()=>tab('data'),design:()=>tab('design'),query:()=>tab('query'),forms:()=>tab('forms'),reports:()=>tab('reports'),relations:()=>tab('relations'),table:()=>$('addTable').click(),addrow:()=>$('addRow').click(),deletehint:()=>status('Aby usunąć rekord, wybierz Usuń przy wierszu w tabeli.'),savequery:()=>$('saveQuery').click(),importdb:()=>$('loadDb').click(),exportdb:()=>$('downloadDb').click(),importcsv:()=>$('importCsv').click(),exportcsv:()=>$('exportCsv').click(),newdb:()=>$('newDb').click(),sample:()=>$('sampleDb').click()};
+const ribbonActions={data:()=>tab('data'),design:()=>tab('design'),query:openQueryDesign,querysql:openQuerySQL,queryrun:queryRunCurrent,querysources:()=>{openQueryDesign();if($('qbePane').hidden)$('qbeSourcesToggle').click();$('qbeSourcePicker').querySelector('button:not(:disabled)')?.focus()},forms:()=>tab('forms'),reports:()=>tab('reports'),relations:()=>tab('relations'),table:()=>$('addTable').click(),addrow:()=>$('addRow').click(),deletehint:()=>status('Aby usunąć rekord, wybierz Usuń przy wierszu w tabeli.'),savequery:()=>$('saveQuery').click(),importdb:()=>$('loadDb').click(),exportdb:()=>$('downloadDb').click(),importcsv:()=>$('importCsv').click(),exportcsv:()=>$('exportCsv').click(),newdb:()=>$('newDb').click(),sample:()=>$('sampleDb').click()};
 document.querySelectorAll('[data-ribbon-action]').forEach(b=>b.onclick=()=>{const action=ribbonActions[b.dataset.ribbonAction];if(action)action()});
 $('objectSearch').addEventListener('input',()=>{const q=$('objectSearch').value.toLocaleLowerCase('pl-PL');for(const b of document.querySelectorAll('#projectTree button,#tables button'))b.hidden=!b.textContent.toLocaleLowerCase('pl-PL').includes(q)});
 for(const [id,edge] of [['recordFirst','first'],['recordPrevious','previous'],['recordNext','next'],['recordLast','last']])$(id).onclick=()=>{const rows=[...document.querySelectorAll('#dataTable tbody tr')];if(!rows.length)return;const idx=rows.findIndex(x=>x.classList.contains('selected-row'));const next=edge==='first'?0:edge==='last'?rows.length-1:edge==='next'?Math.min(idx+1,rows.length-1):Math.max(idx-1,0);rows.forEach(x=>x.classList.remove('selected-row'));rows[next].classList.add('selected-row');rows[next].scrollIntoView({block:'nearest'});$('recordCounter').textContent=(next+1)+' z '+rows.length};$('recordNew').onclick=()=>$('addRow').click();document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(db)$('downloadDb').click()}if(e.key==='F5'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();if(db){renderTables();renderData();status('Widok odświeżony')}}});
