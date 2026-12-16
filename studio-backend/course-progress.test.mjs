@@ -576,3 +576,45 @@ test('Qwen conversation includes bounded turns and does not persist trusted memb
  const own=await call(e,'/api/studio-ai-history',{origin,cookie:cookie(owner),method:'GET'});
  assert.equal((await own.json()).items[0].prompt,'Pytanie właściciela');
 });
+
+test('architectural project mode is available to the owner and only enabled guest profiles after cutover',async t=>{
+ let now=Date.parse('2026-12-16T22:59:59Z');t.mock.method(Date,'now',()=>now);
+ const e=env();await seed(e);
+ const ownerOpts={origin:workerOrigin,cookie:cookie(owner)},memberOpts={origin:workerOrigin,cookie:cookie(member)};
+ const invitePath='/api/studio-guest-invites',path='/api/ai';
+ const made=await call(e,invitePath,{...ownerOpts,body:{action:'issue-pair'}});
+ const {items}=await made.json();
+ const redeem=async coach=>{
+  const r=await call(e,'/api/studio-guest-redeem',{origin:workerOrigin,body:{token:items.find(x=>x.coach===coach).token}});
+  assert.equal(r.status,201);return {origin:workerOrigin,cookie:r.headers.get('Set-Cookie').split(';',1)[0]};
+ };
+ const on=await redeem(true),off=await redeem(false);
+ const seen=[];
+ e.AI={async run(_,data){seen.push(data);return {response:seen.length===1?{message:'Ile metrów ma pokój?'}:{message:'Przygotowałem pokój.',room:{title:'Pokój 4 × 4 m',width:4,depth:4,door:{wall:'left',offset:1}},html:'Nie ujawniaj'} };}};
+ const ask=(opts,extra={})=>call(e,path,{...opts,body:{intent:'architecture',prompt:'Pokój 4 × 4 m, drzwi po lewej 1 m od góry',...extra}});
+ const session=async opts=>(await(await call(e,'/api/session',{...opts,method:'GET'})).json()).architectureProject;
+ assert.equal(await session(ownerOpts),true);
+ assert.equal(await session(on),false);
+ assert.equal((await ask(on)).status,403);
+ assert.equal((await ask(memberOpts)).status,403);
+ assert.equal((await ask(ownerOpts,{language:'cpp'})).status,403);
+ assert.deepEqual(await(await ask(ownerOpts)).json(),{message:'Ile metrów ma pokój?'});
+ now+=1000;
+ assert.equal(await session(on),true);
+ assert.equal(await session(off),false);
+ assert.equal((await ask(off)).status,403);
+ const result=await ask(on);
+ assert.equal(result.status,200);
+ const data=await result.json();
+ assert.match(data.message,/4 × 4 m/);
+ assert.equal(data.plan.cells.length,80);
+ assert.equal(data.plan.cells.filter(x=>x?.type==='door').length,1);
+ assert.equal(data.plan.cells[21].type,'door');
+ assert.equal(data.html,undefined);
+ assert.ok(seen[1].messages[0].content.includes('Nie generuj HTML'));
+ const listing=await (await call(e,invitePath,{...ownerOpts,method:'GET'})).json();
+ const row=listing.items.find(x=>x.coach===1&&x.used);
+ await call(e,invitePath,{...ownerOpts,body:{action:'permissions',id:row.id,permissions:{architecture:false,themes:true,workshop:true,qwen:true,coach:true}}});
+ assert.equal(await session(on),false);
+ assert.equal((await ask(on)).status,403);
+});

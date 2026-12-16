@@ -41,8 +41,8 @@ window.mountStudioQwenChat=({root,input,send,onReset})=>{
   log.scrollTop=log.scrollHeight;
  }
  function mode(){
-  link.hidden=select.value==='edit';
-  send.textContent=select.value==='edit'?'Poproś o propozycję':'Wyślij wiadomość';
+  link.hidden=select.value!=='chat';
+  send.textContent=select.value==='architecture'?'Wyślij do projektu':select.value==='edit'?'Poproś o propozycję':'Wyślij wiadomość';
  }
  function reset(){turns=[];pending=null;input.value='';log.replaceChildren(welcome);onReset?.();input.focus();}
  select.addEventListener('change',mode);clear.onclick=reset;
@@ -50,9 +50,16 @@ window.mountStudioQwenChat=({root,input,send,onReset})=>{
  log.append(welcome);mode();
  return {
   edit(){select.value='edit';mode();},
+  architecture(enabled,activate=false){
+   const existing=[...select.options].find(o=>o.value==='architecture');
+   if(enabled&&!existing)select.append(new Option('Projekt architektoniczny','architecture'));
+   if(!enabled&&existing){if(select.value==='architecture')select.value='chat';existing.remove();}
+   if(enabled&&activate)select.value='architecture';
+   mode();
+  },
   begin(prompt){
    if(pending)return null;
-   const args={intent:select.value,includeCode:select.value==='edit'||include.checked,turns:turns.slice()};
+   const args={intent:select.value,includeCode:select.value==='edit'||(select.value==='chat'&&include.checked),turns:turns.slice()};
    pending=prompt;welcome.remove();bubble('Ty',prompt,'qw-msg-you');
    input.value='';clear.disabled=true;return args;
   },
