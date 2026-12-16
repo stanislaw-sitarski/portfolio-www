@@ -165,7 +165,7 @@ test('the Studio proxy serves the current HTML entry and floor plan module',asyn
   assert.equal((await call(e,path,{method:'POST'})).status,405);
  }
  assert.deepEqual(calls,[
-  'https://stanislaw-sitarski.github.io/studio/?rev=studio-drag-aligned-v1',
-  'https://stanislaw-sitarski.github.io/studio/floor-plan.mjs?rev=studio-drag-aligned-v1',
+  'https://stanislaw-sitarski.github.io/studio/?rev=studio-block-menu-v1',
+  'https://stanislaw-sitarski.github.io/studio/floor-plan.mjs?rev=studio-block-menu-v1',
  ]);
 });

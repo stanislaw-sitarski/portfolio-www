@@ -65,6 +65,13 @@ html.lesson-embed main{display:block;padding:8px}html.lesson-embed main>section{
 #architecture [data-floor-tool] svg{width:24px;height:24px;flex:none;margin-right:5px;background:#f8fbff;border-radius:4px;pointer-events:none}
 #architecture .fp-cell.fp-drop-target{background:#c9e8ff;outline:2px solid #07588c;outline-offset:-2px;z-index:1}
 .fp-cell.fp-drag-source svg{opacity:.42}
+#architecture .fp-block-menu{background:var(--theme-panel,var(--panel));color:var(--theme-text,#eef3fb);border:1px solid var(--theme-accent,var(--accent));border-radius:14px;padding:14px;width:min(330px,calc(100vw - 28px));max-height:85dvh}
+#architecture .fp-block-menu::backdrop{background:#050a14a8}
+#architecture .fp-block-menu h4{margin:0 0 12px;font-size:16px}
+#architecture .fp-block-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#architecture .fp-block-actions button{min-height:44px;text-align:left}
+#architecture .fp-cell.fp-move-origin{outline:2px solid #07588c;outline-offset:-2px;background:#d9ecfa}
+
 .fp-drag-ghost{position:fixed;z-index:1000;pointer-events:none;width:54px;height:54px;transform:translate(-50%,-50%);background:#f9fcff;border:3px solid #07588c;border-radius:9px;box-shadow:0 8px 26px #0009}
 .fp-drag-ghost svg{width:100%;height:100%}
 .fp-drag-ghost.fp-drop-outside{border-color:#b0193e;background:#ffe8eb}
@@ -113,7 +120,7 @@ html.lesson-embed main{display:block;padding:8px}html.lesson-embed main>section{
   <p>Ucz się na przykładzie jednego pawilonu, a potem opracuj własną planszę w HTML i CSS.</p>
 <div class="card fp-panel" id="floorPlan" aria-labelledby="floorPlanHeading">
   <h3 id="floorPlanHeading">Układacz rzutu</h3>
-  <p>Przeciągnij klocek z palety na siatkę. Klocek na siatce możesz przenieść albo przeciągnąć poza jej obrys, żeby go usunąć. Możesz też wybrać klocek i użyć strzałek oraz Enter. Układ zapisuje się w tej przeglądarce.</p>
+  <p>Przeciągnij klocek z palety na siatkę. Klocek na siatce możesz przenieść albo przeciągnąć poza jej obrys, żeby go usunąć. Stuknij w ułożony klocek, aby wyświetlić menu obrotu i odbicia. Możesz także użyć strzałek i Enter. Układ zapisuje się w tej przeglądarce.</p>
   <label for="floorPlanTitle">Tytuł wydruku <input id="floorPlanTitle" maxlength="80" placeholder="Np. Mój pokój"></label>
   <div class="toolbar fp-tools" role="group" aria-label="Klocki">
     <button type="button" data-floor-tool="wall">Ściana</button>
@@ -574,7 +581,7 @@ if(lessonView==='code'||lessonView==='visual'){
   page('architecture');$('architectureTitle').focus();
  });
 
- import('./floor-plan.mjs?rev=studio-drag-aligned-v1').then(({mountFloorPlan})=>{
+ import('./floor-plan.mjs?rev=studio-block-menu-v1').then(({mountFloorPlan})=>{
   mountFloorPlan($('floorPlan'),{insert:html=>{insert(['Architektura','rzut z klocków',html,'']);page('code');$('html').focus();}});
  }).catch(()=>{$('floorPlan').querySelector('.fp-status').textContent='Nie udało się załadować układacza. Odśwież stronę.';});
 
