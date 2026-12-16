@@ -178,7 +178,7 @@ const studioFiles = {
 if(Object.hasOwn(studioFiles,p)){
  if(req.method!=='GET'&&req.method!=='HEAD')return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
  // Version the public origin cache key so new theme code and CSS arrive together.
- const rev=p==='/studio/'||p==='/studio/qwen-chat.js'?'?rev=studio-architecture-chat-v1':['/studio/cpp.html','/studio/cpp-ui.mjs'].includes(p)?'?rev=studio-qwen-chat-v1':p==='/studio/cpp-modules.mjs'?'?rev=cpp-functions-v2':p==='/studio/cpp.css'?'?rev=studio-owner-labels-v1':p==='/assets/theme-market.js'||p==='/assets/theme-market.css'?'?rev=private-blueprints-v1':p==='/studio/workshop.mjs'||p==='/studio/project-review.mjs'||p==='/studio/workshop.css'?'?rev=studio-workshop-v2':'';
+ const rev=p==='/studio/'?'?rev=studio-architecture-meter-v1':p==='/studio/qwen-chat.js'?'?rev=studio-architecture-chat-v1':['/studio/cpp.html','/studio/cpp-ui.mjs'].includes(p)?'?rev=studio-qwen-chat-v1':p==='/studio/cpp-modules.mjs'?'?rev=cpp-functions-v2':p==='/studio/cpp.css'?'?rev=studio-owner-labels-v1':p==='/assets/theme-market.js'||p==='/assets/theme-market.css'?'?rev=private-blueprints-v1':p==='/studio/workshop.mjs'||p==='/studio/project-review.mjs'||p==='/studio/workshop.css'?'?rev=studio-workshop-v2':'';
  const r=await fetch('https://stanislaw-sitarski.github.io'+p+rev,{method:req.method});
  return new Response(req.method==='HEAD'?null:r.body,{status:r.status,headers:{'Content-Type':studioFiles[p]+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 }
@@ -391,6 +391,7 @@ try{const result=await env.AI.run(model,{messages:[{role:'system',content:(arch?
 let d;if(answer&&typeof answer==='object')d=answer;else if(typeof answer==='string'){answer=answer.replace(/<think>[\s\S]*?<\/think>/gi,'').trim();if(answer.includes('</think>'))answer=answer.split('</think>').pop().trim();const first=answer.indexOf('{'),last=answer.lastIndexOf('}');if(first<0||last<first)throw Error('Brak JSON w odpowiedzi modelu');try{d=JSON.parse(answer.slice(first,last+1))}catch{throw Error('Niekompletny lub niepoprawny JSON modelu; spróbuj krótszego polecenia')}}else throw Error('Nieznany format odpowiedzi modelu');if(!d||typeof d!=='object')throw Error('Brak obiektu w odpowiedzi modelu');if(arch){
  const reply=typeof d.message==='string'?d.message.trim().slice(0,2000):'';
  const rect=rectangleTiles(d.room), plan=normalizeProposedFloorPlan(rect||d.plan);
+ if(d.room&&!plan&&(d.room.width>9||d.room.depth>7))return json({message:'W siatce 1 × 1 m między skrajnymi ścianami mieści się do 9 × 7 m. Którą część projektu mam narysować najpierw?'});
  if((d.room||d.plan)&&!plan)throw Error('Nie udało się odwzorować poprawnego rzutu na siatce. Doprecyzuj wymiary i położenie drzwi.');
  if(!reply&&!plan)throw Error('Qwen nie podał pytania ani poprawnego rzutu.');
  const message=[reply,rect?.caption].filter(Boolean).join('\n')||'Rzut jest gotowy do otwarcia w Układaczu.';

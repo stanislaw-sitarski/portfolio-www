@@ -609,7 +609,11 @@ test('architectural project mode is available to the owner and only enabled gues
  assert.match(data.message,/4 × 4 m/);
  assert.equal(data.plan.cells.length,80);
  assert.equal(data.plan.cells.filter(x=>x?.type==='door').length,1);
- assert.equal(data.plan.cells[21].type,'door');
+ const occupied=data.plan.cells.flatMap((cell,i)=>cell?[[i%10,Math.floor(i/10)]]:[]);
+ for(const axis of [0,1])assert.equal(Math.max(...occupied.map(c=>c[axis]))-Math.min(...occupied.map(c=>c[axis])),4);
+ const x0=Math.min(...occupied.map(c=>c[0])),y0=Math.min(...occupied.map(c=>c[1]));
+ assert.equal(data.plan.cells[(y0+1)*10+x0].type,'door');
+ assert.match(data.message,/1 pole = 1 × 1 m/);
  assert.equal(data.html,undefined);
  assert.ok(seen[1].messages[0].content.includes('Nie generuj HTML'));
  const listing=await (await call(e,invitePath,{...ownerOpts,method:'GET'})).json();
