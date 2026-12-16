@@ -50,6 +50,10 @@ html.lesson-embed main{display:block;padding:8px}html.lesson-embed main>section{
 #architecture a:focus-visible{outline:2px solid var(--theme-accent,var(--accent));outline-offset:3px}
 #architecture .fp-panel{display:block;margin:18px 0}
 #architecture .fp-panel p{max-width:70ch}
+#architecture .fp-tutorial{margin:12px 0;padding:8px 12px;border:1px solid var(--theme-border,var(--line));border-radius:8px}
+#architecture .fp-tutorial summary{cursor:pointer;padding:7px 0;min-height:40px;font-weight:650}
+#architecture .fp-tutorial video{display:block;width:min(100%,760px);max-width:100%;aspect-ratio:4/3;background:#0d1e34;border-radius:8px}
+#architecture .fp-transcript ol{padding-left:22px;line-height:1.55}
 #floorPlanTitle{display:block;margin-top:4px;width:min(100%,360px)}
 .fp-panel .fp-tools,.fp-panel .fp-actions{gap:6px;margin:8px 0}
 .fp-panel button[aria-pressed=true]{border-color:var(--theme-accent,var(--accent));outline:1px solid var(--theme-accent,var(--accent))}
@@ -121,6 +125,21 @@ html.lesson-embed main{display:block;padding:8px}html.lesson-embed main>section{
 <div class="card fp-panel" id="floorPlan" aria-labelledby="floorPlanHeading">
   <h3 id="floorPlanHeading">Układacz rzutu</h3>
   <p>Przeciągnij klocek z palety na siatkę. Klocek na siatce możesz przenieść albo przeciągnąć poza jej obrys, żeby go usunąć. Stuknij w ułożony klocek, aby wyświetlić menu obrotu i odbicia. Możesz także użyć strzałek i Enter. Układ zapisuje się w tej przeglądarce.</p>
+  <details class="fp-tutorial">
+    <summary>▶ Film: Jak korzystać z Układacza (37 s)</summary>
+    <video controls playsinline preload="none" poster="https://stanislaw-sitarski.github.io/assets/ukladacz-rzutu-instrukcja.jpg" aria-label="Instrukcja Układacza rzutu z polskimi napisami">
+      <source src="https://stanislaw-sitarski.github.io/assets/ukladacz-rzutu-instrukcja.mp4" type="video/mp4">
+      <a href="https://stanislaw-sitarski.github.io/assets/ukladacz-rzutu-instrukcja.mp4">Otwórz film MP4</a>
+    </video>
+    <details class="fp-transcript"><summary>Instrukcja tekstowa</summary>
+      <ol>
+        <li>Przeciągnij ścianę, drzwi lub okno z palety na siatkę.</li>
+        <li>Stuknij w ułożony klocek. W menu możesz go obrócić, odbić lustrzanie lub przenieść.</li>
+        <li>Przeciągnij klocek poza siatkę, żeby go usunąć. „Cofnij” przywraca ostatnią zmianę.</li>
+        <li>Wpisz tytuł i kliknij „Drukuj / Zapisz PDF”. Wybierz drukarkę lub zapis do pliku.</li>
+      </ol>
+    </details>
+  </details>
   <label for="floorPlanTitle">Tytuł wydruku <input id="floorPlanTitle" maxlength="80" placeholder="Np. Mój pokój"></label>
   <div class="toolbar fp-tools" role="group" aria-label="Klocki">
     <button type="button" data-floor-tool="wall">Ściana</button>
@@ -581,7 +600,7 @@ if(lessonView==='code'||lessonView==='visual'){
   page('architecture');$('architectureTitle').focus();
  });
 
- import('./floor-plan.mjs?rev=studio-block-menu-v1').then(({mountFloorPlan})=>{
+ import('./floor-plan.mjs?rev=studio-floor-film-v1').then(({mountFloorPlan})=>{
   mountFloorPlan($('floorPlan'),{insert:html=>{insert(['Architektura','rzut z klocków',html,'']);page('code');$('html').focus();}});
  }).catch(()=>{$('floorPlan').querySelector('.fp-status').textContent='Nie udało się załadować układacza. Odśwież stronę.';});
 
