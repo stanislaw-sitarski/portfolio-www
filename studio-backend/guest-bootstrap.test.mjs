@@ -21,7 +21,7 @@ test('scheduled links do not work early, are accepted only once, and do not resu
  assert.deepEqual(results.map(r=>r.status).sort(),[201,403]);
  const secret=(await results.find(r=>r.ok).json()).secret;
  const a=await(await action({action:'session',secret})).json();
- assert.equal(a.architectureCoach,true);
+ assert.equal(a.permissions.coach,true);
  assert.equal((await action({action:'revoke',id:seat})).status,200);
  assert.equal((await redeem(tokens[0])).status,403);
  assert.equal((await action({action:'session',secret})).status,401);

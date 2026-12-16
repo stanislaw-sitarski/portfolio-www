@@ -161,7 +161,7 @@ const studioFiles = {
 if(Object.hasOwn(studioFiles,p)){
  if(req.method!=='GET'&&req.method!=='HEAD')return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
  // Version the public origin cache key so new theme code and CSS arrive together.
- const rev=p==='/studio/'||p==='/studio/cpp.html'||p==='/studio/cpp-ui.mjs'?'?rev=studio-guest-invites-v6':p==='/assets/theme-market.js'||p==='/assets/theme-market.css'?'?rev=arch-themes-v1':p==='/studio/workshop.mjs'||p==='/studio/project-review.mjs'||p==='/studio/workshop.css'?'?rev=studio-workshop-v2':'';
+ const rev=p==='/studio/'||p==='/studio/cpp.html'||p==='/studio/cpp-ui.mjs'?'?rev=studio-guest-permissions-v1':p==='/assets/theme-market.js'||p==='/assets/theme-market.css'?'?rev=arch-themes-v1':p==='/studio/workshop.mjs'||p==='/studio/project-review.mjs'||p==='/studio/workshop.css'?'?rev=studio-workshop-v2':'';
  const r=await fetch('https://stanislaw-sitarski.github.io'+p+rev,{method:req.method});
  return new Response(req.method==='HEAD'?null:r.body,{status:r.status,headers:{'Content-Type':studioFiles[p]+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 }
@@ -258,6 +258,7 @@ if(p==='/api/studio-guest-invites'){
  const d=await inviteBody();
  if(d?.action==='issue-pair')return guestInviteAction(env,{action:'issue-pair'});
  if(d?.action==='revoke')return guestInviteAction(env,{action:'revoke',id:d.id});
+ if(d?.action==='permissions')return guestInviteAction(env,{action:'permissions',id:d.id,permissions:d.permissions});
  return json({error:'Nieprawidłowe polecenie.'},400);
 }
 if(p==='/api/studio-guest-redeem'){
@@ -274,11 +275,11 @@ if(p==='/api/studio-guest-redeem'){
 let guest=null;
 if(!githubSession&&guestSecretPattern.test(guestCookie)){
  const r=await guestInviteAction(env,{action:'session',secret:guestCookie});
- if(r.ok){guest=await r.json();guest.architectureCoach=guest.architectureCoach===true&&!architectureIsPublic();}
+ if(r.ok){guest=await r.json();guest.architectureCoach=guest.permissions?.coach===true&&guest.permissions?.qwen===true&&!architectureIsPublic();}
 }
 const session=githubSession||guest;
-const caps=guest?{ai:true,publish:false,manage:false,bridge:false,usage:false}:await resolveStudioAccess(env,session);
-if(p==='/api/session'&&req.method==='GET')return json({login:caps.ai?session.login:null,capabilities:caps,...(guest?{guest:true,architectureCoach:guest.architectureCoach}: {})});
+const caps=guest?{ai:guest.permissions?.qwen===true,architecture:guest.permissions?.architecture===true,publish:false,manage:false,bridge:false,usage:false}:await resolveStudioAccess(env,session);
+if(p==='/api/session'&&req.method==='GET')return json({login:(caps.ai||guest)?session.login:null,capabilities:caps,...(guest?{guest:true,architectureCoach:guest.architectureCoach}: {})});
 if(p==='/api/logout'&&req.method==='POST'&&req.headers.get('Origin')===u.origin){
  if(githubSession)await env.SESSIONS.delete('session:'+c.studio_session);
  if(guest){const out=await guestInviteAction(env,{action:'logout',secret:guestCookie});if(!out.ok)return out;}
@@ -286,10 +287,11 @@ if(p==='/api/logout'&&req.method==='POST'&&req.headers.get('Origin')===u.origin)
  headers.append('Set-Cookie',cookie('studio_session','',0));headers.append('Set-Cookie',cookie('studio_guest','',0));
  return new Response('{}',{headers});
 }
-const guestRoutes=['/api/studio-architecture','/api/studio-architecture/floor-plan.mjs','/api/studio-workshop','/api/studio-theme','/api/ai'];
-if(guest&&!guestRoutes.includes(p))return json({error:'Zaproszenie nie daje dostępu do tej funkcji.'},403);
+const guestRouteScopes=new Map([['/api/studio-architecture','architecture'],['/api/studio-architecture/floor-plan.mjs','architecture'],
+ ['/api/studio-workshop','workshop'],['/api/studio-theme','themes'],['/api/ai','qwen']]);
+if(guest&&guest.permissions?.[guestRouteScopes.get(p)]!==true)return json({error:'Zaproszenie nie daje dostępu do tej funkcji.'},403);
 if(!session)return json({error:'Zaloguj się przez GitHub.'},401);
-if(!caps.ai)return json({error:'To konto nie ma dostępu do funkcji prywatnych Studio.'},403);
+if(!guest&&!caps.ai)return json({error:'To konto nie ma dostępu do funkcji prywatnych Studio.'},403);
 if(architecturePath)return serveArchitecture();
 if(p==='/api/studio-script-modules'){
  if(req.method!=='GET')return new Response(null,{status:405,headers:{Allow:'GET','Cache-Control':'no-store'}});

@@ -2,7 +2,16 @@ import {scheduledGuestSeats} from '../_studio-private/guest-bootstrap.js';
 const day=86400000;
 export const guestSessionSeconds=30*24*3600;
 export const guestSecretPattern=/^[a-f0-9]{64}$/;
-const fixedSession=(row)=>({id:row.id,login:'Gość Studia',kind:'guest-invite',architectureCoach:row.coach===1});
+const scopes=['architecture','themes','workshop','qwen','coach'];
+const defaults=(row)=>({architecture:true,themes:true,workshop:true,qwen:true,coach:row.coach===1});
+function inviteScopes(row){
+ try{
+  const parsed=JSON.parse(row.permissions);
+  if(scopes.every(key=>typeof parsed?.[key]==='boolean'))return Object.fromEntries(scopes.map(key=>[key,parsed[key]]));
+ }catch{}
+ return defaults(row);
+}
+const fixedSession=(row)=>({id:row.id,login:'Gość Studia',kind:'guest-invite',permissions:inviteScopes(row)});
 const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
 const randomSecret=()=>hex(crypto.getRandomValues(new Uint8Array(32)));
 const digest=async token=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))));
@@ -38,11 +47,12 @@ export function initializeScheduledSeats(storage,batch,now){
 export async function handleGuestInvites(storage,input,batch=scheduledGuestSeats){
  const sql=storage.sql;
  sql.exec('CREATE TABLE IF NOT EXISTS guest_invites (id INTEGER PRIMARY KEY, token_hash TEXT UNIQUE, session_hash TEXT UNIQUE, coach INTEGER NOT NULL, expires INTEGER NOT NULL, used INTEGER, calls_day TEXT, calls INTEGER NOT NULL DEFAULT 0)');
+ sql.exec('CREATE TABLE IF NOT EXISTS guest_invite_permissions (id INTEGER PRIMARY KEY, permissions TEXT NOT NULL, FOREIGN KEY(id) REFERENCES guest_invites(id) ON DELETE CASCADE)');
  const get=(q,...args)=>sql.exec(q,...args).toArray()[0];
  const now=Date.now();
  initializeScheduledSeats(storage,batch,now);
  if(input.action==='list'){
-  const items=sql.exec('SELECT id,coach,expires,used FROM guest_invites WHERE expires>? ORDER BY id',now).toArray();
+  const items=sql.exec('SELECT g.id,g.coach,g.expires,g.used,p.permissions FROM guest_invites g LEFT JOIN guest_invite_permissions p ON g.id=p.id WHERE g.expires>? ORDER BY g.id',now).toArray().map(row=>({...row,permissions:inviteScopes(row)}));
   return json({items});
  }
  if(input.action==='issue-pair'){
@@ -61,6 +71,15 @@ export async function handleGuestInvites(storage,input,batch=scheduledGuestSeats
    }
    if(!items.length)return error('Oba miejsca są zajęte. Cofnij wybrane zaproszenie, aby utworzyć nowe.',409);
    return json({items},201);
+  });
+ }
+ if(input.action==='permissions'){
+  if(!validId(input.id)||!input.permissions||!scopes.every(key=>typeof input.permissions[key]==='boolean'))return error('Nieprawidłowe uprawnienia.',400);
+  const permissions=Object.fromEntries(scopes.map(k=>[k,input.permissions[k]]));
+  return storage.transactionSync(()=>{
+   if(!get('SELECT id FROM guest_invites WHERE id=? AND expires>?',input.id,now))return error('Zaproszenie już nie istnieje.',404);
+   sql.exec('INSERT INTO guest_invite_permissions VALUES(?,?) ON CONFLICT(id) DO UPDATE SET permissions=excluded.permissions',input.id,JSON.stringify(permissions));
+   return json({permissions});
   });
  }
  if(input.action==='revoke'){
@@ -82,13 +101,14 @@ export async function handleGuestInvites(storage,input,batch=scheduledGuestSeats
  if(!['session','qwen-call','logout'].includes(input.action)||!guestSecretPattern.test(input.secret))return error('Nie ma dostępu.',401);
  const h=await digest(input.secret);
  return storage.transactionSync(()=>{
-  const row=get('SELECT id,coach,calls_day,calls FROM guest_invites WHERE session_hash=? AND expires>?',h,now);
+  const row=get('SELECT g.id,g.coach,g.calls_day,g.calls,p.permissions FROM guest_invites g LEFT JOIN guest_invite_permissions p ON g.id=p.id WHERE g.session_hash=? AND g.expires>?',h,now);
   if(!row)return error('Dostęp wygasł albo został cofnięty.',401);
   if(input.action==='logout'){
    sql.exec('DELETE FROM guest_invites WHERE id=?',row.id);
    return json({ok:true});
   }
   if(input.action==='qwen-call'){
+   if(!inviteScopes(row).qwen)return error('Qwen nie jest włączony dla tego zaproszenia.',403);
    const today=new Date(now).toISOString().slice(0,10),calls=row.calls_day===today?row.calls:0;
    if(calls>=8)return error('Limit zaproszenia: 8 zapytań do Qwen dziennie.',429);
    sql.exec('UPDATE guest_invites SET calls_day=?,calls=? WHERE id=?',today,calls+1,row.id);
