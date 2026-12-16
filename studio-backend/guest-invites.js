@@ -48,11 +48,12 @@ export async function handleGuestInvites(storage,input,batch=scheduledGuestSeats
  const sql=storage.sql;
  sql.exec('CREATE TABLE IF NOT EXISTS guest_invites (id INTEGER PRIMARY KEY, token_hash TEXT UNIQUE, session_hash TEXT UNIQUE, coach INTEGER NOT NULL, expires INTEGER NOT NULL, used INTEGER, calls_day TEXT, calls INTEGER NOT NULL DEFAULT 0)');
  sql.exec('CREATE TABLE IF NOT EXISTS guest_invite_permissions (id INTEGER PRIMARY KEY, permissions TEXT NOT NULL, FOREIGN KEY(id) REFERENCES guest_invites(id) ON DELETE CASCADE)');
+ sql.exec('CREATE TABLE IF NOT EXISTS guest_invite_labels (id INTEGER PRIMARY KEY, label TEXT NOT NULL, FOREIGN KEY(id) REFERENCES guest_invites(id) ON DELETE CASCADE)');
  const get=(q,...args)=>sql.exec(q,...args).toArray()[0];
  const now=Date.now();
  initializeScheduledSeats(storage,batch,now);
  if(input.action==='list'){
-  const items=sql.exec('SELECT g.id,g.coach,g.expires,g.used,p.permissions FROM guest_invites g LEFT JOIN guest_invite_permissions p ON g.id=p.id WHERE g.expires>? ORDER BY g.id',now).toArray().map(row=>({...row,permissions:inviteScopes(row)}));
+  const items=sql.exec('SELECT g.id,g.coach,g.expires,g.used,p.permissions,l.label FROM guest_invites g LEFT JOIN guest_invite_permissions p ON g.id=p.id LEFT JOIN guest_invite_labels l ON g.id=l.id WHERE g.expires>? ORDER BY g.id',now).toArray().map(row=>({...row,permissions:inviteScopes(row)}));
   return json({items});
  }
  if(input.action==='issue-pair'){
@@ -71,6 +72,19 @@ export async function handleGuestInvites(storage,input,batch=scheduledGuestSeats
    }
    if(!items.length)return error('Oba miejsca są zajęte. Cofnij wybrane zaproszenie, aby utworzyć nowe.',409);
    return json({items},201);
+  });
+ }
+ if(input.action==='labels'){
+  const edits=input.labels;
+  if(!Array.isArray(edits)||edits.length<1||edits.length>2||!edits.every(x=>x&&validId(x.id)&&typeof x.label==='string'&&x.label.length<=48&&!/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(x.label))||new Set(edits.map(x=>x.id)).size!==edits.length)
+   return error('Sprawdź nazwy zaproszeń.',400);
+  return storage.transactionSync(()=>{
+   if(edits.some(x=>!get('SELECT id FROM guest_invites WHERE id=? AND expires>?',x.id,now)))return error('Któreś zaproszenie już nie istnieje.',404);
+   for(const {id,label} of edits){
+    if(!label.trim())sql.exec('DELETE FROM guest_invite_labels WHERE id=?',id);
+    else sql.exec('INSERT INTO guest_invite_labels VALUES(?,?) ON CONFLICT(id) DO UPDATE SET label=excluded.label',id,label.trim());
+   }
+   return json({saved:true});
   });
  }
  if(input.action==='permissions'){

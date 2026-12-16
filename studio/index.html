@@ -129,7 +129,7 @@ html.lesson-embed main{display:block;padding:8px}html.lesson-embed main>section{
 <p>Dwa miejsca: standardowe oraz z projektowaniem w Qwen. Link można wykorzystać raz w ciągu 3 dni. Dostęp w tej przeglądarce trwa do 30 dni.</p>
 <button type="button" id="issueGuestLinks">Utwórz brakujące zaproszenia</button>
 <button type="button" id="refreshGuestLinks">Odśwież listę</button>
-<div id="guestLinksOutput"></div><div id="guestLinksList"></div><p id="guestLinksStatus" role="status"></p></div></section><section id="settings" hidden><h2>Ustawienia</h2><label>Adres wdrożonego Studio Worker <input id="workerUrl" type="url" placeholder="https://studio.example.workers.dev"></label><button id="connectWorker">Otwórz bezpieczny panel</button><p>Instrukcja konfiguracji znajduje się w repozytorium: studio-backend/README.md.</p></section><section id="visual" hidden><h2>Edytor graficzny</h2><p>Dodaj element, wybierz go z listy i zmień właściwości. Podgląd jest izolowany od panelu.</p><div class="toolbar" id="elements"></div><div class="grid"><div><label>Element <select id="selected"></select></label><div id="dragList"></div><label>Treść <input id="content"></label><label>Kolor tekstu <input id="color" type="color" value="#111111"></label><label>Tło <input id="bg" type="color" value="#ffffff"></label><label>Rozmiar tekstu (px) <input id="font" type="number" min="8" max="120" value="16"></label><label>Padding (px) <input id="pad" type="number" min="0" max="100" value="8"></label><label>Szerokość <input id="width" placeholder="np. 80%"></label><label>Zaokrąglenie (px) <input id="radius" type="number" min="0" max="100" value="0"></label><button id="apply">Zastosuj</button> <button id="up">↑</button> <button id="down">↓</button> <button id="remove">Usuń</button></div><iframe id="preview" sandbox title="Podgląd graficzny"></iframe></div></section>
+<div id="guestLinksOutput"></div><div id="guestLinksList"></div><button type="button" id="saveGuestNames" hidden>Zapisz nazwy zaproszeń</button><p id="guestLinksStatus" role="status"></p></div></section><section id="settings" hidden><h2>Ustawienia</h2><label>Adres wdrożonego Studio Worker <input id="workerUrl" type="url" placeholder="https://studio.example.workers.dev"></label><button id="connectWorker">Otwórz bezpieczny panel</button><p>Instrukcja konfiguracji znajduje się w repozytorium: studio-backend/README.md.</p></section><section id="visual" hidden><h2>Edytor graficzny</h2><p>Dodaj element, wybierz go z listy i zmień właściwości. Podgląd jest izolowany od panelu.</p><div class="toolbar" id="elements"></div><div class="grid"><div><label>Element <select id="selected"></select></label><div id="dragList"></div><label>Treść <input id="content"></label><label>Kolor tekstu <input id="color" type="color" value="#111111"></label><label>Tło <input id="bg" type="color" value="#ffffff"></label><label>Rozmiar tekstu (px) <input id="font" type="number" min="8" max="120" value="16"></label><label>Padding (px) <input id="pad" type="number" min="0" max="100" value="8"></label><label>Szerokość <input id="width" placeholder="np. 80%"></label><label>Zaokrąglenie (px) <input id="radius" type="number" min="0" max="100" value="0"></label><button id="apply">Zastosuj</button> <button id="up">↑</button> <button id="down">↓</button> <button id="remove">Usuń</button></div><iframe id="preview" sandbox title="Podgląd graficzny"></iframe></div></section>
 <section id="architecture" aria-labelledby="architectureTitle" hidden>
   <h2 id="architectureTitle" tabindex="-1">Architektura</h2>
   <p id="architectureAccess" role="status">Sprawdzanie dostępu do Architektury…</p>
@@ -252,7 +252,7 @@ const setAccountTab=(tab,focus=true)=>{
   if(active&&focus)button.focus();
  }
  history.replaceState(null,'',accountPath+(isAccess?'dostep':'konto'));
- if(isAccess)viewMembers();
+ if(isAccess){viewMembers();showGuestInvites();}
 };
 function openAccount(tab='konto',focus=true){
  if(!hosted||!capabilities.manage)return;
@@ -495,17 +495,54 @@ $('memberPairCode').onclick=async()=>{
 };
 $('memberProfileLink').onclick=()=>{location.hash='moj-profil';studioLanding();};
 let pendingGuestInvite=null;
-async function guestOwnerCall(action,id,permissions){
+async function guestOwnerCall(action,id,permissions,labels){
  if(!hosted||!capabilities.manage)throw Error('Brak dostępu.');
- const r=await fetch('/api/studio-guest-invites',action?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,id,permissions})}:{cache:'no-store'});
+ const r=await fetch('/api/studio-guest-invites',action?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,id,permissions,labels})}:{cache:'no-store'});
  const data=await r.json();if(!r.ok)throw Error(data.error||'Nie udało się zmienić zaproszeń.');return data;
 }
 const typeInvitation=flag=>flag?'Architektura z Qwen':'Standardowe';
+let guestNameFields=new Map(),suggestedGuestNames=new Map();
+function readGuestNameSuggestion(){
+ const m=location.hash.match(/^#nazwy-zaproszen=(.{1,350})$/);
+ if(!m)return;
+ // Names in this private link are a draft, never automatically saved or sent.
+ const entries=[];
+ try{
+  for(const entry of m[1].split(',')){
+   const i=entry.indexOf(':'),id=Number(entry.slice(0,i)),label=decodeURIComponent(entry.slice(i+1));
+   if(!Number.isSafeInteger(id)||id<8000000000000000||i<1||!label.trim()||label.length>48||/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(label))return;
+   entries.push([id,label.trim()]);
+  }
+ }catch{return;}
+ if(entries.length<1||entries.length>2||new Set(entries.map(([id])=>id)).size!==entries.length)return;
+ suggestedGuestNames=new Map(entries);
+ try{sessionStorage.setItem('s8-studio-name-prefill',JSON.stringify(entries));}catch{}
+ history.replaceState(null,'',accountPath+'dostep');
+}
+function restoreGuestNameSuggestion(){
+ if(suggestedGuestNames.size)return;
+ try{const saved=JSON.parse(sessionStorage.getItem('s8-studio-name-prefill')||'[]');if(Array.isArray(saved))suggestedGuestNames=new Map(saved);}catch{}
+}
+$('saveGuestNames').onclick=async()=>{
+ const b=$('saveGuestNames');
+ b.disabled=true;
+ try{
+  const labels=[...guestNameFields.entries()].map(([id,input])=>({id,label:input.value}));
+  if(!labels.length)return;
+  await guestOwnerCall('labels',undefined,undefined,labels);
+  suggestedGuestNames.clear();
+  try{sessionStorage.removeItem('s8-studio-name-prefill');}catch{}
+  await showGuestInvites();
+  $('guestLinksStatus').textContent='Zapisano nazwy. Linki i uprawnienia bez zmian.';
+ }catch(e){$('guestLinksStatus').textContent=e.message;}finally{b.disabled=false;}
+};
 async function showGuestInvites(){
  const list=$('guestLinksList');
  try{
   const {items}=await guestOwnerCall();
-  list.replaceChildren();
+  restoreGuestNameSuggestion();
+  list.replaceChildren();guestNameFields=new Map();
+  $('saveGuestNames').hidden=!items.length;
   for(const item of items){
    const row=document.createElement('p'),remove=document.createElement('button');
    row.textContent=typeInvitation(item.coach)+' · '+(item.used?'Aktywne':'Nieużyte')+' · do '+new Date(item.expires).toLocaleString('pl-PL')+' ';
@@ -517,7 +554,11 @@ async function showGuestInvites(){
    };
    const panel=document.createElement('fieldset');
    panel.className='guest-permissions';
-   const legend=document.createElement('legend');legend.textContent=typeInvitation(item.coach);panel.append(legend);
+   const legend=document.createElement('legend');legend.textContent=item.label||typeInvitation(item.coach);panel.append(legend);
+   const nameLabel=document.createElement('label'),nameField=document.createElement('input');
+   nameField.type='text';nameField.maxLength=48;nameField.autocomplete='off';nameField.value=suggestedGuestNames.get(item.id)??item.label??'';
+   nameLabel.textContent='Nazwa zaproszenia';nameLabel.append(nameField);panel.append(nameLabel);
+   guestNameFields.set(item.id,nameField);
    panel.append(row);row.append(remove);
    const fields={};
    for(const [key,name] of [['architecture','Architektura'],['themes','Motywy'],['workshop','Prywatny warsztat'],['qwen','Qwen'],['coach','Projektowanie w Qwen (od północy)']]){
@@ -539,7 +580,7 @@ async function showGuestInvites(){
  }catch(e){$('guestLinksStatus').textContent=e.message;}
 }
 $('refreshGuestLinks').onclick=showGuestInvites;
-$('accountTabAccess').addEventListener('click',showGuestInvites);
+
 $('issueGuestLinks').onclick=async()=>{
  const b=$('issueGuestLinks'),out=$('guestLinksOutput'),status=$('guestLinksStatus');
  b.disabled=true;
@@ -575,6 +616,7 @@ for(const b of document.querySelectorAll('[data-coach]'))b.onclick=()=>{
  field.focus();
 };
 function studioLanding(){
+ if(hosted)readGuestNameSuggestion();
  const query=new URLSearchParams(location.search);
  const guestMatch=location.hash.match(/^#gosc=([a-f0-9]{64})$/);
  if(hosted&&guestMatch){

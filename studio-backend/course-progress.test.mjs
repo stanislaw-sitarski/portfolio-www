@@ -433,6 +433,15 @@ test('two accountless invitations give distinct limited access and a one-time cl
  const listed=await(await read(invitePath,ownerOpts)).json();
  assert.equal(listed.items.length,2);assert.ok(listed.items.every(x=>!('token' in x)&&!('session_hash' in x)));
  const firstId=listed.items.find(x=>x.coach===1).id;
+ const labels=(o,v)=>call(e,invitePath,{...o,body:{action:'labels',labels:v}});
+ assert.equal((await labels(a,[{id:firstId,label:'Prywatna etykieta'}])).status,403);
+ assert.equal((await labels(ownerOpts,[{id:firstId,label:'Prywatna etykieta'},{id:8000000000000000,label:'Nie ma'}])).status,404);
+ assert.equal((await(await read(invitePath,ownerOpts)).json()).items.find(v=>v.id===firstId).label,null);
+ assert.equal((await labels(ownerOpts,[{id:firstId,label:'Prywatna etykieta'}])).status,200);
+ assert.equal((await(await read(invitePath,ownerOpts)).json()).items.find(v=>v.id===firstId).label,'Prywatna etykieta');
+ for(const path of ['/api/session','/api/studio-theme','/api/studio-architecture']){
+  assert.ok(!(await(await read(path,a)).text()).includes('Prywatna etykieta'));
+ }
  const perms={architecture:false,themes:true,workshop:false,qwen:false,coach:true};
  const set=(opts,c)=>call(e,invitePath,{...opts,body:{action:'permissions',id:firstId,permissions:c}});
  assert.equal((await set(a,perms)).status,403);

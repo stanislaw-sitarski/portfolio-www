@@ -188,7 +188,7 @@ test('public Studio shells remain accessible and use the fresh release URLs',asy
   const r=await call(e,path);assert.equal(r.status,200);
   assert.equal(r.headers.get('Content-Type'),(path.endsWith('.mjs')?'text/javascript':'text/html')+'; charset=utf-8');
  }
- assert.ok(calls.every(url=>url.endsWith('?rev=studio-guest-permissions-v1')));
+ assert.ok(calls.every(url=>url.endsWith('?rev=studio-owner-labels-v1')));
 });
 
 test('architecture stays public until local midnight, including its client module',async t=>{
