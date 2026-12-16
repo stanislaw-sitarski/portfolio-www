@@ -1,3 +1,4 @@
+import {handleGuestInvites} from './guest-invites.js';
 import {handleWorkshop} from './private-workshop.js';
 import {initThemeAccounts,cleanThemeAccounts,handleThemeAccounts} from './theme-accounts.js';
 import {handleStudioAiData} from './studio-ai-data.js';
@@ -168,6 +169,7 @@ export class CourseProgress {
     if(input.action==='record'&&result.ok){try{await this.startAlarm();}catch{}}
     return result;
   }
+  if(path==='/guest-invites')return handleGuestInvites(this.storage,input);
   if(path==='/workshop')return handleWorkshop(this.sql,this.storage,input);
   if(path==='/theme-account')return handleThemeAccounts(this,input);
   if(path==='/invite')return this.invite(input);

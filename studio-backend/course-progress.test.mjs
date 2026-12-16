@@ -375,3 +375,66 @@ test('architectural wallpaper links cannot be saved without owner assignment',as
  assert.equal((await tm(e,member,{action:'select',token:plan})).status,403);
  assert.equal((await (await tm(e,owner)).json()).personal,ownerBefore);
 });
+
+test('two accountless invitations give distinct limited access and a one-time claim',async t=>{
+ t.mock.method(Date,'now',()=>Date.parse('2026-12-20T01:00:00Z'));
+ const e=env();await seed(e);
+ const ownerOpts={origin:workerOrigin,cookie:cookie(owner)},opts={origin:workerOrigin};
+ const invitePath='/api/studio-guest-invites',redeemPath='/api/studio-guest-redeem';
+ const issue=(o)=>call(e,invitePath,{...o,body:{action:'issue-pair'}});
+ assert.equal((await issue(opts)).status,403);
+ assert.equal((await issue({...opts,cookie:cookie(member)})).status,403);
+ assert.equal((await issue({...ownerOpts,origin:pages})).status,403);
+ const response=await issue(ownerOpts);assert.equal(response.status,201);
+ const {items}=await response.json();assert.equal(items.length,2);
+ assert.equal(items.filter(a=>a.coach).length,1);assert.notEqual(items[0].token,items[1].token);
+ assert.equal((await issue(ownerOpts)).status,409);
+ const claim=(token,o=opts)=>call(e,redeemPath,{...o,body:{token}});
+ assert.equal((await claim(items[0].token,{...opts,origin:pages})).status,403);
+ assert.equal((await claim(items[0].token,ownerOpts)).status,409);
+ const races=await Promise.all([claim(items[0].token),claim(items[0].token)]);
+ assert.deepEqual(races.map(r=>r.status).sort(),[201,403]);
+ const first=races.find(r=>r.status===201),second=await claim(items[1].token);assert.equal(second.status,201);
+ const invited=r=>({...opts,cookie:r.headers.get('Set-Cookie').split(';',1)[0]});
+ const a=invited(first),b=invited(second);
+ assert.match(first.headers.get('Set-Cookie'),/Secure; HttpOnly; SameSite=Lax/);
+ assert.equal((await claim(items[1].token)).status,403);
+ const read=(p,o)=>call(e,p,{...o,method:'GET'});
+ const aSession=await (await read('/api/session',a)).json(),bSession=await(await read('/api/session',b)).json();
+ assert.equal(aSession.architectureCoach,true);assert.equal(bSession.architectureCoach,false);
+ assert.equal(aSession.guest,true);assert.equal(aSession.capabilities.manage,false);
+ for(const p of ['/api/studio-architecture','/api/studio-architecture/floor-plan.mjs','/api/studio-theme'])
+  for(const o of [a,b])assert.equal((await read(p,o)).status,200);
+ for(const p of ['/api/studio-guest-invites','/api/access','/api/studio-ai-history','/api/studio-script-modules','/api/ai-usage','/api/studio-usage','/api/publish','/api/course-trusted-pair'])
+  assert.equal((await read(p,a)).status,403,p);
+ const wa=(o,body)=>call(e,'/api/studio-workshop',{...o,body:{lang:'html',...body}});
+ const saved=await wa(a,{action:'save',kind:'version',title:'Mój szkic',filename:'a.html',payload:{html:'<h1>Szkic</h1>',css:''}});
+ assert.equal(saved.status,201);
+ assert.equal((await(await wa(a,{action:'list'})).json()).items.length,1);
+ assert.equal((await(await wa(b,{action:'list'})).json()).items.length,0);
+ assert.equal((await call(e,'/api/studio-theme',{...a,body:{action:'select',token:'forest'}})).status,200);
+ assert.equal((await(await read('/api/studio-theme',b)).json()).selected,null);
+ const qwen=[];
+ e.AI={async run(model,input){
+  qwen.push({model,input});
+  return {response:{html:'<h1>Rzut</h1>',css:'',message:'Propozycja',plan:{title:'Pokój',tiles:[[0,0,'door',2]]}}};
+ }};
+ const ask=o=>call(e,'/api/ai',{...o,body:{prompt:'Projekt szkolny',html:'',css:'',mode:'premium'}});
+ const coached=await ask(a),regular=await ask(b);
+ assert.equal(coached.status,200);assert.equal(regular.status,200);
+ assert.deepEqual((await coached.json()).plan.cells[0],{type:'door',rotation:2});assert.equal((await regular.json()).plan,undefined);
+ assert.ok(qwen[0].input.messages[0].content.includes('edytowalny'));
+ assert.ok(!qwen[1].input.messages[0].content.includes('edytowalny'));
+ assert.equal(qwen[0].input.max_tokens,2500);
+ for(let i=0;i<7;i++)assert.equal((await ask(a)).status,200);
+ assert.equal((await ask(a)).status,429);
+ assert.equal(qwen.length,9);
+ const history=await read('/api/studio-ai-history',ownerOpts);assert.deepEqual(await history.json(),{items:[]});
+ const listed=await(await read(invitePath,ownerOpts)).json();
+ assert.equal(listed.items.length,2);assert.ok(listed.items.every(x=>!('token' in x)&&!('session_hash' in x)));
+ const firstId=listed.items.find(x=>x.coach===1).id;
+ assert.equal((await call(e,invitePath,{...ownerOpts,body:{action:'revoke',id:firstId}})).status,200);
+ assert.equal((await read('/api/studio-architecture',a)).status,401);
+ assert.equal((await read('/api/studio-architecture',b)).status,200);
+ assert.equal((await (await issue(ownerOpts)).json()).items.length,1);
+});

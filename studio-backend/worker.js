@@ -1,15 +1,32 @@
+import {guestInviteAction,guestSecretPattern,guestSessionSeconds} from './guest-invites.js';
+import {architecture,floorPlanSource} from '../_studio-private/architecture-content.js';
 import {workshopEndpoint} from './private-workshop.js';
 import {themeChallenge,connectThemePortfolio,studioThemeEndpoint,portfolioThemeEndpoint} from './theme-accounts.js';
 import {scriptModules} from './script-modules.js';
 import {usageForApproved,historyForOwner,collectStudioAiData} from './studio-ai-data.js';
 import {courseEndpoint,studioProgressAction,studioInvitePattern} from './course-progress.js';
 export {CourseProgress} from './course-progress.js';
+const planParts=new Set(['wall','corner','door','window','table','stairs']);
+export function normalizeProposedFloorPlan(value){
+ if(!value||typeof value.title!=='string'||value.title.length>80||!Array.isArray(value.tiles)||value.tiles.length<1||value.tiles.length>80)return null;
+ const cells=Array(80).fill(null);
+ for(const tile of value.tiles){
+  if(!Array.isArray(tile)||tile.length!==4)return null;
+  const [x,y,type,rotation]=tile;
+  if(!Number.isInteger(x)||x<0||x>9||!Number.isInteger(y)||y<0||y>7||!planParts.has(type)||!Number.isInteger(rotation)||rotation<0||rotation>3||cells[y*10+x])return null;
+  cells[y*10+x]={type,rotation};
+ }
+ return {title:value.title,cells};
+}
+
 const repo='stanislaw-sitarski/stanislaw-sitarski.github.io',owner='stanislaw-sitarski',ownerId=326405309;
 const json=(v,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'no-store'}});
 const cookie=(n,v,max)=>n+'='+v+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+max;
 const random=()=>crypto.randomUUID()+crypto.randomUUID();
 const gh=(path,token,options={})=>fetch('https://api.github.com'+path,{...options,headers:{Accept:'application/vnd.github+json',...(token?{Authorization:'Bearer '+token}:{}),'User-Agent':'S8t1a3-Studio','X-GitHub-Api-Version':'2022-11-28',...(options.headers||{})}});
 // Scope is evaluated by the Worker on every request, not by HTML or browser state.
+const architectureCutover=Date.parse('2026-12-16T23:00:00Z');
+const architectureIsPublic=()=>Date.now()<architectureCutover;
 const loginPattern=/^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/i;
 const isGitHubId=id=>Number.isSafeInteger(id)&&id>0;
 const isOwner=s=>Boolean(s&&s.login===owner&&(s.id===ownerId||s.id===undefined));
@@ -130,7 +147,6 @@ if(p==='/')return Response.redirect(u.origin+'/studio/',302);
 const studioFiles = {
  '/studio/':'text/html',
  '/studio/cpp.html':'text/html',
- '/studio/floor-plan.mjs':'text/javascript',
  '/studio/cpp.css':'text/css',
  '/studio/cpp-ui.mjs':'text/javascript',
  '/studio/cpp-modules.mjs':'text/javascript',
@@ -145,7 +161,7 @@ const studioFiles = {
 if(Object.hasOwn(studioFiles,p)){
  if(req.method!=='GET'&&req.method!=='HEAD')return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
  // Version the public origin cache key so new theme code and CSS arrive together.
- const rev=p==='/studio/'||p==='/studio/floor-plan.mjs'?'?rev=studio-floor-film-v1':p==='/studio/cpp.html'?'?rev=studio-arch-entry-v1':p==='/assets/theme-market.js'||p==='/assets/theme-market.css'?'?rev=arch-themes-v1':p==='/studio/cpp-ui.mjs'||p==='/studio/workshop.mjs'||p==='/studio/project-review.mjs'||p==='/studio/workshop.css'?'?rev=studio-workshop-v2':'';
+ const rev=p==='/studio/'||p==='/studio/cpp.html'||p==='/studio/cpp-ui.mjs'?'?rev=studio-guest-invites-v6':p==='/assets/theme-market.js'||p==='/assets/theme-market.css'?'?rev=arch-themes-v1':p==='/studio/workshop.mjs'||p==='/studio/project-review.mjs'||p==='/studio/workshop.css'?'?rev=studio-workshop-v2':'';
  const r=await fetch('https://stanislaw-sitarski.github.io'+p+rev,{method:req.method});
  return new Response(req.method==='HEAD'?null:r.body,{status:r.status,headers:{'Content-Type':studioFiles[p]+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 }
@@ -215,13 +231,66 @@ if(p==='/auth/callback'&&req.method==='GET'){
  return new Response(null,{status:302,headers});
 }
 if(!p.startsWith('/api/'))return json({error:'Nie znaleziono'},404);
-if(p==='/api/session'&&req.method==='GET'&&!sessionCookie(c.studio_session))return json({login:null,capabilities:{ai:false,publish:false,manage:false,bridge:false,usage:false}});
+const architecturePath=p==='/api/studio-architecture'||p==='/api/studio-architecture/floor-plan.mjs';
+function serveArchitecture(){
+ if(req.method!=='GET'&&req.method!=='HEAD')return new Response(null,{status:405,headers:{Allow:'GET, HEAD','Cache-Control':'no-store'}});
+ const code=p.endsWith('.mjs');
+ return new Response(req.method==='HEAD'?null:code?floorPlanSource:JSON.stringify(architecture),{
+  headers:{'Cache-Control':'private, no-store','Content-Type':(code?'text/javascript':'application/json')+'; charset=utf-8','X-Content-Type-Options':'nosniff'},
+ });
+}
+if(p==='/api/studio-architecture-access'&&req.method==='GET')return json({public:architectureIsPublic()});
+if(architecturePath&&architectureIsPublic())return serveArchitecture();
+const guestCookie=c.studio_guest;
+if(p==='/api/session'&&req.method==='GET'&&!sessionCookie(c.studio_session)&&!guestSecretPattern.test(guestCookie))return json({login:null,capabilities:{ai:false,publish:false,manage:false,bridge:false,usage:false}});
 if(!env.SESSIONS)return json({error:'Logowanie Studio nie jest skonfigurowane.'},503);
-const session=await getStudioSession(env,c),caps=await resolveStudioAccess(env,session);
-if(p==='/api/session'&&req.method==='GET')return json({login:caps.ai?session.login:null,capabilities:caps});
-if(p==='/api/logout'&&req.method==='POST'&&req.headers.get('Origin')===u.origin){if(session)await env.SESSIONS.delete('session:'+c.studio_session);return new Response('{}',{headers:{'Set-Cookie':cookie('studio_session','',0),'Cache-Control':'no-store','Content-Type':'application/json'}})}
+const githubSession=await getStudioSession(env,c);
+async function inviteBody(){
+ if(!/^application\/json(?:;|$)/i.test(req.headers.get('Content-Type')||'')||!req.body)return null;
+ const reader=req.body.getReader(),dec=new TextDecoder();let size=0,text='';
+ for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>512){await reader.cancel();return null;}text+=dec.decode(value,{stream:true});}
+ try{return JSON.parse(text+dec.decode());}catch{return null;}
+}
+if(p==='/api/studio-guest-invites'){
+ if(!isOwner(githubSession)||githubSession.id!==ownerId)return json({error:'Tylko właściciel może zarządzać zaproszeniami.'},403);
+ if(req.method==='GET')return guestInviteAction(env,{action:'list'});
+ if(req.method!=='POST'||req.headers.get('Origin')!==u.origin)return json({error:'Niedozwolone żądanie.'},403);
+ const d=await inviteBody();
+ if(d?.action==='issue-pair')return guestInviteAction(env,{action:'issue-pair'});
+ if(d?.action==='revoke')return guestInviteAction(env,{action:'revoke',id:d.id});
+ return json({error:'Nieprawidłowe polecenie.'},400);
+}
+if(p==='/api/studio-guest-redeem'){
+ if(req.method!=='POST'||req.headers.get('Origin')!==u.origin)return json({error:'Niedozwolone żądanie.'},403);
+ const d=await inviteBody();
+ if(!guestSecretPattern.test(d?.token))return json({error:'Niepoprawne zaproszenie.'},400);
+ const current=guestSecretPattern.test(guestCookie)?await guestInviteAction(env,{action:'session',secret:guestCookie}):null;
+ if(githubSession||current?.ok)return json({error:'Otwórz zaproszenie w przeglądarce bez aktywnej sesji Studia.'},409);
+ const r=await guestInviteAction(env,{action:'redeem',token:d.token});
+ if(!r.ok)return r;
+ const {secret}=await r.json();
+ return new Response('{"ok":true}',{status:201,headers:{'Set-Cookie':cookie('studio_guest',secret,guestSessionSeconds),'Cache-Control':'private, no-store','Content-Type':'application/json'}});
+}
+let guest=null;
+if(!githubSession&&guestSecretPattern.test(guestCookie)){
+ const r=await guestInviteAction(env,{action:'session',secret:guestCookie});
+ if(r.ok){guest=await r.json();guest.architectureCoach=guest.architectureCoach===true&&!architectureIsPublic();}
+}
+const session=githubSession||guest;
+const caps=guest?{ai:true,publish:false,manage:false,bridge:false,usage:false}:await resolveStudioAccess(env,session);
+if(p==='/api/session'&&req.method==='GET')return json({login:caps.ai?session.login:null,capabilities:caps,...(guest?{guest:true,architectureCoach:guest.architectureCoach}: {})});
+if(p==='/api/logout'&&req.method==='POST'&&req.headers.get('Origin')===u.origin){
+ if(githubSession)await env.SESSIONS.delete('session:'+c.studio_session);
+ if(guest){const out=await guestInviteAction(env,{action:'logout',secret:guestCookie});if(!out.ok)return out;}
+ const headers=new Headers({'Cache-Control':'no-store','Content-Type':'application/json'});
+ headers.append('Set-Cookie',cookie('studio_session','',0));headers.append('Set-Cookie',cookie('studio_guest','',0));
+ return new Response('{}',{headers});
+}
+const guestRoutes=['/api/studio-architecture','/api/studio-architecture/floor-plan.mjs','/api/studio-workshop','/api/studio-theme','/api/ai'];
+if(guest&&!guestRoutes.includes(p))return json({error:'Zaproszenie nie daje dostępu do tej funkcji.'},403);
 if(!session)return json({error:'Zaloguj się przez GitHub.'},401);
 if(!caps.ai)return json({error:'To konto nie ma dostępu do funkcji prywatnych Studio.'},403);
+if(architecturePath)return serveArchitecture();
 if(p==='/api/studio-script-modules'){
  if(req.method!=='GET')return new Response(null,{status:405,headers:{Allow:'GET','Cache-Control':'no-store'}});
  return json({modules:scriptModules});
@@ -255,10 +324,13 @@ if(req.method!=='POST'||req.headers.get('Origin')!==u.origin)return json({error:
 if(p==='/api/ai'){if(!env.AI)return json({error:'Workers AI nie jest skonfigurowane'},503);const raw=await req.text();if(raw.length>24000)return json({error:'Projekt za duży dla agenta'},413);let input;try{input=JSON.parse(raw);}catch{return json({error:'Nieprawidłowy JSON'},400);}
 if(!input||typeof input!=='object')return json({error:'Nieprawidłowe dane'},400);
 const {prompt,html,css,code,mode,language}=input,cpp=language==='cpp';
-if(typeof prompt!=='string'||!prompt.trim()||prompt.length>4000||(cpp?typeof code!=='string':typeof html!=='string'||typeof css!=='string'))return json({error:'Nieprawidłowe dane'},400);const model=mode==='economy'?'@cf/qwen/qwen3-30b-a3b-fp8':'@cf/qwen/qwen2.5-coder-32b-instruct';let stats=await usage();stats.requests++;stats.unknown++;await env.SESSIONS.put(usageKey,JSON.stringify(stats),{expirationTtl:172800}).catch(()=>{});
+if(typeof prompt!=='string'||!prompt.trim()||prompt.length>4000||(cpp?typeof code!=='string':typeof html!=='string'||typeof css!=='string'))return json({error:'Nieprawidłowe dane'},400);if(guest){
+ const budget=await guestInviteAction(env,{action:'qwen-call',secret:guestCookie});if(!budget.ok)return budget;
+}
+const model=guest||mode==='economy'?'@cf/qwen/qwen3-30b-a3b-fp8':'@cf/qwen/qwen2.5-coder-32b-instruct';let stats=await usage();stats.requests++;stats.unknown++;await env.SESSIONS.put(usageKey,JSON.stringify(stats),{expirationTtl:172800}).catch(()=>{});
 let usageForCounter=null;
 const historyEntry=isOwner(session)&&session.id===ownerId?{prompt,language:cpp?'cpp':'html',summary:'Brak gotowej odpowiedzi.'}:null;
-try{const result=await env.AI.run(model,{messages:[{role:'system',content:cpp?'Jesteś agentem C++17. Odpowiadaj po polsku. Zwróć wyłącznie poprawny JSON z polami code (pełny samodzielny kod C++17, bez znaczników Markdown) i message (krótki opis). Używaj standardowej biblioteki i zachowaj funkcje, których zmiany użytkownik nie zażądał.': 'Jesteś agentem HTML/CSS. Odpowiadaj po polsku. Nie używaj bloków Markdown ani komentarzy poza JSON. Zwróć wyłącznie poprawny JSON z polami html (pełna zawartość body), css (pełny CSS), message (opis). Zachowaj istniejące funkcje i treść, chyba że użytkownik prosi o zmianę. Nie dodawaj skryptów, zdarzeń inline ani zewnętrznych zasobów bez potrzeby.'},{role:'user',content:JSON.stringify(cpp?{prompt,code}:{prompt,html,css})}],max_tokens:8192,temperature:0.2});const tokens=result.usage??result.result?.usage;usageForCounter=tokens;if(Number.isFinite(tokens?.prompt_tokens)&&Number.isFinite(tokens?.completion_tokens)){stats.input+=tokens.prompt_tokens;stats.output+=tokens.completion_tokens;stats.unknown--;await env.SESSIONS.put(usageKey,JSON.stringify(stats),{expirationTtl:172800}).catch(()=>{})}const choice=result.choices?.[0];if(choice?.finish_reason==='length'||result.finish_reason==='length')return json({error:'Model osiągnął limit długości odpowiedzi. Poproś o mniejszą zmianę.'},422);let answer=result.response??choice?.message?.content??result.result?.response??result.output_text;if(Array.isArray(answer))answer=answer.map(x=>typeof x==='string'?x:x.text||'').join('');let d;if(answer&&typeof answer==='object')d=answer;else if(typeof answer==='string'){answer=answer.replace(/<think>[\s\S]*?<\/think>/gi,'').trim();if(answer.includes('</think>'))answer=answer.split('</think>').pop().trim();const first=answer.indexOf('{'),last=answer.lastIndexOf('}');if(first<0||last<first)throw Error('Brak JSON w odpowiedzi modelu');try{d=JSON.parse(answer.slice(first,last+1))}catch{throw Error('Niekompletny lub niepoprawny JSON modelu; spróbuj krótszego polecenia')}}else throw Error('Nieznany format odpowiedzi modelu');if(!d||typeof d!=='object')throw Error('Brak obiektu w odpowiedzi modelu');if(typeof d.message!=='string')d.message='Model przygotował propozycję zmian.';if(historyEntry)historyEntry.summary=d.message;if(cpp){if(typeof d.code!=='string'||!d.code.trim()||d.code.length>64000)throw Error('Brak poprawnego pola code w odpowiedzi');return json({code:d.code,message:d.message});}if(typeof d.html!=='string'||typeof d.css!=='string')throw Error('Brak HTML lub CSS w odpowiedzi');return json({html:d.html,css:d.css,message:d.message})}catch(e){const detail=String(e?.message||'').slice(0,250);return json({error:/quota|limit|neurons|429/i.test(detail)?'Limit lub ograniczenie Workers AI: '+detail:'Błąd odpowiedzi Workers AI: '+detail} ,502)}finally{
+try{const result=await env.AI.run(model,{messages:[{role:'system',content:(cpp?'Jesteś agentem C++17. Odpowiadaj po polsku. Zwróć wyłącznie poprawny JSON z polami code (pełny samodzielny kod C++17, bez znaczników Markdown) i message (krótki opis). Używaj standardowej biblioteki i zachowaj funkcje, których zmiany użytkownik nie zażądał.': 'Jesteś agentem HTML/CSS. Odpowiadaj po polsku. Nie używaj bloków Markdown ani komentarzy poza JSON. Zwróć wyłącznie poprawny JSON z polami html (pełna zawartość body), css (pełny CSS), message (opis). Zachowaj istniejące funkcje i treść, chyba że użytkownik prosi o zmianę. Nie dodawaj skryptów, zdarzeń inline ani zewnętrznych zasobów bez potrzeby.')+(!cpp&&guest?.architectureCoach?' Dla tematów architektonicznych pomagaj w szkolnych projektach: pytaj o wymiary, wyjaśnij założenia, zaproponuj układ pomieszczeń i opcjonalnie edytowalny prosty rzut SVG z drzwiami, oknami, opisami i legendą. Gdy użytkownik chce projekt edytowalny w Układaczu, dodaj obok wymaganych pól klucz plan: {title: tekst do 80 znaków, tiles: [[x,y,typ,obrót], ...]}. x to 0–9, y to 0–7, obrót to całkowite 0–3 w ćwierćobrotach. Typ: wall, corner, door, window, table, stairs. Jedna płytka na pole. Ściana o obrocie 0 jest pozioma; narożnik 0 łączy lewo z dołem. Używaj współrzędnych zeroindeksowych i pokaż sensowne dojścia. Rozróżnij koncepcję od dokumentacji do budowy; nie zatwierdzaj konstrukcji, instalacji, zgodności z przepisami ani bezpieczeństwa.':'' )},{role:'user',content:JSON.stringify(cpp?{prompt,code}:{prompt,html,css})}],max_tokens:guest?2500:8192,temperature:0.2});const tokens=result.usage??result.result?.usage;usageForCounter=tokens;if(Number.isFinite(tokens?.prompt_tokens)&&Number.isFinite(tokens?.completion_tokens)){stats.input+=tokens.prompt_tokens;stats.output+=tokens.completion_tokens;stats.unknown--;await env.SESSIONS.put(usageKey,JSON.stringify(stats),{expirationTtl:172800}).catch(()=>{})}const choice=result.choices?.[0];if(choice?.finish_reason==='length'||result.finish_reason==='length')return json({error:'Model osiągnął limit długości odpowiedzi. Poproś o mniejszą zmianę.'},422);let answer=result.response??choice?.message?.content??result.result?.response??result.output_text;if(Array.isArray(answer))answer=answer.map(x=>typeof x==='string'?x:x.text||'').join('');let d;if(answer&&typeof answer==='object')d=answer;else if(typeof answer==='string'){answer=answer.replace(/<think>[\s\S]*?<\/think>/gi,'').trim();if(answer.includes('</think>'))answer=answer.split('</think>').pop().trim();const first=answer.indexOf('{'),last=answer.lastIndexOf('}');if(first<0||last<first)throw Error('Brak JSON w odpowiedzi modelu');try{d=JSON.parse(answer.slice(first,last+1))}catch{throw Error('Niekompletny lub niepoprawny JSON modelu; spróbuj krótszego polecenia')}}else throw Error('Nieznany format odpowiedzi modelu');if(!d||typeof d!=='object')throw Error('Brak obiektu w odpowiedzi modelu');if(typeof d.message!=='string')d.message='Model przygotował propozycję zmian.';if(historyEntry)historyEntry.summary=d.message;if(cpp){if(typeof d.code!=='string'||!d.code.trim()||d.code.length>64000)throw Error('Brak poprawnego pola code w odpowiedzi');return json({code:d.code,message:d.message});}if(typeof d.html!=='string'||typeof d.css!=='string')throw Error('Brak HTML lub CSS w odpowiedzi');const plan=guest?.architectureCoach?normalizeProposedFloorPlan(d.plan):null;return json({html:d.html,css:d.css,message:d.message,...(plan?{plan}:{})})}catch(e){const detail=String(e?.message||'').slice(0,250);return json({error:/quota|limit|neurons|429/i.test(detail)?'Limit lub ograniczenie Workers AI: '+detail:'Błąd odpowiedzi Workers AI: '+detail} ,502)}finally{
  const job=collectStudioAiData(env,model,usageForCounter,historyEntry);
  if(ctx?.waitUntil)ctx.waitUntil(job);else await job;
 }}

@@ -144,7 +144,10 @@ $('stop').onclick=()=>controller?.abort('cancel');
 function hideProposal(){suggestion=null;$('proposal').hidden=true;$('aiCode').textContent='';}
 async function checkAi(){
   if(location.origin!==origin)return;
-  try{const s=await get('/api/session',{signal:AbortSignal.timeout(8000)});if(s.capabilities?.ai){$('locked').hidden=true;$('loginLink').hidden=true;$('aiControls').hidden=false;}}catch{}
+  get('/api/studio-architecture-access',{signal:AbortSignal.timeout(6000)}).then(v=>{
+   if(v.public===true)document.querySelector('[data-studio-architecture-link]').hidden=false;
+  }).catch(()=>{});
+  try{const s=await get('/api/session',{signal:AbortSignal.timeout(8000)});if(s.capabilities?.ai){document.querySelector('[data-studio-architecture-link]').hidden=false;$('locked').hidden=true;$('loginLink').hidden=true;$('aiControls').hidden=false;}}catch{}
 }
 $('ask').onclick=async()=>{
   const prompt=$('prompt').value.trim(),code=$('code').value;

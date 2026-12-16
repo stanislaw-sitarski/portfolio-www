@@ -153,19 +153,53 @@ test('both theme assets are public via the Studio Worker', async t => {
  }
 });
 
-test('the Studio proxy serves the current HTML entry and floor plan module',async t=>{
- const e=env(),calls=[];
- t.mock.method(globalThis,'fetch',async url=>{
-  calls.push(String(url));return new Response('asset');
- });
- for(const path of ['/studio/','/studio/floor-plan.mjs']){
-  const r=await call(e,path);
-  assert.equal(r.status,200);
-  assert.equal(r.headers.get('Content-Type'),(path.endsWith('.mjs')?'text/javascript':'text/html')+'; charset=utf-8');
-  assert.equal((await call(e,path,{method:'POST'})).status,405);
+test('architecture package and module require a currently approved Studio session',async t=>{
+ t.mock.method(Date,'now',()=>Date.parse('2026-12-17T00:00:01Z'));
+ const e=env();await seed(e);
+ for(const [path,mime,feature] of [
+  ['/api/studio-architecture','application/json','Układacz rzutu'],
+  ['/api/studio-architecture/floor-plan.mjs','text/javascript','mountFloorPlan'],
+ ]){
+  assert.equal((await call(e,path)).status,401);
+  assert.equal((await call(e,path,{user:'other'})).status,403);
+  for(const user of ['owner','scopeLessOwner','member']){
+   const r=await call(e,path,{user});
+   assert.equal(r.status,200);
+   assert.equal(r.headers.get('Content-Type'),mime+'; charset=utf-8');
+   assert.equal(r.headers.get('Cache-Control'),'private, no-store');
+   assert.ok((await r.text()).includes(feature));
+   const h=await call(e,path,{user,method:'HEAD'});
+   assert.equal(h.status,200);assert.equal(await h.text(),'');
+   assert.equal((await call(e,path,{user,method:'POST'})).status,405);
+  }
+  assert.equal((await call(e,path,{method:'HEAD'})).status,401);
  }
- assert.deepEqual(calls,[
-  'https://stanislaw-sitarski.github.io/studio/?rev=studio-floor-film-v1',
-  'https://stanislaw-sitarski.github.io/studio/floor-plan.mjs?rev=studio-floor-film-v1',
- ]);
+ await e.SESSIONS.delete('studio:ai-member:'+memberId);
+ for(const p of ['/api/studio-architecture','/api/studio-architecture/floor-plan.mjs']){
+  assert.equal((await call(e,p,{user:'member'})).status,403);
+ }
+ assert.equal((await call(e,'/studio/floor-plan.mjs')).status,404);
+});
+
+test('public Studio shells remain accessible and use the fresh release URLs',async t=>{
+ const e=env(),calls=[];
+ t.mock.method(globalThis,'fetch',async url=>{calls.push(String(url));return new Response('asset');});
+ for(const path of ['/studio/','/studio/cpp.html','/studio/cpp-ui.mjs']){
+  const r=await call(e,path);assert.equal(r.status,200);
+  assert.equal(r.headers.get('Content-Type'),(path.endsWith('.mjs')?'text/javascript':'text/html')+'; charset=utf-8');
+ }
+ assert.ok(calls.every(url=>url.endsWith('?rev=studio-guest-invites-v6')));
+});
+
+test('architecture stays public until local midnight, including its client module',async t=>{
+ let now=Date.parse('2026-12-16T22:59:59Z');
+ t.mock.method(Date,'now',()=>now);
+ const e=env();
+ assert.deepEqual(await(await call(e,'/api/studio-architecture-access')).json(),{public:true});
+ assert.equal((await call(e,'/api/studio-architecture')).status,200);
+ assert.equal((await call(e,'/api/studio-architecture/floor-plan.mjs')).status,200);
+ now+=1000;
+ assert.deepEqual(await(await call(e,'/api/studio-architecture-access')).json(),{public:false});
+ assert.equal((await call(e,'/api/studio-architecture')).status,401);
+ assert.equal((await call(e,'/api/studio-architecture/floor-plan.mjs')).status,401);
 });

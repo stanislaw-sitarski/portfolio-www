@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFloorPlan} from './floor-plan.mjs';
+import {floorPlanSource} from '../_studio-private/architecture-content.js';
+const {readFloorPlan}=await import('data:text/javascript;base64,'+Buffer.from(floorPlanSource).toString('base64'));
 
 test('restores allowed floor plan blocks, rejecting oversized and malformed saved plans',()=>{
  const cells=Array(80).fill(null),title='Pokój próbny';

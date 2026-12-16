@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {createHash} from 'node:crypto';
+import {handleGuestInvites} from './guest-invites.js';
+
+test('scheduled links do not work early, are accepted only once, and do not resurrect',async t=>{
+ const db=new DatabaseSync(':memory:');
+ const storage={sql:{exec(q,...params){const rows=db.prepare(q).all(...params);return {toArray(){return rows;}};}},transactionSync(fn){db.exec('BEGIN');try{const result=fn();db.exec('COMMIT');return result;}catch(e){db.exec('ROLLBACK');throw e;}}};
+ const tokens=['a'.repeat(64),'b'.repeat(64)];
+ const start=Date.parse('2026-12-16T23:00:00Z');
+ const seat=8000000000000010;
+ const schedule={key:'fixture-seats',startsAt:start,expiresAt:start+43200000,seats:tokens.map((token,i)=>({id:seat+i,coach:1-i,hash:createHash('sha256').update(token).digest('hex')}))};
+ let now=start-1000;t.mock.method(Date,'now',()=>now);
+ const action=(body)=>handleGuestInvites(storage,body,schedule);
+ const redeem=token=>action({action:'redeem',token});
+ assert.equal((await redeem(tokens[0])).status,403);
+ assert.deepEqual((await(await action({action:'list'})).json()).items,[]);
+ now=start;
+ const results=await Promise.all([redeem(tokens[0]),redeem(tokens[0])]);
+ assert.deepEqual(results.map(r=>r.status).sort(),[201,403]);
+ const secret=(await results.find(r=>r.ok).json()).secret;
+ const a=await(await action({action:'session',secret})).json();
+ assert.equal(a.architectureCoach,true);
+ assert.equal((await action({action:'revoke',id:seat})).status,200);
+ assert.equal((await redeem(tokens[0])).status,403);
+ assert.equal((await action({action:'session',secret})).status,401);
+ const b=await(await action({action:'list'})).json();
+ assert.deepEqual(b.items.map(({id,coach})=>({id,coach})),[{id:seat+1,coach:0}]);
+ now=schedule.expiresAt+1;assert.equal((await redeem(tokens[1])).status,403);
+});

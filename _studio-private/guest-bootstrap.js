@@ -1,0 +1,2 @@
+// Scheduled seats. Only SHA-256 digests are bundled; never embed invitation links or names.
+export const scheduledGuestSeats = {"key":"2026-12-17-studio-guest-seats-v1","startsAt":0,"expiresAt":1797721200000,"seats":[{"id":8213439416967276,"coach":1,"hash":"145a415f3c2dcc966e573ec5ab7d09f81c57f0fff972dd8f36b6ba45019c866a"},{"id":8021522751635902,"coach":0,"hash":"fcf6f82d15c93ff79b3745431ee984d70bc83655180ef6d4238cbf00d5983da1"}]};
