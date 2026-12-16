@@ -166,7 +166,7 @@ test('script marketplace checks the approved account on each request',async()=>{
 test('both theme assets are public via the Studio Worker', async t => {
  const e=env();
  t.mock.method(globalThis,'fetch',async url=>{
-  assert.match(String(url),/^https:\/\/stanislaw-sitarski\.github\.io\/assets\/theme-market\.(css|js)\?rev=private-blueprints-v1$/);
+  assert.match(String(url),/^https:\/\/stanislaw-sitarski\.github\.io\/assets\/theme-market\.(css|js)\?rev=private-blueprint-bg-v2$/);
   return new Response('asset');
  });
  for(const [file,mime] of [['theme-market.css','text/css'],['theme-market.js','text/javascript']]){

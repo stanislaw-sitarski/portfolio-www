@@ -105,20 +105,39 @@
  }
 
  const privateThemeIds=new Set(['owner-bluef15','owner-blueb52','owner-blue747','owner-bluef14','owner-blueconcorde','owner-bluerally','owner-bluepikes','owner-bluewheel','owner-bluerunway']);
- let blueprintRun=0, blueprintObjectUrl=null;
+ let blueprintRun=0, blueprintObjectUrl=null, blueprintId=null;
+ let notice=null;
+ function blueprintNotice(message,missing=false){
+  if(!notice)return;
+  notice.hidden=!message;
+  notice.firstElementChild.textContent=message;
+  notice.lastElementChild.textContent=missing?'Wgraj prywatny pakiet':'Sprawdź prywatne plansze';
+ }
  async function usePrivateBlueprint(theme,revision){
+  const current=()=>revision===blueprintRun&&root.dataset.theme===theme.id&&account;
+  let objectUrl;
   try{
    const url=worker+'/api/private-blueprints?id='+encodeURIComponent(theme.id);
    const r=method==='studio'?await fetch(url,{cache:'no-store'}):await themeCall('blueprint',method,{themeId:theme.id});
-   if(!r.ok||r.headers.get('Content-Type')!=='image/webp')return;
-   const picture=await r.blob();
-   if(revision!==blueprintRun||root.dataset.theme!==theme.id||!account)return;
-   blueprintObjectUrl=URL.createObjectURL(picture);
+   if(!current())return;
+   if(r.status===404){blueprintNotice('Kolory motywu są aktywne, ale na koncie brakuje grafiki tła.',true);return;}
+   if(!r.ok||r.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()!=='image/webp')throw Error();
+   objectUrl=URL.createObjectURL(await r.blob());
+   const img=new Image();
+   img.src=objectUrl;await img.decode();
+   if(!current())return;
+   blueprintObjectUrl=objectUrl;objectUrl=null;
    root.style.setProperty('--theme-motif','url("'+blueprintObjectUrl+'")');
-  }catch{}
+   blueprintNotice('');
+  }catch{if(current())blueprintNotice('Nie udało się wczytać grafiki tła.');}
+  finally{if(objectUrl)URL.revokeObjectURL(objectUrl);}
  }
  const show = theme => {
+  const privateSelected=account&&method&&privateThemeIds.has(theme.id);
+  if(privateSelected&&blueprintObjectUrl&&blueprintId===theme.id)return;
   const revision=++blueprintRun;
+  blueprintId=privateSelected?theme.id:null;
+  blueprintNotice('');
   root.style.removeProperty('--theme-motif');
   if(blueprintObjectUrl){URL.revokeObjectURL(blueprintObjectUrl);blueprintObjectUrl=null;}
 
@@ -128,7 +147,7 @@
   delete root.dataset.themeWallpaper;
   if(theme.id==='default'){delete root.dataset.theme;return;}
   root.dataset.theme=theme.id;
-  if(account&&method&&privateThemeIds.has(theme.id))void usePrivateBlueprint(theme,revision);
+  if(privateSelected)void usePrivateBlueprint(theme,revision);
   if(theme.palette){
    variables.forEach((v,i)=>root.style.setProperty('--theme-'+v,theme.palette[i]));
    root.style.colorScheme=theme.scheme;
@@ -252,6 +271,16 @@
   const status = document.createElement('p');
   status.className = 'theme-market-status';
   status.setAttribute('role','status');
+  notice=document.createElement('p');
+  notice.className='theme-blueprint-notice';
+  notice.setAttribute('role','status');
+  notice.hidden=true;
+  const importLink=document.createElement('a');
+  importLink.href=worker+'/studio/prywatne-plansze';
+  importLink.target='_blank';importLink.rel='noopener';
+  notice.append(document.createElement('span'),' ',importLink);
+  const main=document.querySelector('main');
+  if(main)main.before(notice);else document.body.prepend(notice);
   document.body.append(dialog,status);
   let opener;
   for (const trigger of triggers) {

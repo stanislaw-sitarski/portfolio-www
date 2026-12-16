@@ -198,7 +198,7 @@ html[data-theme=owner-bluewheel]{color-scheme:dark;--theme-base:#0b182c;--theme-
 [data-palette=owner-bluerunway]{--p-base:#0b1725;--p-panel:#142b41;--p-accent:#c0e8ff}
 html[data-theme=owner-bluerunway]{color-scheme:dark;--theme-base:#0b1725;--theme-panel:#142b41;--theme-card:#142b41;--theme-input:#0b1725;--theme-border:color-mix(in srgb,#c0e8ff 49%,#0b1725);--theme-text:#f2f7ff;--theme-muted:#c6d3e2;--theme-accent:#c0e8ff;--theme-selected:color-mix(in srgb,#c0e8ff 12%,#142b41);--theme-string:#abecc1;--theme-keyword:#e6c6ff;--theme-number:#ffda8f;--theme-error:#ffb6ac;--theme-motif:none}
 
-/* Existing public blueprint drawings, presented on a dark grid. */
+/* Private drawings fetched after owner authentication, presented on a dark grid. */
 @media (forced-colors:none){
  html:is([data-theme=owner-bluef15],[data-theme=owner-blueb52],[data-theme=owner-blue747],[data-theme=owner-bluef14],[data-theme=owner-blueconcorde],[data-theme=owner-bluerally],[data-theme=owner-bluepikes],[data-theme=owner-bluewheel],[data-theme=owner-bluerunway]) body{
   min-height:100vh;isolation:isolate;
@@ -242,3 +242,8 @@ html[data-theme=owner-bluerunway]{color-scheme:dark;--theme-base:#0b1725;--theme
 @media (forced-colors:none){
  html:is([data-theme=owner-blue747],[data-theme=owner-bluef14],[data-theme=owner-blueconcorde]) body::before{filter:none;mix-blend-mode:normal}
 }
+
+.theme-blueprint-notice{margin:0 auto 12px;padding:9px 13px;border:1px solid var(--theme-border,#54718e);border-radius:8px;
+ background:var(--theme-base,#102033);color:var(--theme-text,#eef7ff);font-size:.875rem;max-width:70rem}
+.theme-blueprint-notice[hidden]{display:none}
+.theme-blueprint-notice a{color:var(--theme-accent,#9cdaff);text-decoration:underline}
