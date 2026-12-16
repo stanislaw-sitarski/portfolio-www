@@ -1,0 +1,144 @@
+const cols=10,rows=8,unit=32;
+const key='s8-floor-plan-v1';
+const blank=()=>Array(cols*rows).fill(null);
+const parts={
+ wall:{name:'Ściana',shape:'<path d="M0 16h32" fill="none" stroke="#243445" stroke-width="5"/>'},
+ corner:{name:'Narożnik',shape:'<path d="M0 16h16v16" fill="none" stroke="#243445" stroke-width="5"/>'},
+ door:{name:'Drzwi',shape:'<path d="M0 16h4m24 0h4" stroke="#243445" stroke-width="5"/><path d="M4 16V4a12 12 0 0 1 12 12h12" fill="none" stroke="#9a4a1b" stroke-width="2"/>'},
+ window:{name:'Okno',shape:'<path d="M0 16h5m22 0h5" stroke="#243445" stroke-width="5"/><path d="M5 13h22v6H5zM5 16h22" fill="none" stroke="#07588c" stroke-width="2"/>'},
+ table:{name:'Stół',shape:'<rect x="7" y="9" width="18" height="14" rx="3" fill="#dddff4" stroke="#56468d" stroke-width="2"/>'},
+ stairs:{name:'Schody',shape:'<path d="M7 4h18v24H7Zm0 6h18M7 16h18M7 22h18" fill="none" stroke="#394a61" stroke-width="2"/>'},
+};
+const svgNS='http://www.w3.org/2000/svg';
+function tileMarkup(cell){
+ if(!cell)return '';
+ return (cell.rotation?'<g transform="rotate('+cell.rotation*90+' 16 16)">':'')+parts[cell.type].shape+(cell.rotation?'</g>':'');
+}
+function sample(){
+ const cells=blank(),put=(x,y,type,rotation=0)=>{cells[y*cols+x]={type,rotation};};
+ for(let x=2;x<=7;x++){put(x,1,x===5?'window':'wall');put(x,6,x===6?'door':'wall');}
+ for(let y=2;y<=5;y++){put(1,y,'wall',1);put(8,y,'wall',1);}
+ put(1,1,'corner',3);put(8,1,'corner');put(1,6,'corner',2);put(8,6,'corner',1);
+ put(4,4,'table');put(7,4,'stairs');
+ return cells;
+}
+export function readFloorPlan(raw){
+ try{
+  const {title,cells}=JSON.parse(raw);
+  if(typeof title!=='string'||title.length>80||!Array.isArray(cells)||cells.length!==rows*cols)return null;
+  if(!cells.every(c=>c===null||(typeof c==='object'&&Object.hasOwn(parts,c.type)&&Number.isInteger(c.rotation)&&c.rotation>=0&&c.rotation<4)))return null;
+  return {title,cells:cells.map(c=>c?{type:c.type,rotation:c.rotation}:null)};
+ }catch{return null;}
+}
+function svgPlan(cells,doc){
+ const svg=doc.createElementNS(svgNS,'svg');
+ svg.setAttribute('viewBox','0 0 '+cols*unit+' '+rows*unit);
+ svg.setAttribute('role','img');
+ svg.setAttribute('aria-label','Rzut pomieszczeń narysowany na siatce');
+ svg.setAttribute('style','display:block;width:100%;max-width:680px;height:auto;margin:0 auto');
+ let markup='<rect width="320" height="256" fill="#fff"/><path d="';
+ for(let i=0;i<=cols;i++)markup+='M'+i*unit+' 0v256';
+ for(let i=0;i<=rows;i++)markup+='M0 '+i*unit+'h320';
+ markup+='" fill="none" stroke="#d6e0e6" stroke-width="1"/>';
+ cells.forEach((c,i)=>{if(c)markup+='<g transform="translate('+i%cols*unit+' '+Math.floor(i/cols)*unit+')">'+tileMarkup(c)+'</g>';});
+ svg.innerHTML=markup;
+ return svg;
+}
+export function mountFloorPlan(root,{insert}){
+ const doc=root.ownerDocument,win=doc.defaultView;
+ let saved;try{saved=readFloorPlan(win.localStorage.getItem(key));}catch{}
+ let cells=saved?.cells??blank(),tool='wall',rotation=0,last=0;
+ const history=[],get=s=>root.querySelector(s),title=get('#floorPlanTitle'),board=get('.fp-board'),status=get('.fp-status');
+ const undo=get('[data-floor-undo]'),print=get('[data-floor-print]'),toStudio=get('[data-floor-insert]');
+ const tools=[...root.querySelectorAll('[data-floor-tool]')];
+ title.value=saved?.title??'';
+ const stateMessage=(msg)=>{status.textContent=msg;};
+ const name=type=>parts[type]?.name??'Gumka';
+ const persist=()=>{
+  try{win.localStorage.setItem(key,JSON.stringify({title:title.value,cells}));return true;}catch{return false;}
+ };
+ function note(text){stateMessage(text+(persist()?'':' Nie można zapisać lokalnie; wydrukuj przed zamknięciem karty.'));}
+ const build=(tag,className)=>{
+  const el=doc.createElement(tag);el.className=className;return el;
+ };
+ const buttons=[];
+ function setFocus(pos){
+  buttons[last].tabIndex=-1;last=pos;buttons[pos].tabIndex=0;buttons[pos].focus();
+ }
+ for(let y=0;y<rows;y++){
+  const row=build('div','fp-row');row.setAttribute('role','row');
+  for(let x=0;x<cols;x++){
+   const index=y*cols+x;
+   const cell=build('button','fp-cell');cell.type='button';cell.tabIndex=index===0?0:-1;
+   cell.setAttribute('role','gridcell');
+   cell.addEventListener('focus',()=>{buttons[last].tabIndex=-1;last=index;cell.tabIndex=0;});
+   cell.addEventListener('click',()=>place(index));
+   cell.addEventListener('keydown',e=>{
+    const pos={ArrowLeft:x>0?index-1:index,ArrowRight:x+1<cols?index+1:index,ArrowUp:y>0?index-cols:index,ArrowDown:y+1<rows?index+cols:index,Home:y*cols,End:y*cols+cols-1}[e.key];
+    if(typeof pos==='number'){e.preventDefault();setFocus(pos);}
+   });
+   buttons.push(cell);row.append(cell);
+  }
+  board.append(row);
+ }
+ const position=i=>'Wiersz '+(Math.floor(i/cols)+1)+', kolumna '+(i%cols+1);
+ function render(i){
+  const cell=cells[i],button=buttons[i];
+  button.replaceChildren();
+  if(cell){
+   const svg=doc.createElementNS(svgNS,'svg');
+   svg.setAttribute('viewBox','0 0 32 32');svg.setAttribute('focusable','false');svg.setAttribute('aria-hidden','true');
+   svg.innerHTML=tileMarkup(cell);button.append(svg);
+  }
+  const label=position(i)+': '+(cell?name(cell.type)+(cell.rotation?' · '+cell.rotation*90+'°':''):'puste');
+  button.setAttribute('aria-label',label);
+ }
+ function controls(){
+  undo.disabled=!history.length;
+  print.disabled=toStudio.disabled=!cells.some(Boolean);
+  for(const btn of tools)btn.setAttribute('aria-pressed',String(btn.dataset.floorTool===tool));
+  get('[data-floor-rotate]').disabled=tool==='erase';
+  const swatch=get('.fp-active');
+  swatch.textContent=name(tool)+(tool==='erase'?'':' · '+rotation*90+'°');
+ }
+ function checkpoint(){
+  history.push(cells.slice());
+  if(history.length>35)history.shift();
+ }
+ function place(i){
+  const prev=cells[i],next=tool==='erase'?null:{type:tool,rotation};
+  if((!prev&&!next)||(next&&prev?.type===next.type&&prev.rotation===next.rotation))return;
+  checkpoint();cells[i]=next;render(i);controls();
+  note(position(i)+': '+(next?name(next.type)+' wstawiono.':'wyczyszczono.'));
+ }
+ function replace(value,text){
+  checkpoint();cells=value;buttons.forEach((_,i)=>render(i));controls();note(text);
+ }
+ tools.forEach(btn=>btn.addEventListener('click',()=>{tool=btn.dataset.floorTool;controls();}));
+ get('[data-floor-rotate]').addEventListener('click',()=>{rotation=(rotation+1)%4;controls();});
+ undo.addEventListener('click',()=>{
+  if(!history.length)return;
+  cells=history.pop();buttons.forEach((_,i)=>render(i));controls();note('Cofnięto zmianę.');
+ });
+ get('[data-floor-clear]').addEventListener('click',()=>{if(cells.some(Boolean)&&win.confirm('Wyczyścić siatkę? Zmianę można cofnąć.'))replace(blank(),'Siatka wyczyszczona.');});
+ get('[data-floor-sample]').addEventListener('click',()=>{if(!cells.some(Boolean)||win.confirm('Zastąpić bieżący schemat przykładem? Zmianę można cofnąć.'))replace(sample(),'Wczytano przykładowy pokój.');});
+ title.addEventListener('input',persist);
+ function sheet(){
+  const out=build('article','fp-output');
+  const heading=doc.createElement('h2');heading.textContent=title.value.trim()||'Schemat pomieszczeń';
+  const legend=doc.createElement('p');legend.textContent='Legenda: gruba linia − ściana, łuk − drzwi, podwójna linia − okno.';
+  const disclaimer=doc.createElement('p');disclaimer.textContent='Schemat poglądowy. Nie jest dokumentacją techniczną ani wydrukiem w skali.';
+  out.append(heading,svgPlan(cells,doc),legend,disclaimer);
+  return out;
+ }
+ print.addEventListener('click',()=>{
+  if(!cells.some(Boolean))return;
+  doc.body.querySelector('.fp-print-sheet')?.remove();
+  const out=sheet();out.classList.add('fp-print-sheet');
+  doc.body.append(out);doc.body.classList.add('fp-printing');
+  win.addEventListener('afterprint',()=>{out.remove();doc.body.classList.remove('fp-printing');},{once:true});
+  win.print();
+ });
+ toStudio.addEventListener('click',()=>{if(cells.some(Boolean))insert(sheet().outerHTML);});
+ buttons.forEach((_,i)=>render(i));controls();
+}

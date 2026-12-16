@@ -152,3 +152,20 @@ test('both theme assets are public via the Studio Worker', async t => {
   assert.equal((await call(e,path,{method:'POST'})).status,405);
  }
 });
+
+test('the public floor plan module uses the same cache version as HTML Studio',async t=>{
+ const e=env(),calls=[];
+ t.mock.method(globalThis,'fetch',async url=>{
+  calls.push(String(url));return new Response('asset');
+ });
+ for(const path of ['/studio/','/studio/floor-plan.mjs']){
+  const r=await call(e,path);
+  assert.equal(r.status,200);
+  assert.equal(r.headers.get('Content-Type'),(path.endsWith('.mjs')?'text/javascript':'text/html')+'; charset=utf-8');
+  assert.equal((await call(e,path,{method:'POST'})).status,405);
+ }
+ assert.deepEqual(calls,[
+  'https://stanislaw-sitarski.github.io/studio/?rev=studio-architecture-v2',
+  'https://stanislaw-sitarski.github.io/studio/floor-plan.mjs?rev=studio-architecture-v2',
+ ]);
+});
