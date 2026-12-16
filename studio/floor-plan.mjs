@@ -149,11 +149,9 @@ export function mountFloorPlan(root,{insert}){
    drag.ghost.append(shapeIcon(drag.cell));root.append(drag.ghost);
    if(drag.source!==null)buttons[drag.source].classList.add('fp-drag-source');
   }
-  // Keep the drop target under the pointer; offset only the visual on touch.
-  const pad=29, offset=e.pointerType==='touch'?(e.clientY>=79?-50:50):0;
-  const clamp=(v,limit)=>Math.max(pad,Math.min(limit-pad,v));
-  drag.ghost.style.left=clamp(e.clientX,win.innerWidth)+'px';
-  drag.ghost.style.top=clamp(e.clientY+offset,win.innerHeight)+'px';
+  // The visual center and the hit-test use the exact same pointer coordinates.
+  drag.ghost.style.left=e.clientX+'px';
+  drag.ghost.style.top=e.clientY+'px';
   drag.ghost.classList.toggle('fp-drop-outside',drag.source!==null&&outsideBoard(e));
   if(drag.over!==null)buttons[drag.over].classList.remove('fp-drop-target');
   drag.over=targetAt(e);

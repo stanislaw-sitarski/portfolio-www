@@ -574,7 +574,7 @@ if(lessonView==='code'||lessonView==='visual'){
   page('architecture');$('architectureTitle').focus();
  });
 
- import('./floor-plan.mjs?rev=studio-drag-preview-v1').then(({mountFloorPlan})=>{
+ import('./floor-plan.mjs?rev=studio-drag-aligned-v1').then(({mountFloorPlan})=>{
   mountFloorPlan($('floorPlan'),{insert:html=>{insert(['Architektura','rzut z klocków',html,'']);page('code');$('html').focus();}});
  }).catch(()=>{$('floorPlan').querySelector('.fp-status').textContent='Nie udało się załadować układacza. Odśwież stronę.';});
 
