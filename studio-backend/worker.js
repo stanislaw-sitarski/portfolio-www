@@ -258,7 +258,7 @@ function serveArchitecture(){
  if(req.method!=='GET'&&req.method!=='HEAD')return new Response(null,{status:405,headers:{Allow:'GET, HEAD','Cache-Control':'no-store'}});
  const code=p.endsWith('.mjs');
  return new Response(req.method==='HEAD'?null:code?floorPlanSource:JSON.stringify(architecture),{
-  headers:{'Cache-Control':'private, no-store','Content-Type':(code?'text/javascript':'application/json')+'; charset=utf-8','X-Content-Type-Options':'nosniff','X-Studio-Revision':'arch-outline-v7'},
+  headers:{'Cache-Control':'private, no-store','Content-Type':(code?'text/javascript':'application/json')+'; charset=utf-8','X-Content-Type-Options':'nosniff','X-Studio-Revision':'arch-json-v8'},
  });
 }
 if(p==='/api/studio-architecture-access'&&req.method==='GET')return json({public:architectureIsPublic()});
@@ -419,8 +419,18 @@ try{
     stats=await usage();stats.requests++;stats.unknown++;
     await env.SESSIONS.put(usageKey,JSON.stringify(stats),{expirationTtl:172800}).catch(()=>{});
    }
-   const messages=[{role:'system',content:architectureInstructions+(issue?' Poprzedni wynik odrzucono: '+issue+' Popraw ten błąd i zwróć jeden kompletny JSON. Zachowaj podane wymiary, położenie otworów i kontekst.':'')},...context,{role:'user',content:JSON.stringify(project)}];
-   const result=await env.AI.run(model,{messages,max_tokens:guest?2500:8192,temperature:attempt?0.05:0.2});
+   const shapeHint=/\b(?:kszta[łl]cie |litery |rzut )?[LU]\b.*(?:wyci[eę]cie|wn[eę]k)|(?:wyci[eę]cie|wn[eę]k).{0,70}\b(?:rogu|[LU])\b/i.test(prompt)
+    ?' To zadanie dotyczy wcięcia: wybierz outline, policz kolejne narożniki, a nie kafle.':'';
+   const editHint=previous&&/(?:usu[ńn]|przenie[śs]|zamurow|zmie[ńn]).{0,60}(?:drzwi|okno)/i.test(prompt)
+    ?' Zmień tylko otwory, użyj editOpenings. Dla prostokąta podawaj nazwę ściany i offset.':'';
+   const useJson=attempt===0&&model==='@cf/qwen/qwen2.5-coder-32b-instruct';
+   const messages=[{role:'system',content:architectureInstructions+shapeHint+editHint+(issue?' Poprzedni wynik odrzucono: '+issue+' Popraw ten błąd i zwróć jeden kompletny JSON. Zachowaj podane wymiary, położenie otworów i kontekst.':'')},...context,{role:'user',content:previous?JSON.stringify(project):prompt}];
+   let result;
+   try{result=await env.AI.run(model,{messages,max_tokens:guest?2500:8192,temperature:attempt?0.05:0.2,...(useJson?{response_format:{type:'json_object'}}:{})});}
+   catch(e){
+    if(useJson&&/json mode|response.format|structured output/i.test(String(e?.message||''))){issue='Nie udało się wymusić JSON. Zwróć sam krótki obiekt JSON bez Markdown.';continue;}
+    throw e;
+   }
    await recordUsage(result);
    const {answer,truncated}=unpack(result);
    const checked=truncated?{error:'Odpowiedź została ucięta. Użyj krótkiego opisu i parametrów room, cross lub outline. Nie wyliczaj kafli obrysu.'}:checkArchitectureAnswer(answer,prompt,normalizeProposedFloorPlan,previous?input.previousPlan:null);

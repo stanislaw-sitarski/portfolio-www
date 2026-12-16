@@ -59,17 +59,26 @@ function alignOpenings(candidate){
  return {...candidate,tiles};
 }
 function openingEdit(value,prior){
- if(!prior||!Array.isArray(prior.tiles)||!Array.isArray(value?.remove)||!Array.isArray(value?.add)||value.remove.length>30||value.add.length>30||!value.remove.length&&!value.add.length)return null;
+ const remove=value?.remove??[],add=value?.add??[],clear=value?.clear??[];
+ if(!prior||!Array.isArray(prior.tiles)||![remove,add,clear].every(x=>Array.isArray(x)&&x.length<=30)||!(remove.length||add.length||clear.length)||!clear.every(t=>opens.has(t)))return null;
  const raw=alignOpenings(prior),by=new Map(raw.tiles.map(t=>[point(t[0],t[1]),t])),seen=new Set();
  const item=(t,len)=>Array.isArray(t)&&t.length===len&&t.slice(0,2).every(n=>Number.isInteger(n)&&n>=0&&n<=79);
- for(const t of value.remove){
+ for(const t of remove){
   if(!item(t,2))return null;
   const key=point(...t),old=by.get(key);
   if(!old||!opens.has(old[2])||seen.has(key))return null;
   seen.add(key);by.set(key,[old[0],old[1],'wall',old[3]%2]);
  }
+ if(clear.length)for(const [key,t] of by)if(clear.includes(t[2]))by.set(key,[t[0],t[1],'wall',t[3]%2]);
+ const boundary=raw.tiles.filter(t=>wallTypes.has(t[2]));
+ const [x0,y0,x1,y1]=extents(boundary);
+ const rectangle=boundary.length===2*(x1-x0+y1-y0)&&boundary.every(([x,y])=>x===x0||x===x1||y===y0||y===y1);
  seen.clear();
- for(const t of value.add){
+ for(let t of add){
+  if(t&&typeof t==='object'&&!Array.isArray(t)&&rectangle&&Number.isInteger(t.offset)){
+   const {wall,offset,type}=t;
+   t=wall==='top'?[x0+offset,y0,type]:wall==='bottom'?[x0+offset,y1,type]:wall==='left'?[x0,y0+offset,type]:wall==='right'?[x1,y0+offset,type]:null;
+  }
   if(!item(t,3))return null;
   const [x,y,type]=t,key=point(x,y),old=by.get(key);
   if(!old||old[2]!=='wall'||!opens.has(type)||seen.has(key))return null;
