@@ -4,19 +4,23 @@ export const architectureInstructions = [
  'Czytaj bieżące polecenie razem z wcześniejszymi wiadomościami i poprzednim rzutem. Zachowuj podane wymiary, strony świata na rysunku i położenie otworów, chyba że użytkownik je zmienia.',
  'Jeśli brakuje istotnej informacji, zadaj jedno konkretne pytanie i zwróć tylko JSON {"message":"pytanie"}. Nie pytaj o informacje już podane. Jeśli dane wystarczą, od razu dołącz projekt.',
  'Dla pojedynczego prostokątnego pomieszczenia z jednymi drzwiami zwróć {"message":"krótki opis założeń","room":{"title":"nazwa","width":4,"depth":4,"door":{"wall":"left","offset":1}}}. Wymiary i offset w metrach; offset mierz w lewo-prawo na ścianach top/bottom i góra-dół na left/right. Offset to początek otworu od pierwszego narożnika. Jeśli drzwi nie zostały określone, możesz podać jawne założenie w wiadomości albo dopytać, jeśli to zmienia układ.',
- 'Dla symetrycznego układu w kształcie plusa użyj cross zamiast ręcznie układać narożniki: {title,center: szerokość kwadratowego środka w metrach,arm: wysunięcie ramienia za krawędź środka w metrach,stairsTop: bool,stairsLeft: bool,windowRight: bool,doorBottom: bool,doubleDoor: bool}. Szerokość ramienia równa się szerokości środka. Przykład: środek 4 × 4 m i ramiona 2 × 4 m dają center 4 i arm 2, czyli obrys 8 × 8 m.',
- 'Gdy użytkownik chce asymetryczny plus, dopasuj orientację przeciwległych ramion do podanego obrysu: do boku środka dodaj osobno wysunięcia dwóch ramion. Nie utożsamiaj wymiaru całego pokoju z wymiarem widoku. Daj opis przyjętej orientacji i użyj plan, nie symetrycznego cross.',
+ 'Dla plusa użyj kompaktowego cross zamiast wyliczać kafle. {title,center,arm,layout,stairsTop,stairsLeft,windowRight,doorBottom,doubleDoor}. center to bok środka, arm to krótszy wymiar ramienia. Brak layout lub layout "symmetric" oznacza ramiona szerokości center i wysunięte o arm. Layout "rotated" oznacza górne i prawe wysunięte o arm, lewe i dolne wysunięte o center. Te ostatnie mają szerokość arm. Dopuszczaj ten wariant tylko jeśli pasuje do żądanej orientacji. W innych orientacjach opisz założenia i użyj plan.',
+ 'Przed odpowiedzią zweryfikuj szerokość = lewa głębokość + szerokość środka + prawa głębokość, analogicznie wysokość. Obrys ma się zamknąć; drzwi i okna zastępują odcinki ścian, nie stoją obok. Nie dodawaj drzwi ani schodów bez polecenia. Jeśli użytkownik dopuszcza dowolne obroty, wybierz pasującą orientację zamiast dopytywać. Gdy wymiary się wykluczają, nie zmieniaj ich po cichu: zapytaj, który wymiar jest ważniejszy.',
+ 'Przykład: "Środek 4×4, ramiona 2×4, symetrycznie, bez drzwi" → {"message":"Obrys 8 × 8 m, bez drzwi.","cross":{"center":4,"arm":2,"layout":"symmetric"}}.',
+ 'Przykład: "Środek 5×5, ramiona 3×5, obrys 13×13, schody na górze i po lewej, panoramiczne okno po prawej, podwójne drzwi na wąskim końcu na dole" → {"message":"Górne i prawe ramię wystają o 3 m, lewe i dolne o 5 m.","cross":{"center":5,"arm":3,"layout":"rotated","stairsTop":true,"stairsLeft":true,"windowRight":true,"doorBottom":true,"doubleDoor":true}}.',
+ 'Przykład: "Prostokąt 6×4, drzwi po lewej, 1 m od górnego rogu" → {"message":"Drzwi są na lewej ścianie.","room":{"width":6,"depth":4,"door":{"wall":"left","offset":1}}}. "Prostokąt 6×4 bez otworów" → {"message":"Rzut bez drzwi i okien.","room":{"width":6,"depth":4,"door":null}}.',
  'Gdy potrzeba kilku pomieszczeń, okien czy mebli, zwróć {"message":"opis","plan":{"title":"nazwa","tiles":[[x,y,typ,obrót],...]}}. Płytki: x i y całkowite od 0 do 79, odpowiednio od lewej i od góry; obrót 0–3 co 90° zgodnie z ruchem wskazówek zegara. Typ: wall, corner, door, doorDouble, window, table, stairs. Jeden element na pole. Ściana 0 jest pozioma; narożnik 0 łączy lewo z dołem. Rzut musi zostawić przejścia.',
  'Jeśli pytanie dotyczy pojęcia, odpisz tekstem w polu message bez rzutu. Plansza jest koncepcją poglądową, nie dokumentacją budowy ani wydrukiem w skali. Nigdy nie twierdź, że zapisałeś lub wstawiłeś rzut — Studio pokaże osobny przycisk.',
 ].join(' ');
 
 export function rectangleTiles(room){
  const width=room?.width,depth=room?.depth,wall=room?.door?.wall,offset=room?.door?.offset;
- if(!Number.isFinite(width)||!Number.isFinite(depth)||width<.5||depth<.5||width>79||depth>79||!['left','right','top','bottom'].includes(wall))return null;
+ const noDoor=room?.door===null;
+ if(!Number.isFinite(width)||!Number.isFinite(depth)||width<.5||depth<.5||width>79||depth>79||(!noDoor&&!['left','right','top','bottom'].includes(wall)))return null;
  const horizontal=wall==='top'||wall==='bottom',side=horizontal?width:depth;
- if(!Number.isFinite(offset)||offset<0||offset>=side)return null;
+ if(!noDoor&&(!Number.isFinite(offset)||offset<0||offset>=side))return null;
  const nx=Math.round(width),ny=Math.round(depth);
- if(nx<1||ny<1||(horizontal?nx:ny)<2)return null;
+ if(nx<1||ny<1||(!noDoor&&(horizontal?nx:ny)<2))return null;
  const x0=Math.max(0,Math.floor((9-nx)/2)),x1=x0+nx,y0=Math.max(0,Math.floor((9-ny)/2)),y1=y0+ny;
  const span=horizontal?nx:ny,at=Math.min(span-1,Math.max(1,Math.round(offset)));
  const tiles=[[x0,y0,'corner',3],[x1,y0,'corner',0],[x0,y1,'corner',2],[x1,y1,'corner',1]];
@@ -30,8 +34,8 @@ export function rectangleTiles(room){
  }
  const directions={left:'lewa',right:'prawa',top:'górna',bottom:'dolna'};
  const title=typeof room.title==='string'&&room.title.trim()?room.title.trim().slice(0,80):'Rzut pokoju';
- const note=nx!==width||ny!==depth||at!==offset?' Na siatce, po zaokrągleniu: '+nx+' × '+ny+' pól, drzwi '+at+' pól od narożnika.':'';
- return {title,tiles,caption:'Wymiary: '+width+' × '+depth+' m. Drzwi: '+directions[wall]+' ściana, '+offset+' m od narożnika. 1 pole = 1 × 1 m.'+note};
+ const note=nx!==width||ny!==depth||(!noDoor&&at!==offset)?' Na siatce, po zaokrągleniu: '+nx+' × '+ny+' pól'+(noDoor?'.':', drzwi '+at+' pól od narożnika.') : '';
+ return {title,tiles,caption:'Wymiary: '+width+' × '+depth+' m. '+(noDoor?'Bez drzwi.':'Drzwi: '+directions[wall]+' ściana, '+offset+' m od narożnika.')+' 1 pole = 1 × 1 m.'+note};
 }
 
 function traceOutline(corners){
@@ -51,6 +55,8 @@ function traceOutline(corners){
 
 export function crossTiles(value){
  const center=value?.center,arm=value?.arm;
+ if(value?.layout==='rotated')return asymmetricCross(value);
+ if(value?.layout!==undefined&&value.layout!=='symmetric')return null;
  if(!Number.isInteger(center)||center<2||center>20||!Number.isInteger(arm)||arm<1||arm>12)return null;
  const n=center+2*arm, l=Math.max(0,Math.floor((9-n)/2)),a=l+arm,b=a+center,r=b+arm;
  const corners=[[a,l],[b,l],[b,a],[r,a],[r,b],[b,b],[b,r],[a,r],[a,b],[l,b],[l,a],[a,a]];
@@ -64,8 +70,8 @@ export function crossTiles(value){
  return {title,tiles:[...tiles.values()],caption:'Układ '+n+' × '+n+' m. Środek '+center+' × '+center+' m, ramiona wysunięte o '+arm+' m. Jedno pole = 1 × 1 m.'};
 }
 
-function asymmetricCross(center,short,doorBottom,doubleDoor){
- const long=center,n=center+short+long;
+function asymmetricCross(value){
+ const {center,arm:short}=value,long=center,n=center+short+long;
  if(!Number.isInteger(center)||center<3||center>20||!Number.isInteger(short)||short<2||short>=long)return null;
  // Top and right extend the short distance; left and bottom extend the long distance.
  const x0=long,x1=x0+center,y0=short,y1=y0+center;
@@ -73,11 +79,12 @@ function asymmetricCross(center,short,doorBottom,doubleDoor){
  const yT=y0+Math.floor((center-short)/2),yB=yT+short;
  const corners=[[x0,0],[x1,0],[x1,y0],[n,y0],[n,y1],[xR,y1],[xR,n],[xL,n],[xL,y1],[x0,y1],[x0,yB],[0,yB],[0,yT],[x0,yT]];
  const {tiles,put}=traceOutline(corners);
- put(x0+Math.floor(center/2),Math.floor(short/2),'stairs',1);
- put(Math.floor(long/2),yT+Math.floor(short/2),'stairs',0);
- for(let y=y0+1;y<y1;y++)put(n,y,'window',1);
- if(doorBottom)put(xL+Math.floor(short/2),n,doubleDoor?'doorDouble':'door',0);
- return {title:'Pokój w kształcie plusa',tiles:[...tiles.values()],
+ if(value.stairsTop===true)put(x0+Math.floor(center/2),Math.floor(short/2),'stairs',1);
+ if(value.stairsLeft===true)put(Math.floor(long/2),yT+Math.floor(short/2),'stairs',0);
+ if(value.windowRight===true)for(let y=y0+1;y<y1;y++)put(n,y,'window',1);
+ if(value.doorBottom===true)put(xL+Math.floor(short/2),n,value.doubleDoor===true?'doorDouble':'door',0);
+ const title=typeof value.title==='string'&&value.title.trim()?value.title.trim().slice(0,80):'Pokój w kształcie plusa';
+ return {title,tiles:[...tiles.values()],
   caption:'Obrys '+n+' × '+n+' m. Środek '+center+' × '+center+' m; każde ramię '+short+' × '+long+' m. Górne i prawe wystają o '+short+' m, lewe i dolne o '+long+' m. 1 pole = 1 × 1 m.'};
 }
 
@@ -94,7 +101,7 @@ export function specifiedCross(prompt){
  const n=Number(center[1]),arm=Number(arms[1]===center[1]?arms[2]:arms[1]);
  const target=p.match(/\b(?:pokoj|obrys|calosc)\s+(?:(?:byl[ao]?|mial[ao]?)\s+)?(\d+)\s*[x×]\s*(\d+)/);
  const targetMatches=size=>target&&Number(target[1])===size&&Number(target[2])===size;
- const plan=targetMatches(2*n+arm)?asymmetricCross(n,arm,doorBottom,doubleDoor):
+ const plan=targetMatches(2*n+arm)?asymmetricCross({center:n,arm,stairsTop:true,stairsLeft:true,windowRight:true,doorBottom,doubleDoor}):
   (!target||targetMatches(n+2*arm))?crossTiles({center:n,arm,stairsTop:true,stairsLeft:true,windowRight:true,doorBottom,doubleDoor}):null;
  if(!plan)return null;
  return {...plan,note:'Schody: górne i lewe ramię. Okno panoramiczne: prawe ramię.'+(doorBottom?(doubleDoor?' Drzwi dwuskrzydłowe: dolne ramię.':' Drzwi: dolne ramię.'):' Drzwi nie zostały dodane, bo nie było ich w poleceniu.')};

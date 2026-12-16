@@ -652,6 +652,16 @@ test('architectural project mode is available to the owner and only enabled gues
  const far=await ask(on);assert.equal(far.status,200);
  assert.deepEqual((await far.json()).plan.tiles,[[13,18,{type:'wall',rotation:0}]]);
 
+ // The model can ask for parametrized geometry without enumerating tile coordinates.
+ e.AI={async run(_,data){
+  assert.match(data.messages[0].content,/"layout":"rotated"/);
+  return {response:{message:'Dopasowałem ramiona.',cross:{center:5,arm:3,layout:'rotated',stairsTop:true}}};
+ }};
+ const modelCross=await ask(on,{prompt:'Środek 5 na 5 metrów, cztery ramiona po 3 na 5 metrów. Rozmieść asymetrycznie w obrysie 13 na 13 i zostaw schody u góry.'});
+ assert.equal(modelCross.status,200);
+ const newCross=await modelCross.json();
+ assert.match(newCross.message,/Obrys 13 × 13 m/);
+ assert.equal(newCross.plan.tiles.filter(t=>t[2].type==='stairs').length,1);
  const listing=await (await call(e,invitePath,{...ownerOpts,method:'GET'})).json();
  const row=listing.items.find(x=>x.coach===1&&x.used);
  await call(e,invitePath,{...ownerOpts,body:{action:'permissions',id:row.id,permissions:{architecture:false,themes:true,workshop:true,qwen:true,coach:true}}});
