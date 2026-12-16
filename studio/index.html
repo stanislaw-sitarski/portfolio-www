@@ -93,7 +93,15 @@ html.lesson-embed main{display:block;padding:8px}html.lesson-embed main>section{
  body.fp-printing>.fp-print-sheet>svg{width:100%!important;max-width:none!important;height:145mm!important;margin:0 auto!important;break-inside:avoid}
  body.fp-printing>.fp-print-sheet p{color:#142738;margin:2mm 0 0}
 }
-</style><link rel="stylesheet" href="./studio-ai-data.css"><script type="module" src="./studio-ai-data.mjs"></script><link rel="stylesheet" href="https://stanislaw-sitarski.github.io/assets/theme-market.css?rev=private-blueprint-bg-v2"><script defer src="https://stanislaw-sitarski.github.io/assets/theme-market.js?rev=private-blueprint-bg-v2"></script><link rel="stylesheet" href="./workshop.css?rev=studio-workshop-v2"><script defer src="./qwen-chat.js?rev=studio-architecture-chat-v1"></script></head><body><header><a href="https://stanislaw-sitarski.github.io/">← Portfolio</a><h1>S8t1a3 Studio</h1><div class="studio-lang-tabs" role="navigation" aria-label="Wybór narzędzia"><a href="./?lang=html" aria-current="page">HTML</a><a href="./cpp.html">C++</a><a href="./?lang=html#architektura" class="studio-arch-link" data-studio-architecture-link hidden>Architektura</a></div><a href="https://github.com/stanislaw-sitarski/stanislaw-sitarski.github.io">GitHub</a><button type="button" data-theme-market aria-haspopup="dialog" hidden>Motywy</button></header><main><p id="authInfo">Edytor HTML i CSS jest publiczny. Szkice zapisują się tylko w tej przeglądarce. AI jest dostępne po zalogowaniu na konto GitHub zaakceptowane przez właściciela.</p><div class="toolbar"><button id="login">Zaloguj przez GitHub</button><button id="memberProfileLink" type="button" hidden>Profil zaufany i synchronizacja</button><button id="logout" hidden>Wyloguj</button><button type="button" id="accountSettingsButton" hidden>Ustawienia konta</button><button id="enablePublish" hidden>Połącz publikowanie na GitHubie</button><button id="publish" hidden disabled><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M3 12h6m6 0h6"/></svg> Opublikuj zmiany</button></div><nav id="nav"><button data-page="projects"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2Z"/></svg>Projekty</button><button data-page="visual"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/><path d="m13 13 4 2-2 1-1 2z"/></svg>Edytor graficzny</button><button data-page="code"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/></svg>Edytor kodu</button><button data-page="agent"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 14.5 9.5 21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z"/><path d="M20 2v4m-2-2h4"/></svg>Qwen AI</button><button data-page="market"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17.5 14v7M14 17.5h7"/></svg>Marketplace</button><button data-page="mine"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Moje szablony</button><button data-page="history"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/><path d="M12 7v5l3 2"/></svg>Historia</button><button data-page="settings"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4l.7 2.5 2 .9 2.3-1.2 2 3.5-1.8 1.8v3l1.8 1.8-2 3.5-2.3-1.2-2 .9L14 21h-4l-.7-2.5-2-.9L5 18.8l-2-3.5 1.8-1.8v-3L3 8.7l2-3.5 2.3 1.2 2-.9z"/><circle cx="12" cy="12" r="3"/></svg>Ustawienia</button><button type="button" data-workshop aria-haspopup="dialog" hidden>Prywatny warsztat</button></nav>
+
+.architecture-workspace header .studio-lang-tabs,.architecture-workspace header [data-studio-github],
+.architecture-workspace #publish,.architecture-workspace #enablePublish,
+.architecture-workspace #nav>button:not([data-arch-nav]),.architecture-workspace #coderAiHint,
+.architecture-workspace #aiProposal,.architecture-workspace #aiUndo{display:none!important}
+.architecture-workspace #nav:before{content:"ARCHITEKTURA"}
+#architecturePlanPreview{margin:12px 0;min-width:0}
+#architecturePlanPreview svg{border-radius:8px;max-height:380px}
+</style><link rel="stylesheet" href="./studio-ai-data.css"><script type="module" src="./studio-ai-data.mjs"></script><link rel="stylesheet" href="https://stanislaw-sitarski.github.io/assets/theme-market.css?rev=private-blueprint-bg-v2"><script defer src="https://stanislaw-sitarski.github.io/assets/theme-market.js?rev=private-blueprint-bg-v2"></script><link rel="stylesheet" href="./workshop.css?rev=studio-workshop-v2"><script defer src="./qwen-chat.js?rev=studio-architecture-preview-v12"></script></head><body><header><a href="https://stanislaw-sitarski.github.io/">← Portfolio</a><a id="archBackHome" href="./" hidden>← Studio</a><h1 id="studioTitle">S8t1a3 Studio</h1><div class="studio-lang-tabs" role="navigation" aria-label="Wybór narzędzia"><a href="./?lang=html" aria-current="page">HTML</a><a href="./cpp.html">C++</a><a href="./?lang=architecture#architektura" class="studio-arch-link" data-studio-architecture-link hidden>Architektura</a></div><a data-studio-github href="https://github.com/stanislaw-sitarski/stanislaw-sitarski.github.io">GitHub</a><button type="button" data-theme-market aria-haspopup="dialog" hidden>Motywy</button></header><main><p id="authInfo">Edytor HTML i CSS jest publiczny. Szkice zapisują się tylko w tej przeglądarce. AI jest dostępne po zalogowaniu na konto GitHub zaakceptowane przez właściciela.</p><div class="toolbar"><button id="login">Zaloguj przez GitHub</button><button id="memberProfileLink" type="button" hidden>Profil zaufany i synchronizacja</button><button id="logout" hidden>Wyloguj</button><button type="button" id="accountSettingsButton" hidden>Ustawienia konta</button><button id="enablePublish" hidden>Połącz publikowanie na GitHubie</button><button id="publish" hidden disabled><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M3 12h6m6 0h6"/></svg> Opublikuj zmiany</button></div><nav id="nav"><button type="button" data-page="architecture" data-arch-nav id="archNavBoard" hidden>Układacz rzutu</button><button type="button" data-page="agent" data-arch-nav id="archNavQwen" hidden>Qwen · Architektura</button><button data-page="projects"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2Z"/></svg>Projekty</button><button data-page="visual"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/><path d="m13 13 4 2-2 1-1 2z"/></svg>Edytor graficzny</button><button data-page="code"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/></svg>Edytor kodu</button><button data-page="agent"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 14.5 9.5 21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z"/><path d="M20 2v4m-2-2h4"/></svg>Qwen AI</button><button data-page="market"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17.5 14v7M14 17.5h7"/></svg>Marketplace</button><button data-page="mine"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Moje szablony</button><button data-page="history"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/><path d="M12 7v5l3 2"/></svg>Historia</button><button data-page="settings"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4l.7 2.5 2 .9 2.3-1.2 2 3.5-1.8 1.8v3l1.8 1.8-2 3.5-2.3-1.2-2 .9L14 21h-4l-.7-2.5-2-.9L5 18.8l-2-3.5 1.8-1.8v-3L3 8.7l2-3.5 2.3 1.2 2-.9z"/><circle cx="12" cy="12" r="3"/></svg>Ustawienia</button><button type="button" data-workshop aria-haspopup="dialog" hidden>Prywatny warsztat</button></nav>
 <section id="studioStart" hidden><h2>Wybierz język</h2><p>Otwórz edytor, a język możesz zmienić w dowolnym momencie w górnym pasku.</p><div class="grid studio-language-cards">
 <a class="card" href="./?lang=html"><strong>HTML / CSS</strong><span>Projektuj strony, korzystaj z podglądu i szablonów.</span></a>
 <a class="card" href="./cpp.html"><strong>C++</strong><span>Edytuj, generuj, kompiluj i uruchamiaj programy.</span></a>
@@ -145,7 +153,7 @@ html.lesson-embed main{display:block;padding:8px}html.lesson-embed main>section{
   <div id="architectureContent" hidden></div>
 </section>
 <section id="code" hidden><h2>Edytor kodu</h2><div class="grid"><label>HTML<textarea id="html" spellcheck="false"></textarea></label><label>CSS<textarea id="css" spellcheck="false"></textarea></label></div><div class="grid"><pre id="highlightHtml" class="syntax"></pre><pre id="highlightCss" class="syntax"></pre></div><iframe id="codepreview" sandbox title="Podgląd kodu"></iframe></section>
-<section id="agent" hidden><h2>Qwen AI</h2><p id="aiLocked" role="status">Zaloguj się na zaakceptowane konto GitHub. Edytor i eksport HTML działają bez logowania.</p><div id="privateAi" hidden><div data-studio-ai-data></div><p>Tryb rozmowy wysyła kod tylko wtedy, gdy go dołączysz. Zmiany projektu wymagają zatwierdzenia.</p><div class="card" id="ownerQuota" hidden><strong id="quotaHeading">Dzienny limit Workers AI: 10 000 Neurons (Free)</strong><div class="toolbar" role="group" aria-label="Jednostka limitu"><button type="button" id="quotaNeurons" aria-pressed="true">Neurons</button><button type="button" id="quotaTokens" aria-pressed="false">Tokens</button></div><div class="quota-layout"><div id="quotaRing" class="quota-ring" role="img" aria-label="Pozostały limit nieznany"><div><b id="quotaPercent">—%</b><small>Pozostało</small></div></div><div><div class="quota-stats"><span>Limit dzienny</span><strong id="quotaTotal">—</strong><span>Pozostało</span><strong id="quotaRemaining">—</strong><span>Zużyto</span><strong id="quotaUsed">—</strong><span>Zapytania Studio</span><strong id="quotaRequests">—</strong></div></div></div><p id="aiUsage">Pobieranie statystyk…</p><p id="aiReset"></p><div class="toolbar"><button type="button" id="quotaRefresh">Odśwież dane</button><small id="quotaUpdated" role="status">Brak aktualizacji</small></div><small>Neurons: dane całego konta z Cloudflare Analytics (mogą być opóźnione). Tokeny: rzeczywiste statystyki zapytań tego Studio, o ile model je zwrócił. Budżet tokenów jest szacowany dla Qwen 2.5 Coder 32B (50/50).</small></div><p>Model: <strong>Qwen 2.5 Coder 32B</strong></p><div id="architectureCoach" class="card" hidden>
+<section id="agent" hidden><h2>Qwen AI</h2><p id="aiLocked" role="status">Zaloguj się na zaakceptowane konto GitHub. Edytor i eksport HTML działają bez logowania.</p><div id="privateAi" hidden><div data-studio-ai-data></div><p id="coderAiHint">Tryb rozmowy wysyła kod tylko wtedy, gdy go dołączysz. Zmiany projektu wymagają zatwierdzenia.</p><p id="archAiHint" hidden>Opisz rzut. Podgląd pojawi się pod odpowiedzią i nie zmieni Układacza bez Twojej decyzji.</p><div class="card" id="ownerQuota" hidden><strong id="quotaHeading">Dzienny limit Workers AI: 10 000 Neurons (Free)</strong><div class="toolbar" role="group" aria-label="Jednostka limitu"><button type="button" id="quotaNeurons" aria-pressed="true">Neurons</button><button type="button" id="quotaTokens" aria-pressed="false">Tokens</button></div><div class="quota-layout"><div id="quotaRing" class="quota-ring" role="img" aria-label="Pozostały limit nieznany"><div><b id="quotaPercent">—%</b><small>Pozostało</small></div></div><div><div class="quota-stats"><span>Limit dzienny</span><strong id="quotaTotal">—</strong><span>Pozostało</span><strong id="quotaRemaining">—</strong><span>Zużyto</span><strong id="quotaUsed">—</strong><span>Zapytania Studio</span><strong id="quotaRequests">—</strong></div></div></div><p id="aiUsage">Pobieranie statystyk…</p><p id="aiReset"></p><div class="toolbar"><button type="button" id="quotaRefresh">Odśwież dane</button><small id="quotaUpdated" role="status">Brak aktualizacji</small></div><small>Neurons: dane całego konta z Cloudflare Analytics (mogą być opóźnione). Tokeny: rzeczywiste statystyki zapytań tego Studio, o ile model je zwrócił. Budżet tokenów jest szacowany dla Qwen 2.5 Coder 32B (50/50).</small></div><p>Model: <strong>Qwen 2.5 Coder 32B</strong></p><div id="architectureCoach" class="card" hidden>
  <h3>Projekt architektoniczny</h3>
  <p>Opisz wymiary i położenie drzwi. Qwen może dopytać; gdy przygotuje rzut, otworzysz go jako klocki w Układaczu. Jedno pole projektu to 1 × 1 m. Planszę można przesuwać poza widok 10 × 10.</p>
  <button type="button" id="startArchitectureChat">Włącz tryb Projekt architektoniczny</button>
@@ -153,7 +161,7 @@ html.lesson-embed main{display:block;padding:8px}html.lesson-embed main>section{
  <button type="button" data-coach="flat">Rozplanuj mieszkanie</button>
  <small>Do nauki, nie do realizacji budowy.</small>
 </div>
-<div id="qwenConversation"></div><label>Wiadomość<textarea id="aiPrompt" maxlength="4000" placeholder="Zapytaj Qwena lub dopytaj o poprzednią odpowiedź"></textarea></label><button id="aiSend">Wyślij wiadomość</button><div id="ownerBridge" hidden><button id="bridgeAsk">Zapytaj ChatGPT</button><button id="bridgeRefresh">Sprawdź odpowiedzi</button><pre id="bridgeResults" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></div><p id="aiStatus" role="status"></p><div class="card" id="architectureChatResult" hidden><h3 id="architectureChatHeading">Gotowy rzut</h3><p id="architectureChatTitle"></p><button type="button" id="architectureChatApply">Otwórz rzut w Układaczu</button></div><div id="aiProposal" hidden><h3>Proponowane zmiany</h3><div class="grid"><pre id="aiHtml"></pre><pre id="aiCss"></pre></div><iframe id="aiPreview" sandbox title="Podgląd propozycji AI"></iframe><div class="toolbar"><button id="aiApply">Zastosuj</button><button type="button" id="aiPlanApply" hidden>Otwórz rzut w Układaczu</button><button id="aiReject">Odrzuć</button></div></div><button id="aiUndo" disabled>Cofnij ostatnią zmianę AI</button></div></section><section id="market" hidden><h2>Marketplace</h2><div class="toolbar"><button type="button" data-theme-market aria-haspopup="dialog" hidden>Motywy</button><button data-cat="HTML">HTML</button><button data-cat="CSS">CSS</button><button data-cat="HTML + CSS">HTML + CSS</button><input id="search" placeholder="Szukaj szablonów"></div><div id="catalog" class="grid"></div>
+<div id="qwenConversation"></div><label>Wiadomość<textarea id="aiPrompt" maxlength="4000" placeholder="Zapytaj Qwena lub dopytaj o poprzednią odpowiedź"></textarea></label><button id="aiSend">Wyślij wiadomość</button><div id="ownerBridge" hidden><button id="bridgeAsk">Zapytaj ChatGPT</button><button id="bridgeRefresh">Sprawdź odpowiedzi</button><pre id="bridgeResults" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></div><p id="aiStatus" role="status"></p><div class="card" id="architectureChatResult" hidden><h3 id="architectureChatHeading">Gotowy rzut</h3><p id="architectureChatTitle"></p><div id="architecturePlanPreview"></div><button type="button" id="architectureChatApply">Otwórz rzut w Układaczu</button></div><div id="aiProposal" hidden><h3>Proponowane zmiany</h3><div class="grid"><pre id="aiHtml"></pre><pre id="aiCss"></pre></div><iframe id="aiPreview" sandbox title="Podgląd propozycji AI"></iframe><div class="toolbar"><button id="aiApply">Zastosuj</button><button type="button" id="aiPlanApply" hidden>Otwórz rzut w Układaczu</button><button id="aiReject">Odrzuć</button></div></div><button id="aiUndo" disabled>Cofnij ostatnią zmianę AI</button></div></section><section id="market" hidden><h2>Marketplace</h2><div class="toolbar"><button type="button" data-theme-market aria-haspopup="dialog" hidden>Motywy</button><button data-cat="HTML">HTML</button><button data-cat="CSS">CSS</button><button data-cat="HTML + CSS">HTML + CSS</button><input id="search" placeholder="Szukaj szablonów"></div><div id="catalog" class="grid"></div>
 <details id="scriptMarket" hidden><summary>Moduły JavaScript dla zaufanych</summary>
 <p>Wstaw moduł do kodu HTML i dostosuj go w edytorze. Skrypty działają w wyeksportowanym pliku HTML, nie w izolowanym podglądzie Studia.</p>
 <p id="scriptMarketStatus" role="status"></p><div id="scriptCatalog" class="grid"></div>
@@ -161,6 +169,18 @@ html.lesson-embed main{display:block;padding:8px}html.lesson-embed main>section{
 <section id="mine" hidden><h2>Moje szablony</h2><label>Nazwa <input id="templateName"></label><button id="saveTemplate">Zapisz aktualny kod jako szablon</button><div id="custom" class="grid"></div></section><section id="history" hidden><h2>Historia</h2><a href="https://github.com/stanislaw-sitarski/stanislaw-sitarski.github.io/commits/main/">Historia commitów GitHub</a></section><p id="status" role="status"></p></main><script>
 const $=id=>document.getElementById(id), read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))||fallback}catch{return fallback}},write=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 let drafts=read('studioDrafts',{}),custom=read('studioTemplates',[]),category='HTML';
+let architectureWorkspace=false;
+function enterArchitectureWorkspace(){
+ if(architectureWorkspace)return;
+ architectureWorkspace=true;
+ document.documentElement.classList.add('architecture-workspace');
+ document.title='Architektura · S8t1a3 Studio';
+ $('studioTitle').textContent='Architektura';$('archBackHome').hidden=false;
+ $('archNavBoard').hidden=false;$('archNavQwen').hidden=$('architectureCoach').hidden;
+ $('archAiHint').hidden=false;
+ if(!studioLogin)$('authInfo').textContent='Układacz i Qwen są dostępne zgodnie z uprawnieniami konta.';
+ qwenConversation();
+}
 const templates=[
 ['HTML','Tabela','<table><caption>Wyniki</caption><thead><tr><th>Imię</th><th>Wynik</th></tr></thead><tbody><tr><td>Gracz 1</td><td>100</td></tr></tbody></table>',''],
 ['HTML','Lista','<ul><li>Pierwszy element</li><li>Drugi element</li></ul>',''],
@@ -176,7 +196,7 @@ const templates=[
 ['HTML + CSS','Karta','<article class="card"><h2>Tytuł</h2><p>Opis projektu</p></article>','.card{padding:24px;border-radius:16px;background:rgb(230,240,255)}'],
 ['HTML + CSS','Galeria','<div class="gallery"><img src="obraz1.jpg" alt="Zdjęcie 1"><img src="obraz2.jpg" alt="Zdjęcie 2"></div>','.gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.gallery img{width:100%}'],
 ['HTML + CSS','Turniej','<h1>Turniej</h1><table><thead><tr><th>Miejsce</th><th>Zespół</th></tr></thead><tbody><tr><td>1</td><td>Zespół A</td></tr></tbody></table>','table{border-collapse:collapse;width:80%;margin:auto}td,th{border:1px solid rgb(100,100,100);padding:12px;text-align:center}']];
-function page(id){if(id!=='accountSettings'&&!$('accountSettings').hidden&&accountMatch())history.replaceState(null,'','/studio/?lang=html');document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==id);document.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.page===id));if(id==='visual')syncElements();if(id==='market')catalog();if(id==='mine')renderCustom()}
+function page(id){if(id==='architecture')enterArchitectureWorkspace();if(!architectureWorkspace&&id!=='accountSettings'&&!$('accountSettings').hidden&&accountMatch())history.replaceState(null,'','/studio/?lang=html');document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==id);document.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.page===id));if(id==='visual')syncElements();if(id==='market')catalog();if(id==='mine')renderCustom()}
 $('nav').onclick=e=>{const b=e.target.closest('button[data-page]');if(b){page(b.dataset.page);if(b.dataset.page==='architecture')checkArchitecture();};};
 function full(){return '<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+$('css').value+'</style></head><body>'+$('html').value+'</body></html>'}
 function refresh(){for(const id of ['preview','codepreview'])$(id).srcdoc=full()}
@@ -321,16 +341,7 @@ async function checkArchitecture(){
   const {mountFloorPlan}=await import('/api/studio-architecture/floor-plan.mjs');
   if(epoch!==architectureEpoch)return;
   $('architectureContent').innerHTML=markup;
-  floorPlanEditor=mountFloorPlan($('floorPlan'),{insert:html=>{insert(['Architektura','rzut z klocków',html,'']);page('code');$('html').focus();}});
-  $('insertArchitectureBoard').onclick=()=>{
- const editor=$('html');
- if(!parse().querySelector('.s8-architecture-board')){
-  insert(['Architektura','planszę architektoniczną',$('architectureBoard').innerHTML.trim(),boardCss]);
-  const start=editor.value.lastIndexOf('<article class="s8-architecture-board"');
-  editor.setSelectionRange(start,start);
- }else $('status').textContent='Plansza jest już w tym szkicu. Możesz ją edytować.';
- page('code');editor.focus();
-};
+  floorPlanEditor=mountFloorPlan($('floorPlan'));
 
   architectureLoaded=true;
   $('architectureContent').hidden=false;$('architectureAccess').hidden=true;
@@ -368,8 +379,9 @@ function applyStudioAccess(d){
  $('ownerHubActions').hidden=!capabilities.manage;$('ownerDevicePanel').hidden=!capabilities.manage;
  $('memberProfileLink').hidden=!capabilities.ai||capabilities.manage||invited;
  $('architectureCoach').hidden=!capabilities.ai||d?.architectureProject!==true;
- qwenConversation()?.architecture(!$('architectureCoach').hidden);
- if($('architectureCoach').hidden&&architectureChatPlan){architectureChatPlan=null;$('architectureChatResult').hidden=true;}
+ $('archNavQwen').hidden=!architectureWorkspace||$('architectureCoach').hidden;
+ qwenConversation();
+ if($('architectureCoach').hidden&&architectureChatPlan)resetArchitecturePreview();
  if(capabilities.manage&&!$('ownerHub').hidden)viewOwnerDevices();
  if(studioLogin)$('authInfo').textContent='Zalogowano: '+studioLogin+(capabilities.manage?' · właściciel':' · konto zaufane');
 }
@@ -645,7 +657,7 @@ function studioLanding(){
   returnToArchitecture=sessionStorage.getItem('s8-return-architecture')==='1';
   sessionStorage.removeItem('s8-return-architecture');
  }catch{}
- if((location.hash==='#architektura'||returnToArchitecture)&&!query.has('invite')){page('architecture');return;}
+ if((query.get('lang')==='architecture'||location.hash==='#architektura'||returnToArchitecture)&&!query.has('invite')){page('architecture');return;}
  if(!hosted){if(query.get('lang')!=='html')page('studioStart');return;}
  const m=location.hash.match(/^#invite=([0-9a-f]{48})$/);
  const state=new URLSearchParams(location.search).get('invite');
@@ -679,9 +691,30 @@ function studioLanding(){
 $('publish').onclick=async()=>{if(!capabilities.publish)return;const name=$('filename').value.trim();if(!/^[a-zA-Z0-9_-]+\.html$/.test(name)){ $('status').textContent='Użyj nazwy np. projekt.html';return}if(!confirm('Opublikować projekt w studio-projects/'+name+' jednym commitem?'))return;$('publish').disabled=true;try{const r=await fetch('/api/publish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,html:full()})});const d=await r.json();if(!r.ok)throw Error(d.error||'Błąd publikacji');$('status').textContent='Opublikowano: '+d.commit;const a=document.createElement('a');a.href=d.url;a.textContent=' Zobacz commit';$('status').append(a)}catch(e){$('status').textContent=e.message}finally{$('publish').disabled=!capabilities.publish}};
 let quotaData={},quotaMode='neurons';try{if(localStorage.getItem('studioQuotaMode')==='tokens')quotaMode='tokens'}catch{}function renderQuota(d){quotaData=d;const tokens=quotaMode==='tokens',rates=[60000,90909],rate=(rates[0]+rates[1])/2,fmt=n=>n.toLocaleString('pl-PL',{maximumFractionDigits:2}),used=d.accountNeuronsUsed,valid=typeof used==='number'&&Number.isFinite(used)&&used>=0,remaining=valid?Math.max(0,10000-used):null,percent=valid?remaining/100:0;const estimate=n=>'≈ '+fmt(Math.floor(n*1000000/rate));$('quotaHeading').textContent='Dzienny limit Workers AI';$('quotaNeurons').setAttribute('aria-pressed',String(!tokens));$('quotaTokens').setAttribute('aria-pressed',String(tokens));$('quotaTotal').textContent=tokens?estimate(10000):'10 000';$('quotaRemaining').textContent=valid?(tokens?estimate(remaining):fmt(remaining)):'—';$('quotaUsed').textContent=tokens?(typeof d.input==='number'&&typeof d.output==='number'?fmt(d.input+d.output):'—'):(valid?fmt(used):'—');$('quotaRequests').textContent=d.requests??'—';$('aiUsage').textContent=tokens?'Tokeny Studio: '+(d.input??'—')+' wejściowych · '+(d.output??'—')+' wyjściowych · Bez statystyk: '+(d.unknown??'—'):'Jednostka: Neurons · Dane całego konta Cloudflare';const ring=$('quotaRing');ring.style.setProperty('--quota',percent+'%');ring.style.setProperty('--quota-color',percent>50?'rgb(34,197,94)':percent>=20?'rgb(249,115,22)':'rgb(239,68,68)');$('quotaPercent').textContent=valid?percent.toFixed(1)+'%':'—%';ring.setAttribute('aria-label',valid?'Pozostało '+percent.toFixed(1)+' procent':'Pozostały limit nieznany')}function setQuotaMode(mode){quotaMode=mode;try{localStorage.setItem('studioQuotaMode',mode)}catch{}renderQuota(quotaData)}$('quotaNeurons').onclick=()=>setQuotaMode('neurons');$('quotaTokens').onclick=()=>setQuotaMode('tokens');renderQuota({});let aiResetTime=0;let quotaLoading=false;async function loadAiUsage(){if(!hosted||!capabilities.usage||quotaLoading)return;quotaLoading=true;$('quotaRefresh').disabled=true;try{const r=await fetch('/api/ai-usage',{cache:'no-store'});if(!r.ok)throw Error('Zaloguj się, aby zobaczyć statystyki');const d=await r.json();renderQuota(d);aiResetTime=Date.parse(d.reset);$('quotaUpdated').textContent='Pobrano: '+new Date().toLocaleTimeString('pl-PL')+(typeof d.accountNeuronsUsed==='number'?'':' · Analytics niedostępne')}catch(e){$('quotaUpdated').textContent='Błąd odświeżania: '+e.message+' · dane mogą być nieaktualne'}finally{quotaLoading=false;$('quotaRefresh').disabled=false}}$('quotaRefresh').onclick=loadAiUsage;function tickAiReset(){if(!aiResetTime)return;const n=Math.max(0,Math.floor((aiResetTime-Date.now())/1000));$('aiReset').textContent='Odnowienie limitu (UTC): '+Math.floor(n/3600)+' h '+Math.floor(n%3600/60)+' min '+n%60+' s';if(n===0){aiResetTime=0;loadAiUsage()}}setInterval(tickAiReset,1000);setInterval(()=>{if(!$("agent").hidden)loadAiUsage()},60000);document.querySelector('[data-page="agent"]').addEventListener('click',loadAiUsage);let aiProposal=null,aiPrevious=null,aiBase=null;
 let qwenChat=null,architectureChatPlan=null;
+function resetArchitecturePreview(){
+ architectureChatPlan=null;$('architectureChatResult').hidden=true;
+ $('architecturePlanPreview').replaceChildren();
+}
+async function showArchitecturePreview(draft){
+ const holder=$('architecturePlanPreview');
+ holder.textContent='Wczytywanie podglądu…';
+ try{
+  const {renderFloorPlanPreview}=await import('/api/studio-architecture/floor-plan.mjs');
+  if(architectureChatPlan!==draft||$('architectureCoach').hidden)return;
+  const svg=renderFloorPlanPreview(draft,document);
+  if(!svg)throw Error();
+  holder.replaceChildren(svg);
+ }catch{
+  if(architectureChatPlan===draft)holder.textContent='Nie udało się wyświetlić podglądu. Możesz otworzyć rzut w Układaczu.';
+ }
+}
 function qwenConversation(){
- if(!qwenChat&&window.mountStudioQwenChat)qwenChat=window.mountStudioQwenChat({root:$('qwenConversation'),input:$('aiPrompt'),send:$('aiSend'),onReset:()=>{$('aiStatus').textContent='';$('aiProposal').hidden=true;aiProposal=null;architectureChatPlan=null;$('architectureChatResult').hidden=true;}});
- if(qwenChat)qwenChat.architecture(!$('architectureCoach').hidden);
+ if(!qwenChat&&window.mountStudioQwenChat)qwenChat=window.mountStudioQwenChat({root:$('qwenConversation'),input:$('aiPrompt'),send:$('aiSend'),onReset:()=>{$('aiStatus').textContent='';$('aiProposal').hidden=true;aiProposal=null;resetArchitecturePreview();}});
+ if(qwenChat){
+  const enabled=!$('architectureCoach').hidden;
+  qwenChat.architecture(enabled,architectureWorkspace&&enabled);
+  qwenChat.architectureOnly(architectureWorkspace&&enabled);
+ }
  return qwenChat;
 }
 window.addEventListener('DOMContentLoaded',qwenConversation,{once:true});
@@ -689,6 +722,7 @@ $('aiSend').onclick=async()=>{
  if(!hosted||!capabilities.ai||$('aiSend').disabled)return;
  const prompt=$('aiPrompt').value.trim(), chat=qwenConversation();
  if(!prompt||!chat)return;
+ if(architectureWorkspace&&$('architectureCoach').hidden)return;
  const args=chat.begin(prompt);if(!args)return;
  $('aiSend').disabled=true;
  if(args.intent==='edit'){$('aiProposal').hidden=true;aiProposal=null;aiBase={html:$('html').value,css:$('css').value};}
@@ -711,7 +745,7 @@ $('aiSend').onclick=async()=>{
   }
   if(args.intent==='architecture'&&d.plan&&typeof d.plan.title==='string'&&(Array.isArray(d.plan.cells)&&d.plan.cells.length===100||Array.isArray(d.plan.tiles)&&d.plan.tiles.length>0)){
    architectureChatPlan=d.plan;$('architectureChatHeading').textContent='Gotowy rzut';$('architectureChatTitle').textContent=d.plan.title;
-   $('architectureChatResult').hidden=false;
+   $('architectureChatResult').hidden=false;showArchitecturePreview(architectureChatPlan);
   }
   chat.success(d.message);$('aiStatus').textContent='';
  }catch(e){chat.error(e.message);$('aiStatus').textContent='Nie udało się uzyskać odpowiedzi.';}
@@ -746,7 +780,7 @@ if(lessonView==='code'||lessonView==='visual'){
  document.querySelector('[data-studio-architecture-link]').addEventListener('click',event=>{
   if(event.defaultPrevented||event.button!==0||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
   event.preventDefault();
-  const url=new URL(location.href);url.searchParams.set('lang','html');url.hash='architektura';
+  const url=new URL(location.href);url.searchParams.set('lang','architecture');url.hash='architektura';
   history.replaceState(history.state,'',url);
   page('architecture');$('architectureTitle').focus();checkArchitecture();
  });
