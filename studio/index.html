@@ -64,7 +64,8 @@ html.lesson-embed main{display:block;padding:8px}html.lesson-embed main>section{
 #architecture .fp-occupied,#architecture [data-floor-tool]:not([data-floor-tool=erase]){touch-action:none;cursor:grab;user-select:none}
 #architecture [data-floor-tool] svg{width:24px;height:24px;flex:none;margin-right:5px;background:#f8fbff;border-radius:4px;pointer-events:none}
 #architecture .fp-cell.fp-drop-target{background:#c9e8ff;outline:2px solid #07588c;outline-offset:-2px;z-index:1}
-.fp-drag-ghost{position:fixed;z-index:50;pointer-events:none;width:38px;height:38px;transform:translate(-50%,-50%);background:#f9fcff;border:2px solid #07588c;border-radius:5px;box-shadow:0 6px 20px #0005}
+.fp-cell.fp-drag-source svg{opacity:.42}
+.fp-drag-ghost{position:fixed;z-index:1000;pointer-events:none;width:54px;height:54px;transform:translate(-50%,-50%);background:#f9fcff;border:3px solid #07588c;border-radius:9px;box-shadow:0 8px 26px #0009}
 .fp-drag-ghost svg{width:100%;height:100%}
 .fp-drag-ghost.fp-drop-outside{border-color:#b0193e;background:#ffe8eb}
 .fp-print-sheet{display:none}
@@ -573,7 +574,7 @@ if(lessonView==='code'||lessonView==='visual'){
   page('architecture');$('architectureTitle').focus();
  });
 
- import('./floor-plan.mjs?rev=studio-public-drag-v1').then(({mountFloorPlan})=>{
+ import('./floor-plan.mjs?rev=studio-drag-preview-v1').then(({mountFloorPlan})=>{
   mountFloorPlan($('floorPlan'),{insert:html=>{insert(['Architektura','rzut z klocków',html,'']);page('code');$('html').focus();}});
  }).catch(()=>{$('floorPlan').querySelector('.fp-status').textContent='Nie udało się załadować układacza. Odśwież stronę.';});
 

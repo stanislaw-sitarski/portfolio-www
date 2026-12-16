@@ -147,8 +147,13 @@ export function mountFloorPlan(root,{insert}){
   if(!drag.ghost){
    drag.ghost=build('span','fp-drag-ghost');drag.ghost.setAttribute('aria-hidden','true');
    drag.ghost.append(shapeIcon(drag.cell));root.append(drag.ghost);
+   if(drag.source!==null)buttons[drag.source].classList.add('fp-drag-source');
   }
-  drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';
+  // Keep the drop target under the pointer; offset only the visual on touch.
+  const pad=29, offset=e.pointerType==='touch'?(e.clientY>=79?-50:50):0;
+  const clamp=(v,limit)=>Math.max(pad,Math.min(limit-pad,v));
+  drag.ghost.style.left=clamp(e.clientX,win.innerWidth)+'px';
+  drag.ghost.style.top=clamp(e.clientY+offset,win.innerHeight)+'px';
   drag.ghost.classList.toggle('fp-drop-outside',drag.source!==null&&outsideBoard(e));
   if(drag.over!==null)buttons[drag.over].classList.remove('fp-drop-target');
   drag.over=targetAt(e);
@@ -159,7 +164,7 @@ export function mountFloorPlan(root,{insert}){
   const {source,cell,ghost,over}=drag;drag=null;
   if(over!==null)buttons[over].classList.remove('fp-drop-target');
   if(!ghost)return;
-  ghost.remove();suppressUntil=win.performance.now()+260;
+  ghost.remove();if(source!==null)buttons[source].classList.remove('fp-drag-source');suppressUntil=win.performance.now()+260;
   if(cancel)return;
   const dest=targetAt(e);
   if(dest!==null&&dest!==source){
