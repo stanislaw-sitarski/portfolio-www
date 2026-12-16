@@ -210,13 +210,13 @@ test('architecture package and module require a currently approved Studio sessio
 test('public Studio shells remain accessible and use the fresh release URLs',async t=>{
  const e=env(),calls=[];
  t.mock.method(globalThis,'fetch',async url=>{calls.push(String(url));return new Response('asset');});
- for(const path of ['/studio/','/studio/cpp.html','/studio/cpp-ui.mjs']){
+ for(const path of ['/studio/','/studio/cpp.html','/studio/cpp-ui.mjs','/studio/cpp-modules.mjs','/studio/cpp.css']){
   const r=await call(e,path);assert.equal(r.status,200);
-  assert.equal(r.headers.get('Content-Type'),(path.endsWith('.mjs')?'text/javascript':'text/html')+'; charset=utf-8');
+  assert.equal(r.headers.get('Content-Type'),(path.endsWith('.mjs')?'text/javascript':path.endsWith('.css')?'text/css':'text/html')+'; charset=utf-8');
  }
  assert.ok(calls[0].endsWith('?rev=studio-more-invites-v1'));
- assert.ok(calls[1].endsWith('?rev=studio-private-blueprints-v1'));
- assert.ok(calls[2].endsWith('?rev=studio-owner-labels-v1'));
+ assert.ok(calls.slice(1,4).every(url=>url.endsWith('?rev=cpp-functions-v1')));
+ assert.ok(calls[4].endsWith('?rev=studio-owner-labels-v1'));
 });
 
 test('architecture stays public until local midnight, including its client module',async t=>{

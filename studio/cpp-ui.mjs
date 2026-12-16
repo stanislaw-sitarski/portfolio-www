@@ -1,4 +1,4 @@
-import {catalog,presets,defaults,moduleById,generate} from './cpp-modules.mjs';
+import {catalog,presets,defaults,moduleById,generate,parameterTypes,returnTypes,safeFunctions} from './cpp-modules.mjs?rev=cpp-functions-v1';
 const $ = id => document.getElementById(id);
 const origin = 'https://portfolio-www.stachu-sitarski.workers.dev';
 const viewParam=new URLSearchParams(location.search).get('lesson');
@@ -8,10 +8,10 @@ const key = 's8-studio-cpp-v1';
 const pages = ['projects','builder','editor','market','mine','ai'];
 const cleanName = name => (String(name).trim().replace(/\.(cpp|cc|cxx)$/i,'').replace(/[^\p{L}\p{N}_. -]/gu,'_').replace(/^\.+/,'').slice(0,74) || 'projekt')+'.cpp';
 const makeBlock = id => ({id,args:defaults(moduleById(id))});
-const starter = () => ({name:'projekt.cpp',blocks:[],code:generate([]).code,stdin:''});
+const starter = () => ({name:'projekt.cpp',blocks:[],code:generate([]).code,stdin:'',functions:[]});
 function safeProject(p) {
   if (!p || typeof p.code !== 'string' || typeof p.name !== 'string') return starter();
-  return {name:cleanName(p.name),code:p.code.slice(0,64000),stdin:typeof p.stdin==='string'?p.stdin.slice(0,8000):'',blocks:(Array.isArray(p.blocks)?p.blocks:[]).slice(0,60).flatMap(b=>{
+  return {functions:safeFunctions(p.functions),name:cleanName(p.name),code:p.code.slice(0,64000),stdin:typeof p.stdin==='string'?p.stdin.slice(0,8000):'',blocks:(Array.isArray(p.blocks)?p.blocks:[]).slice(0,60).flatMap(b=>{
     const m=moduleById(b?.id);return m?[{id:m.id,args:defaults(m).map((v,i)=>typeof b.args?.[i]==='string'?b.args[i].slice(0,200):v)}]:[];
   })};
 }
@@ -24,7 +24,7 @@ function status(s){$('status').textContent=s;}
 function collect(){current={...current,name:cleanName($('filename').value),code:$('code').value,stdin:$('input').value};return current;}
 function persist(){clearTimeout(storageTimer);if(lessonView){collect();return true;}try{localStorage.setItem(key,JSON.stringify({current:collect(),drafts,templates}));return true;}catch{status('Nie udało się zapisać lokalnie. Pobierz plik .cpp, żeby zachować kod.');return false;}}
 function soon(){clearTimeout(storageTimer);storageTimer=setTimeout(persist,250);}
-function setProject(project){current=safeProject(project);$('filename').value=current.name;$('code').value=current.code;$('input').value=current.stdin;undo=null;$('undo').disabled=true;hideProposal();renderBlocks();persist();}
+function setProject(project){current=safeProject(project);$('filename').value=current.name;$('code').value=current.code;$('input').value=current.stdin;undo=null;$('undo').disabled=true;hideProposal();renderBlocks();renderFunctions();persist();}
 function showPage(){const hash=location.hash.slice(1),page=(lessonView?(lessonView==='code'?'editor':(['builder','market','editor'].includes(hash)?hash:'builder')):pages.includes(hash)?hash:'builder');for(const name of pages)$(name).hidden=name!==page;for(const b of document.querySelectorAll('[data-page]'))b.setAttribute('aria-pressed',String(b.dataset.page===page));}
 function go(name){if(location.hash!=='#'+name)location.hash=name;showPage();}
 for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>go(b.dataset.page);
@@ -52,6 +52,48 @@ function renderBlocks(){
     a.append(bar);li.append(a);root.append(li);
   });
 }
+function labeled(target,title,control){const label=node('label',title);label.append(control);target.append(label);return control;}
+function functionField(target,title,object,key,config={}){
+  const el=node(config.values?'select':config.multiline?'textarea':'input');
+  if(config.values)el.append(...config.values.map(value=>new Option(value,value)));
+  if(config.max)el.maxLength=config.max;
+  if(config.multiline)el.rows=4;
+  if(config.hint)el.placeholder=config.hint;
+  el.value=object[key];el.oninput=()=>{object[key]=el.value;soon();};
+  return labeled(target,title,el);
+}
+function renderFunctions(){
+  const root=$('functionList');root.replaceChildren();
+  $('addFunction').disabled=current.functions.length>=12;
+  current.functions.forEach((f,i)=>{
+    const a=card('Funkcja '+(i+1),'Definicja zostanie wstawiona przed funkcją main.');
+    functionField(a,'Nazwa funkcji',f,'name',{max:48});
+    functionField(a,'Typ zwracany',f,'type',{values:returnTypes});
+    const call=node('input');call.type='checkbox';call.checked=f.call;
+    labeled(a,'Wywołaj w main (pokaż wynik funkcji zwracającej wartość)',call);
+    const argInputs=[];
+    f.params.forEach((param,j)=>{
+      const row=node('fieldset');row.append(node('legend','Parametr '+(j+1)));
+      functionField(row,'Typ parametru',param,'type',{values:parameterTypes});
+      functionField(row,'Nazwa parametru',param,'name',{max:48});
+      const arg=functionField(row,'Argument do wywołania',param,'arg',{max:200,hint:'np. 5'});
+      arg.parentElement.hidden=!f.call;argInputs.push(arg);
+      row.append(action('Usuń parametr',()=>{f.params.splice(j,1);renderFunctions();persist();}));a.append(row);
+    });
+    call.onchange=()=>{f.call=call.checked;argInputs.forEach(arg=>arg.parentElement.hidden=!f.call);soon();};
+    const addParam=action('Dodaj parametr',()=>{let next=1;while(f.params.some(p=>p.name.trim()==='x'+next))next++;f.params.push({name:'x'+next,type:'int',arg:'0'});renderFunctions();persist();$('functionList').children[i].querySelector('fieldset:last-of-type input').focus();});
+    addParam.disabled=f.params.length>=10;a.append(addParam);
+    functionField(a,'Kod funkcji',f,'body',{max:3000,multiline:true,hint:'return x * x;'});
+    a.append(action('Usuń funkcję',()=>{current.functions.splice(i,1);renderFunctions();persist();}));
+    root.append(a);
+  });
+}
+$('addFunction').onclick=()=>{
+  if(current.functions.length>=12)return;
+  let next=1;while(current.functions.some(f=>f.name.trim()==='funkcja'+next))next++;
+  current.functions.push({name:'funkcja'+next,type:'int',body:'return 0;',call:false,params:[]});
+  renderFunctions();persist();$('functionList').lastElementChild.querySelector('input').focus();
+};
 function renderMarket(){
   const search=$('search').value.trim().toLocaleLowerCase('pl'), cat=$('category').value, root=$('catalog');
   root.replaceChildren();
@@ -64,8 +106,9 @@ $('category').append(new Option('Wszystkie',''),...[...new Set(catalog.map(m=>m.
 for(const p of presets){const a=card(p.name,p.description);a.append(action('Dodaj zestaw',()=>{add(p.ids);go('builder');}));$('presets').append(a);}
 $('search').oninput=renderMarket;$('category').onchange=renderMarket;$('toMarket').onclick=()=>go('market');
 $('generate').onclick=()=>{
-  const result=generate(current.blocks);
-  if(!current.blocks.length){status('Dodaj przynajmniej jeden moduł.');return;}
+  if(!current.blocks.length&&!current.functions.length){status('Dodaj przynajmniej jeden moduł lub funkcję.');return;}
+  let result;try{result=generate(current.blocks,current.functions);}catch(e){status(e.message);return;}
+  if(result.code.length>64000){status('Wygenerowany kod przekracza limit 64 000 znaków.');return;}
   if($('code').value!==generate([]).code&&$('code').value!==result.code&&!confirm('Zastąpić aktualny kod i dane wejściowe nowym programem z modułów?'))return;
   $('code').value=result.code;$('input').value=result.stdin;persist();go('editor');status('Wygenerowano program C++17.');
 };

@@ -5,10 +5,10 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {catalog,presets,generate} from './cpp-modules.mjs';
-function compileRun(blocks) {
+function compileRun(blocks,functions) {
  const temp=mkdtempSync(join(tmpdir(),'studio-cpp-'));
  try{
-   const {code,stdin}=generate(blocks), exe=join(temp,'app');
+   const {code,stdin}=generate(blocks,functions), exe=join(temp,'app');
    const compiled=spawnSync('g++',['-std=c++17','-Wall','-Wextra','-Werror','-pedantic','-x','c++','-','-o',exe],{input:code,encoding:'utf8',timeout:12000});
    assert.equal(compiled.status,0,compiled.stderr||compiled.error?.message);
    const result=spawnSync(exe,[],{input:stdin,encoding:'utf8',timeout:3000});
@@ -33,4 +33,18 @@ test('module order and repeat, safe escaping and typed number validation',()=>{
  assert.ok(result.startsWith('Suma: 13\n'+raw.replace(/\u0000/g,'\uFFFD')+'\nSuma: 13\n'));
  assert.ok(result.includes('7 × 1 = 7'));
  assert.equal(generate([{id:'grades',args:['2']}]).stdin,'3\n4\n');
+});
+test('defines typed functions, passes literals at call sites, and prints non-void results',()=>{
+ const functions=[
+  {name:'dodaj',type:'int',call:true,params:[{name:'a',type:'int',arg:'2'},{name:'b',type:'int',arg:'5'}],body:'return a + b;'},
+  {name:'powitaj',type:'void',call:true,params:[{name:'imie',type:'std::string',arg:'"Ola"'}],body:'std::cout << imie;'},
+ ];
+ assert.equal(compileRun([],functions),'7\nOla');
+});
+test('rejects invalid identifiers, duplicate parameters and missing arguments',()=>{
+ const fn={name:'oblicz',type:'int',call:true,params:[{name:'a',type:'int',arg:'2'}],body:'return a;'};
+ assert.throws(()=>generate([],[{...fn,name:'main'}]),/nazwę funkcji/);
+ assert.throws(()=>generate([],[fn,fn]),/nazwę funkcji/);
+ assert.throws(()=>generate([],[{...fn,params:[...fn.params,...fn.params]}]),/parametrów/);
+ assert.throws(()=>generate([],[{...fn,params:[{...fn.params[0],arg:''}]}]),/argument/);
 });

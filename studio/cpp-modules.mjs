@@ -26,7 +26,46 @@ export const presets = [
 const byId = new Map(catalog.map(m => [m.id,m]));
 export const defaults = m => m.fields.map(field => field[1]);
 export const moduleById = id => byId.get(id);
-export function generate(blocks) {
+export const parameterTypes = ['int','long long','double','bool','char','std::string'];
+export const returnTypes = ['void', ...parameterTypes];
+const reserved = new Set(('alignas alignof and and_eq asm auto bitand bitor bool break case catch char char16_t char32_t class compl const constexpr const_cast continue decltype default delete do double dynamic_cast else enum explicit export extern false float for friend goto if inline int long mutable namespace new noexcept not not_eq nullptr operator or or_eq private protected public register reinterpret_cast return short signed sizeof static static_assert static_cast struct switch template this thread_local throw true try typedef typeid typename union unsigned using virtual void volatile wchar_t while xor xor_eq std main').split(' '));
+const identifier = s => /^[A-Za-z][A-Za-z0-9_]{0,47}$/.test(s) && !s.includes('__') && !reserved.has(s);
+const field = (s,max) => typeof s === 'string' ? s.slice(0,max) : '';
+export function safeFunctions(input) {
+  return (Array.isArray(input) ? input : []).slice(0,12).map(f=>({
+    name:field(f?.name,48), type:returnTypes.includes(f?.type)?f.type:'int',
+    body:field(f?.body,3000), call:f?.call===true,
+    params:(Array.isArray(f?.params)?f.params:[]).slice(0,10).map(p=>({
+      name:field(p?.name,48),type:parameterTypes.includes(p?.type)?p.type:'int',arg:field(p?.arg,200)
+    }))
+  }));
+}
+function customCode(input) {
+  const functions=safeFunctions(input), names=new Set(), declarations=[], definitions=[], calls=[];
+  for(const f of functions) {
+    const name=f.name.trim();
+    if(!identifier(name)||names.has(name))throw Error('Podaj poprawną i niepowtarzalną nazwę funkcji: '+(name||'(brak)')+'.');
+    names.add(name);
+    const params=new Set(), typed=[], args=[];
+    for(const p of f.params) {
+      const pname=p.name.trim();
+      if(!identifier(pname)||params.has(pname))throw Error('Sprawdź nazwy parametrów funkcji '+name+'.');
+      params.add(pname);typed.push(p.type+' '+pname);
+      if(f.call&&!p.arg.trim())throw Error('Wpisz argument dla parametru '+pname+' w funkcji '+name+'.');
+      args.push(p.arg.trim());
+    }
+    const signature=f.type+' '+name+'('+typed.join(', ')+')';
+    declarations.push(signature+';');
+    definitions.push([signature+' {',...f.body.split(/\r?\n/).filter((line,i,lines)=>line||i<lines.length-1).map(line=>'    '+line),'}'].join('\n'));
+    if(f.call){
+      const expression=name+'('+args.join(', ')+')';
+      calls.push(f.type==='void'?'    '+expression+';':'    std::cout << '+expression+" << '\\n';");
+    }
+  }
+  return {prefix:[declarations.join('\n'),...definitions].filter(Boolean).join('\n\n'),calls};
+}
+export function generate(blocks, functions=[]) {
+  const custom=customCode(functions);
   const headers = new Set(), body = [], stdin = [];
   for (const {id,args=[]} of blocks) {
     const m = byId.get(id);
@@ -36,6 +75,7 @@ export function generate(blocks) {
     body.push('    // '+m.name,'    {',...m.lines(values).map(line=>'        '+line),'    }','');
     stdin.push(...(typeof m.sample === 'function' ? m.sample(values) : m.sample));
   }
+  if(custom.prefix){headers.add('iostream');headers.add('string');}
   const include = [...headers].sort().map(h=>'#include <'+h+'>').join('\n');
-  return {code:(include ? include+'\n\n' : '')+'int main() {\n'+[...body,'    return 0;','}',''].join('\n'), stdin:stdin.length ? stdin.join('\n')+'\n' : ''};
+  return {code:(include ? include+'\n\n' : '')+(custom.prefix?custom.prefix+'\n\n':'')+'int main() {\n'+[...body,...custom.calls,'    return 0;','}',''].join('\n'), stdin:stdin.length ? stdin.join('\n')+'\n' : ''};
 }
