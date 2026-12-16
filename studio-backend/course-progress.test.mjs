@@ -524,3 +524,27 @@ test('private blueprint gallery, upload and image bytes are visible only to the 
  assert.equal(fromPortfolio.headers.get('Cache-Control'),'no-store');
  assert.deepEqual(Buffer.from(await fromPortfolio.arrayBuffer()),webp);
 });
+
+test('private notes only accept a verified owner and never expose note data to trusted members or guests',async ()=>{
+ const e=env();await seed(e);
+ const ownerOpts={origin:workerOrigin,cookie:cookie(owner)},memberOpts={origin:workerOrigin,cookie:cookie(member)};
+ const api='/api/studio-owner-notes',page='/studio/priv',js='/studio/priv-notes.mjs';
+ const read=(path,opts={})=>call(e,path,{...opts,method:'GET'});
+ const note={title:'Fixture only',body:'<script>not executable</script>'};
+ assert.equal((await read(page)).status,302);
+ assert.equal((await read(page,memberOpts)).status,403);
+ assert.equal((await read(js,memberOpts)).status,403);
+ assert.equal((await read(api)).status,403);
+ assert.equal((await read(api,memberOpts)).status,403);
+ for(const opts of [{origin:workerOrigin},memberOpts,{...ownerOpts,origin:pages}])
+  assert.equal((await call(e,api,{...opts,body:note})).status,403);
+ assert.equal((await call(e,api,{...ownerOpts,body:{title:'',body:'x'}})).status,400);
+ assert.match((await read(page,ownerOpts)).headers.get('Content-Security-Policy'),/frame-ancestors 'none'/);
+ assert.match(await (await read(js,ownerOpts)).text(),/pre.textContent=note.body/);
+ const saved=await call(e,api,{...ownerOpts,body:note});assert.equal(saved.status,201);
+ const listed=await read(api,ownerOpts);assert.equal(listed.headers.get('Cache-Control'),'private, no-store');
+ const {items}=await listed.json();assert.equal(items.length,1);
+ assert.equal(items[0].title,note.title);assert.equal(items[0].body,note.body);
+ assert.ok(!(await (await read(page,ownerOpts)).text()).includes(note.body));
+ assert.equal((await read(api,memberOpts)).status,403);
+});
