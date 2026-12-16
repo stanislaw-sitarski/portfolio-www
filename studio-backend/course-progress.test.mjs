@@ -352,3 +352,26 @@ test('owner collection is selectable only by the owner and syncs to paired owner
  const linked=await (await course(e,'redeem',{body:{code,label:'Tablet testowy'}})).json();
  assert.equal((await (await pt(e,{action:'get',device:true},linked.token)).json()).selected,token);
 });
+
+test('architectural wallpaper links cannot be saved without owner assignment',async()=>{
+ const e=env();
+ await seed(e);
+ const ownerBefore=(await (await tm(e,owner)).json()).personal;
+ const custom=(name,id,colors)=>'x-'+Buffer.from(JSON.stringify([2,name,...colors,id])).toString('base64url');
+ const palette=['#0B1628','#172941','#B9DFFF'];
+ const plan=custom('Rzut budynku','night-plan',palette);
+ const section=custom('Przekrój','night-section',['#191322','#2E2238','#FFD0B6']);
+ const urlWallpaper=custom('Niedostępna tapeta','https://example.com/other.svg',palette);
+ assert.equal((await tm(e,null,{action:'select',token:plan})).status,401);
+ assert.equal((await tm(e,member,{action:'select',token:plan})).status,403);
+ assert.equal((await tm(e,member,{action:'assign',id:1234,token:plan})).status,403);
+ assert.equal((await tm(e,owner,{action:'assign',id:1234,token:urlWallpaper})).status,400);
+ assert.equal((await tm(e,owner,{action:'assign',id:1234,token:plan})).status,200);
+ assert.equal((await (await tm(e,member)).json()).personal,plan);
+ assert.equal((await tm(e,member,{action:'select',token:plan})).status,200);
+ assert.equal((await tm(e,member,{action:'select',token:section})).status,403);
+ assert.equal((await tm(e,owner,{action:'assign',id:1234,token:section})).status,200);
+ assert.equal((await (await tm(e,member)).json()).selected,section);
+ assert.equal((await tm(e,member,{action:'select',token:plan})).status,403);
+ assert.equal((await (await tm(e,owner)).json()).personal,ownerBefore);
+});

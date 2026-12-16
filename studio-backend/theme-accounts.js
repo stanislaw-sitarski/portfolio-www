@@ -108,7 +108,7 @@ export function validIndividualTheme(token){
  if(typeof token!=='string'||!/^x-[A-Za-z0-9_-]{1,400}$/.test(token))return false;
  try{
   const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(token.slice(2).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
-  if(!Array.isArray(data)||!((data[0]===1&&data.length===5)||(data[0]===2&&data.length===6&&data[5]==='stachu-night')))return false;
+  if(!Array.isArray(data)||!((data[0]===1&&data.length===5)||(data[0]===2&&data.length===6&&['stachu-night','night-plan','night-section'].includes(data[5]))))return false;
   const [ver,name,base,panel,accent]=data;
   if(typeof name!=='string'||!name.trim()||name.length>44||/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(name))return false;
   if(![base,panel,accent].every(goodColor)||![base,panel].every(c=>passes(c,accent)))return false;

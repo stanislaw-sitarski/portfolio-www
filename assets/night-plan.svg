@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="960" viewBox="0 0 1600 960">
+<defs>
+ <radialGradient id="wash" cx="73%" cy="47%" r="67%"><stop stop-color="#234f70"/><stop offset="1" stop-color="#0b1628"/></radialGradient>
+ <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#aadcf8" stroke-opacity=".13"/></pattern>
+</defs>
+<path fill="url(#wash)" d="M0 0h1600v960H0z"/><path fill="url(#grid)" d="M0 0h1600v960H0z"/>
+<g opacity=".63" transform="translate(560 198)" fill="none" stroke="#aaddff" stroke-linecap="square" stroke-linejoin="round">
+ <path stroke-width="8" d="M0 320V0H650V170H790V480H365V390H0v-30M0 60H325v72m0 64v194M325 170h94m72 0h299M538 170v75m0 58v177M538 326h90m61 0h101"/>
+ <path stroke-width="1.5" opacity=".66" d="M10 320V10H640V180H780V470H375v-90H10v-20M58 10v50m24-50v50m24-50v50m24-50v50m24-50v50m24-50v50m24-50v50m24-50v50"/>
+ <path stroke-width="2" d="M325 132h64a64 64 0 0 1-64 64m94-26v72a72 72 0 0 0 72-72m47 75h58a58 58 0 0 1-58 58m90 23v61a61 61 0 0 0 61-61M0 360h40a40 40 0 0 0-40-40"/>
+ <g opacity=".56" stroke-width="1.5">
+  <path d="M-30-45H680M-30-56v22m350-22v22m360-22v22M-65 0v390m-10-390h20m-20 390h20M797 528H365m432-12v24m-432-24v24"/>
+  <rect x="61" y="106" width="140" height="97" rx="8"/><rect x="342" y="268" width="130" height="53" rx="5"/><rect x="642" y="202" width="88" height="44" rx="4"/>
+  <path stroke-dasharray="14 12" d="M-105 252H830M190-78v622"/><circle cx="190" cy="252" r="13"/>
+ </g>
+</g>
+<g fill="#b9ddf6" opacity=".7" font-family="monospace" letter-spacing="8" font-size="21"><text x="1220" y="790">RZUT / 01</text><text x="1160" y="825" font-size="14">STUDIUM FORMY</text></g>
+</svg>

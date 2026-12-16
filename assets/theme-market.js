@@ -8,6 +8,8 @@
  let themes=[];
  const wallpapers=Object.freeze({
   'stachu-night':'https://stanislaw-sitarski.github.io/assets/stachu-night.webp',
+  'night-plan':'https://stanislaw-sitarski.github.io/assets/night-plan.svg',
+  'night-section':'https://stanislaw-sitarski.github.io/assets/night-section.svg',
  });
  const pageUrl = new URL(location.href);
  const variables = ['base','panel','card','input','border','text','muted','accent','selected','string','keyword','number','error'];
@@ -36,7 +38,7 @@
    if([base,panel].some(c=>contrast(c,accent)<4.5))return null;
    const ink=['#ffffff','#151515'].find(t=>[base,panel].every(c=>contrast(t,c)>=4.5));
    if(!ink||(wallpaper&&ink!=='#ffffff'))return null;
-   return {id:'custom',token,name:rawName.trim(),description:wallpaper?'Indywidualny motyw z linku · zdjęcie w tle.':'Indywidualny motyw z linku.',wallpaper,colors:[base,panel,accent],scheme:ink==='#ffffff'?'dark':'light',
+   return {id:'custom',token,name:rawName.trim(),description:wallpaper?'Indywidualny motyw z linku · grafika w tle.':'Indywidualny motyw z linku.',wallpaper,colors:[base,panel,accent],scheme:ink==='#ffffff'?'dark':'light',
     palette:[base,panel,panel,panel,accent,ink,ink,accent,panel,ink,accent,accent,ink]};
   }catch{return null;}
  }

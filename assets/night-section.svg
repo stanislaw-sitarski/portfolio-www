@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="960" viewBox="0 0 1600 960">
+<defs>
+ <radialGradient id="wash" cx="70%" cy="52%" r="67%"><stop stop-color="#4c3a54"/><stop offset="1" stop-color="#191322"/></radialGradient>
+ <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M36 0H0V36" fill="none" stroke="#e9bbdf" stroke-opacity=".12"/></pattern>
+ <pattern id="cut" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M-3 3l6-6M0 10 10 0m-3 13 6-6" fill="none" stroke="#ffd0b6" stroke-opacity=".49"/></pattern>
+</defs>
+<path fill="url(#wash)" d="M0 0h1600v960H0z"/><path fill="url(#grid)" d="M0 0h1600v960H0z"/>
+<g opacity=".67" transform="translate(430 185)" stroke="#ffd0b6" fill="none" stroke-linejoin="round">
+ <path fill="url(#cut)" stroke-width="3" d="M0 245 522 25 1026 245l-9 24L522 54 9 269zM65 245h22v365H65zm884 0h22v365h-22zM65 584h906v26H65zm470-160h414v21H535zm-22 0h22v160h-22z"/>
+ <path stroke-width="1.8" opacity=".81" d="M89 262h857m-855 22h853M432 274v309m-315-281v280m80-280v280m80-280v280m80-280v280M478 78v181m94-181v181m-175-145v145m264-145v145M112 237h800M561 574h31v-22h31v-22h31v-22h31v-22h31v-22h31v-20m-180 112 157-115M851 338h52v86h-52z"/>
+ <path opacity=".58" stroke-width="1.4" d="M-48 611h1116m-1113 17h1060m-1002-30v50M500 602v46m473-46v46M64 653h906m0-14v28m-906-28v28M1006 257v354m-11-354h22m-22 177h22m-22 177h22"/>
+ <path opacity=".56" stroke-dasharray="12 11" d="M523-8v695M6 433h1066"/>
+ <path stroke-width="1.3" opacity=".51" d="M6 611-16 628m52-17-23 17m60-17-23 17m66-17-23 17m63-17-23 17m63-17-23 17m63-17-23 17m63-17-23 17m63-17-23 17m63-17-23 17m63-17-23 17m63-17-23 17m63-17-23 17m63-17-23 17m63-17-23 17m63-17-23 17m63-17-23 17m63-17-23 17m63-17-23 17m63-17-23 17m63-17-23 17m63-17-23 17m63-17-23 17m63-17-23 17m63-17-23 17m63-17-23 17"/>
+</g>
+<g fill="#f3c8d6" opacity=".72" font-family="monospace" letter-spacing="8" font-size="21"><text x="1160" y="133">PRZEKRÓJ / 02</text><text x="1160" y="158" font-size="14">STUDIUM FORMY</text></g>
+</svg>
