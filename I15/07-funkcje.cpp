@@ -74,4 +74,3 @@ int main() {
 
 // Testy: 3 5 4 3 -> srednia 4, max 5, zdal TAK, 5 po wartosci, 6 po referencji.
 //        2 5 4   -> srednia 4.5.
-// WSL: g++ -std=c++17 07-funkcje.cpp -o 07-funkcje && ./07-funkcje
