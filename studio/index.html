@@ -324,7 +324,7 @@ function closeArchitecture(message){
  $('architectureHostedLink').hidden=hosted;
 }
 async function checkArchitecture(){
- const noAccess='Architektura jest dostępna tylko dla zalogowanych kont GitHub zatwierdzonych przez właściciela.';
+ const noAccess='Układacz jest dostępny tylko dla właściciela i wybranego zaufanego profilu.';
  if(!hosted){closeArchitecture(noAccess);return;}
  const epoch=++architectureEpoch;
  const options={cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(8000)};
@@ -357,7 +357,7 @@ function applyStudioAccess(d){
  const invited=d?.guest===true;const raw=d?.capabilities;const oldOwner=d?.login==='stanislaw-sitarski'&&!raw;
  for(const key of Object.keys(capabilities))capabilities[key]=raw?.[key]===true||oldOwner;
  studioLogin=(invited||capabilities.ai)&&typeof d?.login==='string'?d.login:null;
- const canOpenArchitecture=invited?raw?.architecture===true:capabilities.ai;
+ const canOpenArchitecture=d?.architectureAvailable===true;
  const htmlMode=new URLSearchParams(location.search).get('lang')==='html';
  architectureElements().forEach(el=>{el.hidden=htmlMode||!hosted||!(canOpenArchitecture||architecturePublic);});
  if(!$('architecture').hidden)checkArchitecture();

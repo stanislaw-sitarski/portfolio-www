@@ -179,7 +179,7 @@ test('both theme assets are public via the Studio Worker', async t => {
  }
 });
 
-test('architecture package and module require a currently approved Studio session',async t=>{
+test('architecture package and module deny other approved members',async t=>{
  t.mock.method(Date,'now',()=>Date.parse('2026-12-17T00:00:01Z'));
  const e=env();await seed(e);
  for(const [path,mime,feature] of [
@@ -188,7 +188,8 @@ test('architecture package and module require a currently approved Studio sessio
  ]){
   assert.equal((await call(e,path)).status,401);
   assert.equal((await call(e,path,{user:'other'})).status,403);
-  for(const user of ['owner','scopeLessOwner','member']){
+  assert.equal((await call(e,path,{user:'member'})).status,403);
+  for(const user of ['owner','scopeLessOwner']){
    const r=await call(e,path,{user});
    assert.equal(r.status,200);
    assert.equal(r.headers.get('Content-Type'),mime+'; charset=utf-8');
@@ -214,22 +215,43 @@ test('public Studio shells remain accessible and use the fresh release URLs',asy
   const r=await call(e,path);assert.equal(r.status,200);
   assert.equal(r.headers.get('Content-Type'),((/\.m?js$/.test(path))?'text/javascript':path.endsWith('.css')?'text/css':'text/html')+'; charset=utf-8');
  }
- assert.ok(calls[0].endsWith('?rev=studio-architecture-preview-v12'));
+ assert.ok(calls[0].endsWith('?rev=studio-architecture-two-profiles-v13'));
  assert.ok(calls.slice(1,3).every(url=>url.endsWith('?rev=studio-qwen32-v10')));
  assert.ok(calls[3].endsWith('?rev=cpp-functions-v2'));
  assert.ok(calls[5].endsWith('?rev=studio-architecture-preview-v12'));
  assert.ok(calls[4].endsWith('?rev=studio-owner-labels-v1'));
 });
 
-test('architecture stays public until local midnight, including its client module',async t=>{
+test('architecture is private before and after the old midnight cutover',async t=>{
  let now=Date.parse('2026-12-16T22:59:59Z');
  t.mock.method(Date,'now',()=>now);
  const e=env();
- assert.deepEqual(await(await call(e,'/api/studio-architecture-access')).json(),{public:true});
- assert.equal((await call(e,'/api/studio-architecture')).status,200);
- assert.equal((await call(e,'/api/studio-architecture/floor-plan.mjs')).status,200);
+ assert.deepEqual(await(await call(e,'/api/studio-architecture-access')).json(),{public:false});
+ assert.equal((await call(e,'/api/studio-architecture')).status,401);
+ assert.equal((await call(e,'/api/studio-architecture/floor-plan.mjs')).status,401);
  now+=1000;
  assert.deepEqual(await(await call(e,'/api/studio-architecture-access')).json(),{public:false});
  assert.equal((await call(e,'/api/studio-architecture')).status,401);
  assert.equal((await call(e,'/api/studio-architecture/floor-plan.mjs')).status,401);
+});
+
+test('the deployed architecture policy recognizes the fixed invite only; coach flags alone grant nothing',async()=>{
+ const {scheduledGuestSeats}=await import('../_studio-private/guest-bootstrap.js');
+ const chosen=scheduledGuestSeats.seats.find(x=>x.coach===1).id;
+ const ordinary=scheduledGuestSeats.seats.find(x=>x.coach===0).id;
+ const e=env();await seed(e);
+ const parameters={architecture:true,coach:true,qwen:true};
+ const sessions={'a':{id:chosen,permissions:parameters},'b':{id:ordinary,permissions:parameters},'c':{id:chosen+9999,permissions:parameters},'d':{id:chosen,permissions:{...parameters,architecture:false}}};
+ e.PROGRESS_SYNC={idFromName:v=>v,get:()=>({fetch:async(url,options)=>{
+  const token=JSON.parse(options.body).secret;
+  return Response.json({kind:'guest-invite',login:'Fixture',...sessions[token.charAt(0)]});
+ }})};
+ for(const [fixture,allowed] of [['a',true],['b',false],['c',false],['d',false]]){
+  const opts={cookieExtra:'studio_guest='+fixture.repeat(64)};
+  const data=await (await call(e,'/api/session',opts)).json();
+  assert.equal(data.architectureAvailable,allowed);
+  assert.equal(data.architectureProject,allowed);
+  assert.equal((await call(e,'/api/studio-architecture',opts)).status,allowed?200:403);
+  assert.equal((await call(e,'/api/studio-architecture/floor-plan.mjs',opts)).status,allowed?200:403);
+ }
 });

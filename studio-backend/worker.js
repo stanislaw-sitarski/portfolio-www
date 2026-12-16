@@ -3,6 +3,7 @@ import {architecturePriorContext,checkArchitectureAnswer} from './architecture-v
 import {ownerNotesEndpoint} from './owner-notes.js';
 import {privateBlueprintEndpoint} from './private-blueprints.js';
 import {guestInviteAction,guestSecretPattern,guestSessionSeconds} from './guest-invites.js';
+import {scheduledGuestSeats} from '../_studio-private/guest-bootstrap.js';
 import {architecture,floorPlanSource} from '../_studio-private/architecture-content.js';
 import {workshopEndpoint} from './private-workshop.js';
 import {themeChallenge,connectThemePortfolio,studioThemeEndpoint,portfolioThemeEndpoint} from './theme-accounts.js';
@@ -32,8 +33,11 @@ const cookie=(n,v,max)=>n+'='+v+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-A
 const random=()=>crypto.randomUUID()+crypto.randomUUID();
 const gh=(path,token,options={})=>fetch('https://api.github.com'+path,{...options,headers:{Accept:'application/vnd.github+json',...(token?{Authorization:'Bearer '+token}:{}),'User-Agent':'S8t1a3-Studio','X-GitHub-Api-Version':'2022-11-28',...(options.headers||{})}});
 // Scope is evaluated by the Worker on every request, not by HTML or browser state.
-const architectureCutover=Date.parse('2026-12-16T23:00:00Z');
-const architectureIsPublic=()=>Date.now()<architectureCutover;
+const architectureStarterProfileId=scheduledGuestSeats.seats.find(seat=>seat.coach===1)?.id;
+function isArchitectureInvite(env,guest){
+ const chosen=env.STUDIO_ARCHITECTURE_INVITED_PROFILE===undefined?architectureStarterProfileId:Number(env.STUDIO_ARCHITECTURE_INVITED_PROFILE);
+ return Boolean(guest?.kind==='guest-invite'&&Number.isSafeInteger(chosen)&&chosen>=8000000000000000&&guest.id===chosen&&guest.permissions?.architecture===true);
+}
 const loginPattern=/^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/i;
 const isGitHubId=id=>Number.isSafeInteger(id)&&id>0;
 const isOwner=s=>Boolean(s&&s.login===owner&&(s.id===ownerId||s.id===undefined));
@@ -182,7 +186,7 @@ const studioFiles = {
 if(Object.hasOwn(studioFiles,p)){
  if(req.method!=='GET'&&req.method!=='HEAD')return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
  // Version the public origin cache key so new theme code and CSS arrive together.
- const rev=p==='/studio/'?'?rev=studio-architecture-preview-v12':p==='/studio/qwen-chat.js'?'?rev=studio-architecture-preview-v12':['/studio/cpp.html','/studio/cpp-ui.mjs'].includes(p)?'?rev=studio-qwen32-v10':p==='/studio/cpp-modules.mjs'?'?rev=cpp-functions-v2':p==='/studio/cpp.css'?'?rev=studio-owner-labels-v1':p==='/assets/theme-market.js'||p==='/assets/theme-market.css'?'?rev=private-blueprint-bg-v2':p==='/studio/workshop.mjs'||p==='/studio/project-review.mjs'||p==='/studio/workshop.css'?'?rev=studio-workshop-v2':'';
+ const rev=p==='/studio/'?'?rev=studio-architecture-two-profiles-v13':p==='/studio/qwen-chat.js'?'?rev=studio-architecture-preview-v12':['/studio/cpp.html','/studio/cpp-ui.mjs'].includes(p)?'?rev=studio-qwen32-v10':p==='/studio/cpp-modules.mjs'?'?rev=cpp-functions-v2':p==='/studio/cpp.css'?'?rev=studio-owner-labels-v1':p==='/assets/theme-market.js'||p==='/assets/theme-market.css'?'?rev=private-blueprint-bg-v2':p==='/studio/workshop.mjs'||p==='/studio/project-review.mjs'||p==='/studio/workshop.css'?'?rev=studio-workshop-v2':'';
  const r=await fetch('https://stanislaw-sitarski.github.io'+p+rev,{method:req.method});
  return new Response(req.method==='HEAD'?null:r.body,{status:r.status,headers:{'Content-Type':studioFiles[p]+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 }
@@ -258,11 +262,10 @@ function serveArchitecture(){
  if(req.method!=='GET'&&req.method!=='HEAD')return new Response(null,{status:405,headers:{Allow:'GET, HEAD','Cache-Control':'no-store'}});
  const code=p.endsWith('.mjs');
  return new Response(req.method==='HEAD'?null:code?floorPlanSource:JSON.stringify(architecture),{
-  headers:{'Cache-Control':'private, no-store','Content-Type':(code?'text/javascript':'application/json')+'; charset=utf-8','X-Content-Type-Options':'nosniff','X-Studio-Revision':'studio-architecture-preview-v12'},
+  headers:{'Cache-Control':'private, no-store','Content-Type':(code?'text/javascript':'application/json')+'; charset=utf-8','X-Content-Type-Options':'nosniff','X-Studio-Revision':'studio-architecture-two-profiles-v13'},
  });
 }
-if(p==='/api/studio-architecture-access'&&req.method==='GET')return json({public:architectureIsPublic()});
-if(architecturePath&&architectureIsPublic())return serveArchitecture();
+if(p==='/api/studio-architecture-access'&&req.method==='GET')return json({public:false});
 const guestCookie=c.studio_guest;
 if(p==='/api/session'&&req.method==='GET'&&!sessionCookie(c.studio_session)&&!guestSecretPattern.test(guestCookie))return json({login:null,capabilities:{ai:false,publish:false,manage:false,bridge:false,usage:false}});
 if(!env.SESSIONS)return json({error:'Logowanie Studio nie jest skonfigurowane.'},503);
@@ -320,12 +323,15 @@ if(p==='/api/studio-guest-redeem'){
 let guest=null;
 if(!githubSession&&guestSecretPattern.test(guestCookie)){
  const r=await guestInviteAction(env,{action:'session',secret:guestCookie});
- if(r.ok){guest=await r.json();guest.architectureCoach=guest.permissions?.coach===true&&guest.permissions?.qwen===true&&!architectureIsPublic();}
+ if(r.ok)guest=await r.json();
 }
-const archProjectAllowed=Boolean((githubSession?.id===ownerId&&isOwner(githubSession))||(guest?.architectureCoach&&guest.permissions?.architecture===true));
+const ownerArchitecture=Boolean(githubSession?.id===ownerId&&isOwner(githubSession));
+const guestArchitecture=isArchitectureInvite(env,guest);
+if(guest)guest.architectureCoach=guestArchitecture&&guest.permissions?.coach===true&&guest.permissions?.qwen===true;
+const archProjectAllowed=ownerArchitecture||guest?.architectureCoach===true;
 const session=githubSession||guest;
-const caps=guest?{ai:guest.permissions?.qwen===true,architecture:guest.permissions?.architecture===true,publish:false,manage:false,bridge:false,usage:false}:await resolveStudioAccess(env,session);
-if(p==='/api/session'&&req.method==='GET')return json({login:(caps.ai||guest)?session.login:null,capabilities:caps,architectureProject:archProjectAllowed,...(guest?{guest:true,architectureCoach:guest.architectureCoach}: {})});
+const caps=guest?{ai:guest.permissions?.qwen===true,architecture:guestArchitecture,publish:false,manage:false,bridge:false,usage:false}:await resolveStudioAccess(env,session);
+if(p==='/api/session'&&req.method==='GET')return json({login:(caps.ai||guest)?session.login:null,capabilities:caps,architectureAvailable:ownerArchitecture||guestArchitecture,architectureProject:archProjectAllowed,...(guest?{guest:true,architectureCoach:guest.architectureCoach}: {})});
 if(p==='/api/logout'&&req.method==='POST'&&req.headers.get('Origin')===u.origin){
  if(githubSession)await env.SESSIONS.delete('session:'+c.studio_session);
  if(guest){const out=await guestInviteAction(env,{action:'logout',secret:guestCookie});if(!out.ok)return out;}
@@ -338,7 +344,7 @@ const guestRouteScopes=new Map([['/api/studio-architecture','architecture'],['/a
 if(guest&&guest.permissions?.[guestRouteScopes.get(p)]!==true)return json({error:'Zaproszenie nie daje dostępu do tej funkcji.'},403);
 if(!session)return json({error:'Zaloguj się przez GitHub.'},401);
 if(!guest&&!caps.ai)return json({error:'To konto nie ma dostępu do funkcji prywatnych Studio.'},403);
-if(architecturePath)return serveArchitecture();
+if(architecturePath)return ownerArchitecture||guestArchitecture?serveArchitecture():json({error:'Ten profil nie ma dostępu do Architektury.'},403);
 if(p==='/api/studio-script-modules'){
  if(req.method!=='GET')return new Response(null,{status:405,headers:{Allow:'GET','Cache-Control':'no-store'}});
  return json({modules:scriptModules});

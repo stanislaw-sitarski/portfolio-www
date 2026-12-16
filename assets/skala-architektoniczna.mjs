@@ -1,5 +1,6 @@
 const $ = id => document.getElementById(id);
 const form = $('settings'), svg = $('drawing'), result = $('result');
+const scale = $('scale'), custom = $('custom-scale'), customField = $('custom-scale-field');
 const nf = new Intl.NumberFormat('pl-PL', {maximumFractionDigits: 2});
 const n = v => nf.format(v);
 const number = el => {
@@ -15,6 +16,15 @@ const el = (name, attributes, children = []) => {
 };
 function render(){
   const w = number($('w')), h = number($('h'));
+  const isCustom = scale.value === 'custom';
+  const customValue = custom.value.trim();
+  const customNumber = /^\d+$/.test(customValue) ? Number(customValue) : NaN;
+  const customOk = Number.isInteger(customNumber) && customNumber >= 1 && customNumber <= 10000;
+  customField.hidden = !isCustom;
+  custom.disabled = !isCustom;
+  custom.required = isCustom;
+  if (isCustom) custom.setAttribute('aria-invalid', String(!customOk));
+  else custom.removeAttribute('aria-invalid');
   $('w').setAttribute('aria-invalid', String(!good(w)));
   $('h').setAttribute('aria-invalid', String(!good(h)));
   if (!good(w) || !good(h)) {
@@ -24,9 +34,14 @@ function render(){
     svg.setAttribute('hidden','');
     return;
   }
+  if (isCustom && !customOk) {
+    result.textContent = 'Wpisz mianownik skali od 1 do 10 000, np. 75 dla skali 1:75.';
+    result.classList.add('bad');
+    svg.setAttribute('hidden','');
+    return;
+  }
+  const denominator = isCustom ? customNumber : Number(scale.value);
   svg.removeAttribute('hidden');
-  const denominator = Number($('scale').value);
-  if (!Number.isFinite(denominator) || denominator <= 0) return;
   const format = $('size').value;
   const [short,long] = format === 'A3' ? [297,420] : [210,297];
   const [pw,ph] = $('orientation').value === 'portrait' ? [short,long] : [long,short];
@@ -56,7 +71,7 @@ function render(){
   dimText.textContent = footprint;
   const title = el('title',{id:'drawing-title'});
   title.textContent = `${format}, skala 1:${denominator}. Obrys ${footprint}${fits ? '' : ', ucięty przy marginesach'}.`;
-  svg.replaceChildren(title,el('defs',{},[grid,clip]),page,paper,drawing,limit,dimText);
+  svg.replaceChildren(title,el('defs',{},[grid,clip]),page,paper,drawing,limit,...(fw >= 32 && fh >= 13 ? [dimText] : []));
 }
 form.addEventListener('input',render);
 form.addEventListener('submit',e=>e.preventDefault());

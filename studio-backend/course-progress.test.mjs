@@ -419,11 +419,18 @@ test('accountless invitations are repeatable to issue and single-use to redeem',
  assert.match(first.headers.get('Set-Cookie'),/Secure; HttpOnly; SameSite=Lax/);
  assert.equal((await claim(items[1].token)).status,403);
  const read=(p,o)=>call(e,p,{...o,method:'GET'});
+ const initialSeats=(await(await read(invitePath,ownerOpts)).json()).items;
+ const firstId=initialSeats.find(x=>x.coach===1&&x.used).id;
+ e.STUDIO_ARCHITECTURE_INVITED_PROFILE=String(firstId);
  const aSession=await (await read('/api/session',a)).json(),bSession=await(await read('/api/session',b)).json();
  assert.equal(aSession.architectureCoach,true);assert.equal(bSession.architectureCoach,false);
  assert.equal(aSession.guest,true);assert.equal(aSession.capabilities.manage,false);
- for(const p of ['/api/studio-architecture','/api/studio-architecture/floor-plan.mjs','/api/studio-theme'])
-  for(const o of [a,b])assert.equal((await read(p,o)).status,200);
+ for(const p of ['/api/studio-architecture','/api/studio-architecture/floor-plan.mjs']){
+  assert.equal((await read(p,a)).status,200);
+  assert.equal((await read(p,b)).status,403);
+ }
+ assert.equal((await read('/api/studio-theme',a)).status,200);
+ assert.equal((await read('/api/studio-theme',b)).status,200);
  for(const p of ['/api/studio-guest-invites','/api/access','/api/studio-ai-history','/api/studio-script-modules','/api/ai-usage','/api/studio-usage','/api/publish','/api/course-trusted-pair'])
   assert.equal((await read(p,a)).status,403,p);
  const wa=(o,body)=>call(e,'/api/studio-workshop',{...o,body:{lang:'html',...body}});
@@ -453,7 +460,6 @@ test('accountless invitations are repeatable to issue and single-use to redeem',
  const history=await read('/api/studio-ai-history',ownerOpts);assert.deepEqual(await history.json(),{items:[]});
  const listed=await(await read(invitePath,ownerOpts)).json();
  assert.equal(listed.items.length,8);assert.ok(listed.items.every(x=>!('token' in x)&&!('session_hash' in x)));
- const firstId=listed.items.find(x=>x.coach===1&&x.used).id;
  const labels=(o,v)=>call(e,invitePath,{...o,body:{action:'labels',labels:v}});
  assert.equal((await labels(a,[{id:firstId,label:'Prywatna etykieta'}])).status,403);
  assert.equal((await labels(ownerOpts,[{id:firstId,label:'Prywatna etykieta'},{id:8000000000000000,label:'Nie ma'}])).status,404);
@@ -481,7 +487,7 @@ test('accountless invitations are repeatable to issue and single-use to redeem',
  assert.equal((await read('/api/studio-architecture',a)).status,200);
  assert.equal((await call(e,invitePath,{...ownerOpts,body:{action:'revoke',id:firstId}})).status,200);
  assert.equal((await read('/api/studio-architecture',a)).status,401);
- assert.equal((await read('/api/studio-architecture',b)).status,200);
+ assert.equal((await read('/api/studio-architecture',b)).status,403);
  assert.equal((await (await issue(ownerOpts)).json()).items.length,2);
 });
 
@@ -579,7 +585,7 @@ test('Qwen conversation includes bounded turns and does not persist trusted memb
  assert.equal((await own.json()).items[0].prompt,'Pytanie właściciela');
 });
 
-test('architectural project mode is available to the owner and only enabled guest profiles after cutover',async t=>{
+test('architectural project mode is restricted to the owner and the selected invite',async t=>{
  let now=Date.parse('2026-12-16T22:59:59Z');t.mock.method(Date,'now',()=>now);
  const e=env();await seed(e);
  const ownerOpts={origin:workerOrigin,cookie:cookie(owner)},memberOpts={origin:workerOrigin,cookie:cookie(member)};
@@ -591,13 +597,14 @@ test('architectural project mode is available to the owner and only enabled gues
   assert.equal(r.status,201);return {origin:workerOrigin,cookie:r.headers.get('Set-Cookie').split(';',1)[0]};
  };
  const on=await redeem(true),off=await redeem(false);
+ const seats=(await(await call(e,invitePath,{...ownerOpts,method:'GET'})).json()).items;
+ e.STUDIO_ARCHITECTURE_INVITED_PROFILE=String(seats.find(x=>x.coach===1&&x.used).id);
  const seen=[];
  e.AI={async run(_,data){seen.push(data);return {response:seen.length===1?{message:'Ile metrów ma pokój?'}:{message:'Przygotowałem pokój.',room:{title:'Pokój 4 × 4 m',width:4,depth:4,door:{wall:'left',offset:1}},html:'Nie ujawniaj'} };}};
  const ask=(opts,extra={})=>call(e,path,{...opts,body:{intent:'architecture',prompt:'Pokój 4 × 4 m, drzwi po lewej 1 m od góry',...extra}});
  const session=async opts=>(await(await call(e,'/api/session',{...opts,method:'GET'})).json()).architectureProject;
  assert.equal(await session(ownerOpts),true);
- assert.equal(await session(on),false);
- assert.equal((await ask(on)).status,403);
+ assert.equal(await session(on),true);
  assert.equal((await ask(memberOpts)).status,403);
  assert.equal((await ask(ownerOpts,{language:'cpp'})).status,403);
  assert.deepEqual(await(await ask(ownerOpts)).json(),{message:'Ile metrów ma pokój?'});
