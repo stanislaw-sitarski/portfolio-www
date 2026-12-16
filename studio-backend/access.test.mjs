@@ -210,12 +210,13 @@ test('architecture package and module require a currently approved Studio sessio
 test('public Studio shells remain accessible and use the fresh release URLs',async t=>{
  const e=env(),calls=[];
  t.mock.method(globalThis,'fetch',async url=>{calls.push(String(url));return new Response('asset');});
- for(const path of ['/studio/','/studio/cpp.html','/studio/cpp-ui.mjs','/studio/cpp-modules.mjs','/studio/cpp.css']){
+ for(const path of ['/studio/','/studio/cpp.html','/studio/cpp-ui.mjs','/studio/cpp-modules.mjs','/studio/cpp.css','/studio/qwen-chat.js']){
   const r=await call(e,path);assert.equal(r.status,200);
-  assert.equal(r.headers.get('Content-Type'),(path.endsWith('.mjs')?'text/javascript':path.endsWith('.css')?'text/css':'text/html')+'; charset=utf-8');
+  assert.equal(r.headers.get('Content-Type'),((/\.m?js$/.test(path))?'text/javascript':path.endsWith('.css')?'text/css':'text/html')+'; charset=utf-8');
  }
- assert.ok(calls[0].endsWith('?rev=studio-owner-notes-v1'));
- assert.ok(calls.slice(1,4).every(url=>url.endsWith('?rev=cpp-functions-v2')));
+ assert.ok(calls.slice(0,3).every(url=>url.endsWith('?rev=studio-qwen-chat-v1')));
+ assert.ok(calls[3].endsWith('?rev=cpp-functions-v2'));
+ assert.ok(calls[5].endsWith('?rev=studio-qwen-chat-v1'));
  assert.ok(calls[4].endsWith('?rev=studio-owner-labels-v1'));
 });
 

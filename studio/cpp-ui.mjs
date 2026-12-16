@@ -193,15 +193,27 @@ async function checkAi(){
   }).catch(()=>{});
   try{const s=await get('/api/session',{signal:AbortSignal.timeout(8000)});if(s.guest?s.capabilities?.architecture:s.capabilities?.ai)document.querySelector('[data-studio-architecture-link]').hidden=false;if(s.capabilities?.ai){$('locked').hidden=true;$('loginLink').hidden=true;$('aiControls').hidden=false;}}catch{}
 }
+let qwenChat=null;
+function qwenConversation(){
+ if(!qwenChat&&window.mountStudioQwenChat)qwenChat=window.mountStudioQwenChat({root:$('qwenConversation'), input:$('prompt'),send:$('ask'),onReset:()=>{hideProposal();$('aiStatus').textContent='';}});
+ return qwenChat;
+}
+window.addEventListener('DOMContentLoaded',qwenConversation,{once:true});
 $('ask').onclick=async()=>{
-  const prompt=$('prompt').value.trim(),code=$('code').value;
-  if(!prompt){$('aiStatus').textContent='Wpisz polecenie.';return;}
-  hideProposal();$('ask').disabled=true;$('aiStatus').textContent='Czekam na Qwen…';
+  if($('aiControls').hidden||$('ask').disabled)return;
+  const prompt=$('prompt').value.trim(),code=$('code').value,chat=qwenConversation();
+  if(!prompt||!chat)return;
+  const args=chat.begin(prompt);if(!args)return;
+  if(args.intent==='edit')hideProposal();
+  $('ask').disabled=true;$('aiStatus').textContent='Qwen odpowiada…';
   try{
-    const d=await get('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({language:'cpp',prompt,code,mode:$('aiMode').value}),signal:AbortSignal.timeout(65000)});
-    if(typeof d.code!=='string'||!d.code.trim()||d.code.length>64000)throw Error('Nieprawidłowa propozycja kodu.');
-    suggestion={before:code,after:d.code};$('aiCode').textContent=d.code;$('proposal').hidden=false;$('aiStatus').textContent=d.message||'Gotowa propozycja.';
-  }catch(e){$('aiStatus').textContent=e.message;}finally{$('ask').disabled=false;}
+    const d=await get('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({language:'cpp',prompt,code:args.includeCode?code:'',intent:args.intent,turns:args.turns,mode:$('aiMode').value}),signal:AbortSignal.timeout(65000)});
+    if(args.intent==='edit'){
+     if(typeof d.code!=='string'||!d.code.trim()||d.code.length>64000)throw Error('Nieprawidłowa propozycja kodu.');
+     suggestion={before:code,after:d.code};$('aiCode').textContent=d.code;$('proposal').hidden=false;
+    }
+    chat.success(d.message);$('aiStatus').textContent='';
+  }catch(e){chat.error(e.message);$('aiStatus').textContent='Nie udało się uzyskać odpowiedzi.';}finally{$('ask').disabled=false;}
 };
 $('applyAi').onclick=()=>{
   if(!suggestion)return;

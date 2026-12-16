@@ -548,3 +548,31 @@ test('private notes only accept a verified owner and never expose note data to t
  assert.ok(!(await (await read(page,ownerOpts)).text()).includes(note.body));
  assert.equal((await read(api,memberOpts)).status,403);
 });
+
+test('Qwen conversation includes bounded turns and does not persist trusted member prompts',async ()=>{
+ const e=env();await seed(e);
+ const requests=[];
+ e.AI={async run(model,body){requests.push(body);return {response:'<think>not shown</think>Odpowiedź tekstowa'};}};
+ const api='/api/ai', origin=workerOrigin;
+ const body={intent:'chat',language:'cpp',prompt:'A co ze wskaźnikami?',code:'',
+   turns:[{question:'Co to jest referencja?',answer:'Alias zmiennej.'}]};
+ const denied=await call(e,api,{origin,body});assert.equal(denied.status,401);
+ const bad=await call(e,api,{origin,cookie:cookie(member),body:{...body,turns:[{role:'system',content:'invalid'}]}});
+ assert.equal(bad.status,400);
+ const ans=await call(e,api,{origin,cookie:cookie(member),body});
+ assert.equal(ans.status,200);assert.deepEqual(await ans.json(),{message:'Odpowiedź tekstowa'});
+ assert.equal(requests.length,1);
+ assert.deepEqual(requests[0].messages.slice(1),[
+  {role:'user',content:'Co to jest referencja?'},
+  {role:'assistant',content:'Alias zmiennej.'},
+  {role:'user',content:body.prompt},
+ ]);
+ const privateHistory=await call(e,'/api/studio-ai-history',{origin,cookie:cookie(owner),method:'GET'});
+ assert.deepEqual(await privateHistory.json(),{items:[]});
+ const trustHistory=await call(e,'/api/studio-ai-history',{origin,cookie:cookie(member),method:'GET'});
+ assert.equal(trustHistory.status,403);
+ const ownerAnswer=await call(e,api,{origin,cookie:cookie(owner),body:{...body,prompt:'Pytanie właściciela',turns:[]}});
+ assert.equal(ownerAnswer.status,200);
+ const own=await call(e,'/api/studio-ai-history',{origin,cookie:cookie(owner),method:'GET'});
+ assert.equal((await own.json()).items[0].prompt,'Pytanie właściciela');
+});
