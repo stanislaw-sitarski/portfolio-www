@@ -16,6 +16,7 @@ test('scheduled links do not work early, are accepted only once, and do not resu
  const redeem=token=>action({action:'redeem',token});
  assert.equal((await redeem(tokens[0])).status,403);
  assert.deepEqual((await(await action({action:'list'})).json()).items,[]);
+ assert.equal((await action({action:'issue',coach:true,label:'Wcześniejszy gość'})).status,201);
  now=start;
  const results=await Promise.all([redeem(tokens[0]),redeem(tokens[0])]);
  assert.deepEqual(results.map(r=>r.status).sort(),[201,403]);
@@ -26,6 +27,7 @@ test('scheduled links do not work early, are accepted only once, and do not resu
  assert.equal((await redeem(tokens[0])).status,403);
  assert.equal((await action({action:'session',secret})).status,401);
  const b=await(await action({action:'list'})).json();
- assert.deepEqual(b.items.map(({id,coach})=>({id,coach})),[{id:seat+1,coach:0}]);
+ assert.deepEqual(b.items.filter(x=>x.id===seat||x.id===seat+1).map(({id,coach})=>({id,coach})),[{id:seat+1,coach:0}]);
+ assert.equal(b.items.find(x=>x.label==='Wcześniejszy gość')?.coach,1);
  now=schedule.expiresAt+1;assert.equal((await redeem(tokens[1])).status,403);
 });

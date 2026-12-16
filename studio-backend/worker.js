@@ -175,7 +175,7 @@ const studioFiles = {
 if(Object.hasOwn(studioFiles,p)){
  if(req.method!=='GET'&&req.method!=='HEAD')return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
  // Version the public origin cache key so new theme code and CSS arrive together.
- const rev=p==='/studio/'||p==='/studio/cpp.html'?'?rev=studio-private-blueprints-v1':p==='/studio/cpp-ui.mjs'||p==='/studio/cpp.css'?'?rev=studio-owner-labels-v1':p==='/assets/theme-market.js'||p==='/assets/theme-market.css'?'?rev=private-blueprints-v1':p==='/studio/workshop.mjs'||p==='/studio/project-review.mjs'||p==='/studio/workshop.css'?'?rev=studio-workshop-v2':'';
+ const rev=p==='/studio/'?'?rev=studio-more-invites-v1':p==='/studio/cpp.html'?'?rev=studio-private-blueprints-v1':p==='/studio/cpp-ui.mjs'||p==='/studio/cpp.css'?'?rev=studio-owner-labels-v1':p==='/assets/theme-market.js'||p==='/assets/theme-market.css'?'?rev=private-blueprints-v1':p==='/studio/workshop.mjs'||p==='/studio/project-review.mjs'||p==='/studio/workshop.css'?'?rev=studio-workshop-v2':'';
  const r=await fetch('https://stanislaw-sitarski.github.io'+p+rev,{method:req.method});
  return new Response(req.method==='HEAD'?null:r.body,{status:r.status,headers:{'Content-Type':studioFiles[p]+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 }
@@ -287,6 +287,7 @@ if(p==='/api/studio-guest-invites'){
  if(req.method==='GET')return guestInviteAction(env,{action:'list'});
  if(req.method!=='POST'||req.headers.get('Origin')!==u.origin)return json({error:'Niedozwolone żądanie.'},403);
  const d=await inviteBody();
+ if(d?.action==='issue')return guestInviteAction(env,{action:'issue',coach:d.coach,label:d.label});
  if(d?.action==='issue-pair')return guestInviteAction(env,{action:'issue-pair'});
  if(d?.action==='revoke')return guestInviteAction(env,{action:'revoke',id:d.id});
  if(d?.action==='permissions')return guestInviteAction(env,{action:'permissions',id:d.id,permissions:d.permissions});

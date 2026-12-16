@@ -377,7 +377,7 @@ test('architectural wallpaper links cannot be saved without owner assignment',as
  assert.equal((await (await tm(e,owner)).json()).personal,ownerBefore);
 });
 
-test('two accountless invitations give distinct limited access and a one-time claim',async t=>{
+test('accountless invitations are repeatable to issue and single-use to redeem',async t=>{
  t.mock.method(Date,'now',()=>Date.parse('2026-12-20T01:00:00Z'));
  const e=env();await seed(e);
  const ownerOpts={origin:workerOrigin,cookie:cookie(owner)},opts={origin:workerOrigin};
@@ -389,7 +389,25 @@ test('two accountless invitations give distinct limited access and a one-time cl
  const response=await issue(ownerOpts);assert.equal(response.status,201);
  const {items}=await response.json();assert.equal(items.length,2);
  assert.equal(items.filter(a=>a.coach).length,1);assert.notEqual(items[0].token,items[1].token);
- assert.equal((await issue(ownerOpts)).status,409);
+ const single=(o,coach,label)=>call(e,invitePath,{...o,body:{action:'issue',coach,label}});
+ assert.equal((await single(opts,false,'Anonim')).status,403);
+ assert.equal((await single({...opts,cookie:cookie(member)},false,'Zaufany')).status,403);
+ assert.equal((await single({...ownerOpts,origin:pages},true,'Inna domena')).status,403);
+ assert.equal((await single(ownerOpts,'true','Błędny typ')).status,400);
+ for(let i=0;i<6;i++){
+  const extra=await single(ownerOpts,i%2===0,'Gość '+i);
+  assert.equal(extra.status,201);
+  const added=(await extra.json()).items[0];
+  assert.equal(added.coach,i%2===0);
+  assert.equal(added.label,'Gość '+i);
+  assert.notEqual(added.token,items[0].token);
+ }
+ const refreshed=(await (await call(e,invitePath,{...ownerOpts,method:'GET'})).json()).items;
+ assert.equal(refreshed.length,8);
+ assert.equal(refreshed.filter(x=>x.coach===1).length,4);
+ assert.equal(refreshed.filter(x=>x.label?.startsWith('Gość ')).length,6);
+ assert.ok(refreshed.every(x=>!Object.hasOwn(x,'token')&&!Object.hasOwn(x,'token_hash')));
+
  const claim=(token,o=opts)=>call(e,redeemPath,{...o,body:{token}});
  assert.equal((await claim(items[0].token,{...opts,origin:pages})).status,403);
  assert.equal((await claim(items[0].token,ownerOpts)).status,409);
@@ -432,8 +450,8 @@ test('two accountless invitations give distinct limited access and a one-time cl
  assert.equal(qwen.length,9);
  const history=await read('/api/studio-ai-history',ownerOpts);assert.deepEqual(await history.json(),{items:[]});
  const listed=await(await read(invitePath,ownerOpts)).json();
- assert.equal(listed.items.length,2);assert.ok(listed.items.every(x=>!('token' in x)&&!('session_hash' in x)));
- const firstId=listed.items.find(x=>x.coach===1).id;
+ assert.equal(listed.items.length,8);assert.ok(listed.items.every(x=>!('token' in x)&&!('session_hash' in x)));
+ const firstId=listed.items.find(x=>x.coach===1&&x.used).id;
  const labels=(o,v)=>call(e,invitePath,{...o,body:{action:'labels',labels:v}});
  assert.equal((await labels(a,[{id:firstId,label:'Prywatna etykieta'}])).status,403);
  assert.equal((await labels(ownerOpts,[{id:firstId,label:'Prywatna etykieta'},{id:8000000000000000,label:'Nie ma'}])).status,404);
@@ -462,7 +480,7 @@ test('two accountless invitations give distinct limited access and a one-time cl
  assert.equal((await call(e,invitePath,{...ownerOpts,body:{action:'revoke',id:firstId}})).status,200);
  assert.equal((await read('/api/studio-architecture',a)).status,401);
  assert.equal((await read('/api/studio-architecture',b)).status,200);
- assert.equal((await (await issue(ownerOpts)).json()).items.length,1);
+ assert.equal((await (await issue(ownerOpts)).json()).items.length,2);
 });
 
 test('private blueprint gallery, upload and image bytes are visible only to the same owner across paired devices',async t=>{

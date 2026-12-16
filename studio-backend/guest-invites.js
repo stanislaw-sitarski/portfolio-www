@@ -17,6 +17,7 @@ const randomSecret=()=>hex(crypto.getRandomValues(new Uint8Array(32)));
 const digest=async token=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))));
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store'}});
 const error=(message,status)=>json({error:message},status);
+const validLabel=label=>typeof label==='string'&&label.length<=48&&!/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(label);
 const validId=id=>Number.isSafeInteger(id)&&id>=8000000000000000;
 function guestId(){
  const b=crypto.getRandomValues(new Uint8Array(6));
@@ -39,8 +40,7 @@ export function initializeScheduledSeats(storage,batch,now){
   sql.exec('INSERT INTO guest_invite_batches VALUES(?)',batch.key);
   if(now>=batch.expiresAt)return;
   for(const seat of batch.seats){
-   const occupied=sql.exec('SELECT id FROM guest_invites WHERE coach=? AND expires>?',seat.coach,now).toArray().length!==0;
-   if(!occupied)sql.exec('INSERT INTO guest_invites (id,token_hash,coach,expires) VALUES (?,?,?,?)',seat.id,seat.hash,seat.coach,batch.expiresAt);
+   sql.exec('INSERT INTO guest_invites (id,token_hash,coach,expires) VALUES (?,?,?,?)',seat.id,seat.hash,seat.coach,batch.expiresAt);
   }
  });
 }
@@ -56,27 +56,29 @@ export async function handleGuestInvites(storage,input,batch=scheduledGuestSeats
   const items=sql.exec('SELECT g.id,g.coach,g.expires,g.used,p.permissions,l.label FROM guest_invites g LEFT JOIN guest_invite_permissions p ON g.id=p.id LEFT JOIN guest_invite_labels l ON g.id=l.id WHERE g.expires>? ORDER BY g.id',now).toArray().map(row=>({...row,permissions:inviteScopes(row)}));
   return json({items});
  }
- if(input.action==='issue-pair'){
-  const tokens=[randomSecret(),randomSecret()];
+ if(input.action==='issue'||input.action==='issue-pair'){
+  const single=input.action==='issue';
+  if(single&&(typeof input.coach!=='boolean'||!validLabel(input.label)))return error('Sprawdź nazwę i typ zaproszenia.',400);
+  const variants=single?[input.coach]:[true,false];
+  const tokens=variants.map(randomSecret);
   const hashes=await Promise.all(tokens.map(digest));
   return storage.transactionSync(()=>{
    sql.exec('DELETE FROM guest_invites WHERE expires<=?',now);
    const expires=now+3*day;
-   const items=[];
-   for(let i=0;i<tokens.length;i++){
-    const coach=1-i;
-    if(get('SELECT id FROM guest_invites WHERE coach=?',coach))continue;
-    const id=guestId();
-    sql.exec('INSERT INTO guest_invites (id,token_hash,coach,expires) VALUES (?,?,?,?)',id,hashes[i],coach,expires);
-    items.push({coach:coach===1,token:tokens[i],expires});
-   }
-   if(!items.length)return error('Oba miejsca są zajęte. Cofnij wybrane zaproszenie, aby utworzyć nowe.',409);
+   const items=variants.map((coach,i)=>{
+    let id;
+    do{id=guestId();}while(get('SELECT id FROM guest_invites WHERE id=?',id));
+    const label=single?input.label.trim():'';
+    sql.exec('INSERT INTO guest_invites (id,token_hash,coach,expires) VALUES (?,?,?,?)',id,hashes[i],Number(coach),expires);
+    if(label)sql.exec('INSERT INTO guest_invite_labels VALUES(?,?)',id,label);
+    return {coach,token:tokens[i],expires,...(label?{label}:{})};
+   });
    return json({items},201);
   });
  }
  if(input.action==='labels'){
   const edits=input.labels;
-  if(!Array.isArray(edits)||edits.length<1||edits.length>2||!edits.every(x=>x&&validId(x.id)&&typeof x.label==='string'&&x.label.length<=48&&!/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(x.label))||new Set(edits.map(x=>x.id)).size!==edits.length)
+  if(!Array.isArray(edits)||edits.length<1||edits.length>2||!edits.every(x=>x&&validId(x.id)&&validLabel(x.label))||new Set(edits.map(x=>x.id)).size!==edits.length)
    return error('Sprawdź nazwy zaproszeń.',400);
   return storage.transactionSync(()=>{
    if(edits.some(x=>!get('SELECT id FROM guest_invites WHERE id=? AND expires>?',x.id,now)))return error('Któreś zaproszenie już nie istnieje.',404);

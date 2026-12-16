@@ -126,8 +126,12 @@ html.lesson-embed main{display:block;padding:8px}html.lesson-embed main>section{
 <p>Motyw trafi tylko do Marketplace wybranego konta i włączy się na połączonych urządzeniach. Twój motyw „Nocny przejazd S8” jest już przypisany do konta właściciela.</p>
 <form id="assignTheme"><label>Konto <select id="themeMemberId" required></select></label><label>Link do motywu <input id="themeShareLink" type="text" maxlength="700" autocomplete="off" placeholder="Wklej link z Marketplace"></label><button name="assignThemeAction" value="assign" type="submit">Przypisz motyw</button><button name="assignThemeAction" value="remove" type="submit">Usuń przypisanie</button></form>
 <p id="themeAssignStatus" role="status"></p><h3>Zaproszenia bez GitHuba</h3>
-<p>Dwa miejsca: standardowe oraz z projektowaniem w Qwen. Link można wykorzystać raz w ciągu 3 dni. Dostęp w tej przeglądarce trwa do 30 dni.</p>
-<button type="button" id="issueGuestLinks">Utwórz brakujące zaproszenia</button>
+<p>Twórz osobny link dla każdej osoby. Link jest jednorazowy i ważny 3 dni. Po użyciu dostęp w tej przeglądarce trwa do 30 dni.</p>
+<form id="issueGuestForm">
+<label>Nazwa zaproszenia <input id="issueGuestLabel" maxlength="48" autocomplete="off" placeholder="Opcjonalnie"></label>
+<label>Typ zaproszenia <select id="issueGuestType"><option value="standard">Standardowe</option><option value="coach">Architektura z Qwen</option></select></label>
+<button type="submit" id="issueGuestLinks">Utwórz zaproszenie bez GitHuba</button>
+</form>
 <button type="button" id="refreshGuestLinks">Odśwież listę</button>
 <div id="guestLinksOutput"></div><div id="guestLinksList"></div><button type="button" id="saveGuestNames" hidden>Zapisz nazwy zaproszeń</button><p id="guestLinksStatus" role="status"></p></div></section><section id="settings" hidden><h2>Ustawienia</h2><label>Adres wdrożonego Studio Worker <input id="workerUrl" type="url" placeholder="https://studio.example.workers.dev"></label><button id="connectWorker">Otwórz bezpieczny panel</button><p>Instrukcja konfiguracji znajduje się w repozytorium: studio-backend/README.md.</p></section><section id="visual" hidden><h2>Edytor graficzny</h2><p>Dodaj element, wybierz go z listy i zmień właściwości. Podgląd jest izolowany od panelu.</p><div class="toolbar" id="elements"></div><div class="grid"><div><label>Element <select id="selected"></select></label><div id="dragList"></div><label>Treść <input id="content"></label><label>Kolor tekstu <input id="color" type="color" value="#111111"></label><label>Tło <input id="bg" type="color" value="#ffffff"></label><label>Rozmiar tekstu (px) <input id="font" type="number" min="8" max="120" value="16"></label><label>Padding (px) <input id="pad" type="number" min="0" max="100" value="8"></label><label>Szerokość <input id="width" placeholder="np. 80%"></label><label>Zaokrąglenie (px) <input id="radius" type="number" min="0" max="100" value="0"></label><button id="apply">Zastosuj</button> <button id="up">↑</button> <button id="down">↓</button> <button id="remove">Usuń</button></div><iframe id="preview" sandbox title="Podgląd graficzny"></iframe></div></section>
 <section id="architecture" aria-labelledby="architectureTitle" hidden>
@@ -495,9 +499,9 @@ $('memberPairCode').onclick=async()=>{
 };
 $('memberProfileLink').onclick=()=>{location.hash='moj-profil';studioLanding();};
 let pendingGuestInvite=null;
-async function guestOwnerCall(action,id,permissions,labels){
+async function guestOwnerCall(action,id,permissions,labels,extra={}){
  if(!hosted||!capabilities.manage)throw Error('Brak dostępu.');
- const r=await fetch('/api/studio-guest-invites',action?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,id,permissions,labels})}:{cache:'no-store'});
+ const r=await fetch('/api/studio-guest-invites',action?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,id,permissions,labels,...extra})}:{cache:'no-store'});
  const data=await r.json();if(!r.ok)throw Error(data.error||'Nie udało się zmienić zaproszeń.');return data;
 }
 const typeInvitation=flag=>flag?'Architektura z Qwen':'Standardowe';
@@ -527,9 +531,9 @@ $('saveGuestNames').onclick=async()=>{
  const b=$('saveGuestNames');
  b.disabled=true;
  try{
-  const labels=[...guestNameFields.entries()].map(([id,input])=>({id,label:input.value}));
+  const labels=[...guestNameFields.entries()].filter(([,field])=>field.input.value.trim()!==field.before).map(([id,field])=>({id,label:field.input.value.trim()}));
   if(!labels.length)return;
-  await guestOwnerCall('labels',undefined,undefined,labels);
+  for(let i=0;i<labels.length;i+=2)await guestOwnerCall('labels',undefined,undefined,labels.slice(i,i+2));
   suggestedGuestNames.clear();
   try{sessionStorage.removeItem('s8-studio-name-prefill');}catch{}
   await showGuestInvites();
@@ -558,7 +562,7 @@ async function showGuestInvites(){
    const nameLabel=document.createElement('label'),nameField=document.createElement('input');
    nameField.type='text';nameField.maxLength=48;nameField.autocomplete='off';nameField.value=suggestedGuestNames.get(item.id)??item.label??'';
    nameLabel.textContent='Nazwa zaproszenia';nameLabel.append(nameField);panel.append(nameLabel);
-   guestNameFields.set(item.id,nameField);
+   guestNameFields.set(item.id,{input:nameField,before:item.label??''});
    panel.append(row);row.append(remove);
    const fields={};
    for(const [key,name] of [['architecture','Architektura'],['themes','Motywy'],['workshop','Prywatny warsztat'],['qwen','Qwen'],['coach','Projektowanie w Qwen (od północy)']]){
@@ -581,20 +585,23 @@ async function showGuestInvites(){
 }
 $('refreshGuestLinks').onclick=showGuestInvites;
 
-$('issueGuestLinks').onclick=async()=>{
+$('issueGuestForm').onsubmit=async e=>{
+ e.preventDefault();
  const b=$('issueGuestLinks'),out=$('guestLinksOutput'),status=$('guestLinksStatus');
  b.disabled=true;
  try{
-  const {items}=await guestOwnerCall('issue-pair');
-  out.replaceChildren();
+  const name=$('issueGuestLabel');
+  const {items}=await guestOwnerCall('issue',undefined,undefined,undefined,{coach:$('issueGuestType').value==='coach',label:name.value});
+  name.value='';
   for(const item of items){
    const url=new URL('/studio/?lang=html',studioOrigin);url.hash='gosc='+item.token;
    const label=document.createElement('label'),input=document.createElement('input'),copy=document.createElement('button');
    input.type='url';input.readOnly=true;input.value=url.href;
-   label.textContent=typeInvitation(item.coach);label.append(input);
-   copy.type='button';copy.textContent='Kopiuj '+typeInvitation(item.coach);
+   const title=item.label||typeInvitation(item.coach);
+   label.textContent=title;label.append(input);
+   copy.type='button';copy.textContent='Kopiuj '+title;
    copy.onclick=async()=>{try{await navigator.clipboard.writeText(input.value);status.textContent='Link skopiowany.';}catch{input.focus();input.select();}};
-   out.append(label,copy);
+   const row=document.createElement('p');row.append(label,copy);out.prepend(row);
   }
   status.textContent='Skopiuj i przekaż każdej osobie jeden link. Pełny link nie pojawi się ponownie po odświeżeniu.';
   await showGuestInvites();
