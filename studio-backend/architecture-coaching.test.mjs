@@ -76,3 +76,30 @@ test('editOpenings patches just the holes and orients a double door on a vertica
  const fixed=inspect({plan:wronglyRotated},'Obrys 9×6 m');
  assert.deepEqual(fixed.plan.cells[30],{type:'door',rotation:1});
 });
+
+import {architecturePriorContext} from './architecture-validate.js';
+test('Qwen receives a compact factual description of a previous rectangle',()=>{
+ const prior=rectangleTiles({width:8,depth:5,door:{wall:'bottom',offset:3}});
+ assert.deepEqual(architecturePriorContext(prior),{
+  title:'Rzut pokoju',shape:'rectangle',width:8,depth:5,origin:[0,2],
+  openings:[{wall:'bottom',from:'left',offset:3,type:'door'}],objects:[]
+ });
+ const cross=crossTiles({center:5,arm:2});
+ assert.equal(architecturePriorContext(cross),cross);
+});
+test('new opening positions may reference either endpoint without asking Qwen to subtract',()=>{
+ const prior=rectangleTiles({width:9,depth:7,door:{wall:'top',offset:1}});
+ const u={editOpenings:{clear:['door'],add:[
+  {wall:'right',from:'bottom',offset:2,type:'doorDouble'},
+  {wall:'bottom',from:'right',offset:4,type:'window'}
+ ]}};
+ const r=checkArchitectureAnswer(u,'Zachowaj obrys.',normalizeProposedFloorPlan,prior);
+ assert.equal(r.plan.cells[6*10+9].type,'doorDouble');
+ assert.equal(r.plan.cells[6*10+9].rotation,1);
+ assert.equal(r.plan.cells[8*10+5].type,'window');
+ assert.equal(r.plan.cells[11].type,'wall');
+ for(const bad of [{from:'right',offset:2},{from:'bottom',offset:0},{from:'bottom',offset:7}]){
+  const u={editOpenings:{add:[{wall:'right',type:'window',...bad}]}};
+  assert.ok(checkArchitectureAnswer(u,'Zachowaj obrys.',normalizeProposedFloorPlan,prior).error);
+ }
+});

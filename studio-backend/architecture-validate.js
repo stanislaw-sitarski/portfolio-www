@@ -58,6 +58,41 @@ function alignOpenings(candidate){
  }
  return {...candidate,tiles};
 }
+const wallNames=['top','bottom','left','right'];
+const startEnd={top:['left','right'],bottom:['left','right'],left:['top','bottom'],right:['top','bottom']};
+
+function rectangleBounds(boundary){
+ if(!boundary.length)return null;
+ const [x0,y0,x1,y1]=extents(boundary);
+ if(x1<=x0||y1<=y0||boundary.length!==2*(x1-x0+y1-y0)||
+    !boundary.every(([x,y])=>x===x0||x===x1||y===y0||y===y1)||
+    !hasClosedEnvelope(boundary))return null;
+ return [x0,y0,x1,y1];
+}
+
+// Give Qwen the actual dimensions and previous openings, not a long list of wall tiles.
+export function architecturePriorContext(prior){
+ const bounds=rectangleBounds(prior.tiles.filter(t=>wallTypes.has(t[2])));
+ if(!bounds)return prior;
+ const [x0,y0,x1,y1]=bounds;
+ const openings=prior.tiles.filter(t=>opens.has(t[2])).map(([x,y,type])=>
+  y===y0?{wall:'top',from:'left',offset:x-x0,type}:
+  y===y1?{wall:'bottom',from:'left',offset:x-x0,type}:
+  x===x0?{wall:'left',from:'top',offset:y-y0,type}:
+         {wall:'right',from:'top',offset:y-y0,type});
+ const objects=prior.tiles.filter(t=>!wallTypes.has(t[2])).map(([x,y,type,rotation])=>[x-x0,y-y0,type,rotation]);
+ return {title:prior.title,shape:'rectangle',width:x1-x0,depth:y1-y0,origin:[x0,y0],openings,objects};
+}
+
+function rectangleOpening(bounds,entry){
+ const {wall,offset,type,from}=entry;
+ if(!wallNames.includes(wall)||!Number.isInteger(offset)||!(from===undefined||startEnd[wall].includes(from)))return null;
+ const [x0,y0,x1,y1]=bounds,horizontal=wall==='top'||wall==='bottom';
+ const span=horizontal?x1-x0:y1-y0;
+ if(offset<=0||offset>=span)return null;
+ const at=from===startEnd[wall][1]?span-offset:offset;
+ return horizontal?[x0+at,wall==='top'?y0:y1,type]:[wall==='left'?x0:x1,y0+at,type];
+}
 function openingEdit(value,prior){
  const remove=value?.remove??[],add=value?.add??[],clear=value?.clear??[];
  if(!prior||!Array.isArray(prior.tiles)||![remove,add,clear].every(x=>Array.isArray(x)&&x.length<=30)||!(remove.length||add.length||clear.length)||!clear.every(t=>opens.has(t)))return null;
@@ -71,14 +106,10 @@ function openingEdit(value,prior){
  }
  if(clear.length)for(const [key,t] of by)if(clear.includes(t[2]))by.set(key,[t[0],t[1],'wall',t[3]%2]);
  const boundary=raw.tiles.filter(t=>wallTypes.has(t[2]));
- const [x0,y0,x1,y1]=extents(boundary);
- const rectangle=boundary.length===2*(x1-x0+y1-y0)&&boundary.every(([x,y])=>x===x0||x===x1||y===y0||y===y1);
+ const bounds=rectangleBounds(boundary);
  seen.clear();
  for(let t of add){
-  if(t&&typeof t==='object'&&!Array.isArray(t)&&rectangle&&Number.isInteger(t.offset)){
-   const {wall,offset,type}=t;
-   t=wall==='top'?[x0+offset,y0,type]:wall==='bottom'?[x0+offset,y1,type]:wall==='left'?[x0,y0+offset,type]:wall==='right'?[x1,y0+offset,type]:null;
-  }
+  if(t&&typeof t==='object'&&!Array.isArray(t)&&bounds)t=rectangleOpening(bounds,t);
   if(!item(t,3))return null;
   const [x,y,type]=t,key=point(x,y),old=by.get(key);
   if(!old||old[2]!=='wall'||!opens.has(type)||seen.has(key))return null;

@@ -1,5 +1,5 @@
 import {architectureInstructions,specifiedCross} from './architecture-chat.js';
-import {checkArchitectureAnswer} from './architecture-validate.js';
+import {architecturePriorContext,checkArchitectureAnswer} from './architecture-validate.js';
 import {ownerNotesEndpoint} from './owner-notes.js';
 import {privateBlueprintEndpoint} from './private-blueprints.js';
 import {guestInviteAction,guestSecretPattern,guestSessionSeconds} from './guest-invites.js';
@@ -258,7 +258,7 @@ function serveArchitecture(){
  if(req.method!=='GET'&&req.method!=='HEAD')return new Response(null,{status:405,headers:{Allow:'GET, HEAD','Cache-Control':'no-store'}});
  const code=p.endsWith('.mjs');
  return new Response(req.method==='HEAD'?null:code?floorPlanSource:JSON.stringify(architecture),{
-  headers:{'Cache-Control':'private, no-store','Content-Type':(code?'text/javascript':'application/json')+'; charset=utf-8','X-Content-Type-Options':'nosniff','X-Studio-Revision':'arch-json-v8'},
+  headers:{'Cache-Control':'private, no-store','Content-Type':(code?'text/javascript':'application/json')+'; charset=utf-8','X-Content-Type-Options':'nosniff','X-Studio-Revision':'arch-compact-edit-v9'},
  });
 }
 if(p==='/api/studio-architecture-access'&&req.method==='GET')return json({public:architectureIsPublic()});
@@ -376,7 +376,7 @@ if(arch&&(cpp||!archProjectAllowed))return json({error:'Tryb Projekt architekton
 const turns=input.turns??[];
 if(!Array.isArray(turns)||turns.length>4||!turns.every(t=>t&&typeof t.question==='string'&&typeof t.answer==='string'&&t.question.length<=4000&&t.answer.length<=2000)||turns.reduce((n,t)=>n+t.question.length+t.answer.length,0)>7200)return json({error:'Nieprawidłowy kontekst rozmowy'},400);
 const previous=arch?normalizeProposedFloorPlan(input.previousPlan):null;
-const project=arch?{prompt,...(previous?{previousPlan:input.previousPlan}:{})}:cpp?{prompt,code}:{prompt,html,css};
+const project=arch?{prompt,...(previous?{previousPlan:architecturePriorContext(input.previousPlan)}:{})}:cpp?{prompt,code}:{prompt,html,css};
 if(JSON.stringify(project).length>24000)return json({error:'Projekt za duży dla agenta'},413);
 const context=turns.flatMap(t=>[{role:'user',content:t.question},{role:'assistant',content:t.answer}]);
 if(typeof prompt!=='string'||!prompt.trim()||prompt.length>4000||(!arch&&(cpp?typeof code!=='string':typeof html!=='string'||typeof css!=='string')))return json({error:'Nieprawidłowe dane'},400);
@@ -422,7 +422,7 @@ try{
    const shapeHint=/\b(?:kszta[łl]cie |litery |rzut )?[LU]\b.*(?:wyci[eę]cie|wn[eę]k)|(?:wyci[eę]cie|wn[eę]k).{0,70}\b(?:rogu|[LU])\b/i.test(prompt)
     ?' To zadanie dotyczy wcięcia: wybierz outline, policz kolejne narożniki, a nie kafle.':'';
    const editHint=previous&&/(?:usu[ńn]|przenie[śs]|zamurow|zmie[ńn]).{0,60}(?:drzwi|okno)/i.test(prompt)
-    ?' Zmień tylko otwory, użyj editOpenings. Dla prostokąta podawaj nazwę ściany i offset.':'';
+    ?' Zmień tylko otwory, użyj editOpenings. Dla prostokąta podawaj wall, from i offset zgodnie z poleceniem; nie przeliczaj odległości od wskazanego narożnika.':'';
    const useJson=attempt===0&&model==='@cf/qwen/qwen2.5-coder-32b-instruct';
    const messages=[{role:'system',content:architectureInstructions+shapeHint+editHint+(issue?' Poprzedni wynik odrzucono: '+issue+' Popraw ten błąd i zwróć jeden kompletny JSON. Zachowaj podane wymiary, położenie otworów i kontekst.':'')},...context,{role:'user',content:previous?JSON.stringify(project):prompt}];
    let result;

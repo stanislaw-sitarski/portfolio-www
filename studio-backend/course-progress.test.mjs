@@ -687,3 +687,32 @@ test('architectural project mode is available to the owner and only enabled gues
  assert.equal(await session(on),false);
  assert.equal((await ask(on)).status,403);
 });
+
+test('owner architecture edit stays on 32B and receives compact prior geometry',async ()=>{
+ const e=env();await seed(e);
+ const ownerOpts={origin:workerOrigin,cookie:cookie(owner)},path='/api/ai';
+ const requests=[];
+ e.AI={async run(model,body){
+  requests.push({model,body});
+  return requests.length===1?{response:{room:{width:7,depth:6,door:{wall:'bottom',offset:2}}}}:
+   {response:{editOpenings:{clear:['door'],add:[
+    {wall:'left',from:'bottom',offset:2,type:'doorDouble'},
+    {wall:'top',from:'right',offset:3,type:'window'}
+   ]}}};
+ }};
+ const first=await call(e,path,{...ownerOpts,body:{intent:'architecture',prompt:'Prostokąt 7×6 m z drzwiami na dole.'}});
+ assert.equal(first.status,200);
+ const {plan}=await first.json();
+ const previousPlan={title:plan.title,tiles:plan.cells.flatMap((c,i)=>c?[[i%10,Math.floor(i/10),c.type,c.rotation]]:[])};
+ const follow=await call(e,path,{...ownerOpts,body:{intent:'architecture',previousPlan,prompt:'Zmień drzwi i dodaj okno. Zachowaj obrys.'}});
+ assert.equal(follow.status,200);
+ assert.equal(requests.length,2);
+ assert.ok(requests.every(x=>x.model==='@cf/qwen/qwen2.5-coder-32b-instruct'));
+ const sent=JSON.parse(requests[1].body.messages.at(-1).content);
+ assert.deepEqual(sent.previousPlan,{shape:'rectangle',width:7,depth:6,title:plan.title,origin:[1,1],
+  openings:[{wall:'bottom',from:'left',offset:2,type:'door'}],objects:[]});
+ const r=(await follow.json()).plan;
+ assert.deepEqual(r.cells[51],{type:'doorDouble',rotation:1});
+ assert.deepEqual(r.cells[15],{type:'window',rotation:0});
+ assert.deepEqual(r.cells[73],{type:'wall',rotation:0});
+});
