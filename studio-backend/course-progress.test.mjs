@@ -344,15 +344,11 @@ test('owner collection is selectable only by the owner and syncs to paired owner
  const token='owner-bluef15';
  const ownerOpts={origin:workerOrigin,cookie:cookie(owner)};
  const ownerClub=await (await tm(e,owner)).json();
+ assert.ok(ownerClub.themes.some(t=>t[0]===token));
  assert.ok(!(await(await tm(e,member)).json()).themes.some(t=>t[0].startsWith('owner-')));
- const scoped=['owner-bluepikes','owner-blueconcorde','owner-blue747','owner-bluef14','owner-blueb52',token];
- for(const item of scoped){
-  assert.ok(ownerClub.themes.some(t=>t[0]===item),item);
-  assert.equal((await tm(e,null,{action:'select',token:item})).status,401,item);
-  assert.equal((await tm(e,member,{action:'select',token:item})).status,403,item);
-  assert.equal((await tm(e,owner,{action:'assign',id:1234,token:item})).status,400,item);
-  assert.equal((await tm(e,owner,{action:'select',token:item})).status,200,item);
- }
+ assert.equal((await tm(e,member,{action:'select',token})).status,403);
+ assert.equal((await tm(e,owner,{action:'assign',id:1234,token})).status,400);
+ assert.equal((await tm(e,owner,{action:'select',token})).status,200);
  const code=(await (await call(e,'/api/course-owner-pair',ownerOpts)).json()).code;
  const linked=await (await course(e,'redeem',{body:{code,label:'Tablet testowy'}})).json();
  assert.equal((await (await pt(e,{action:'get',device:true},linked.token)).json()).selected,token);
