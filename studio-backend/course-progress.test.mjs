@@ -662,6 +662,25 @@ test('architectural project mode is available to the owner and only enabled gues
  const newCross=await modelCross.json();
  assert.match(newCross.message,/Obrys 13 × 13 m/);
  assert.equal(newCross.plan.tiles.filter(t=>t[2].type==='stairs').length,1);
+ const corrections=[];
+ e.AI={async run(_,data){
+  corrections.push(data.messages[0].content);
+  return corrections.length===1
+   ?{response:{cross:{center:4,arm:2}},usage:{prompt_tokens:100,completion_tokens:10}}
+   :{response:{cross:{center:4,arm:2,layout:'rotated'}},usage:{prompt_tokens:120,completion_tokens:11}};
+ }};
+ const fixed=await ask(ownerOpts,{prompt:'Zaproponuj plus z centrum 4 × 4 m. Wymagany obrys 10 × 10 m.'});
+ assert.equal(fixed.status,200);
+ assert.equal(corrections.length,2);
+ assert.match(corrections[1],/Obrys rzutu ma 8 × 8 pól/);
+ assert.match((await fixed.json()).message,/Obrys 10 × 10 m/);
+ let failedCalls=0;
+ e.AI={async run(){failedCalls++;return {response:'{niedomknięte'};}};
+ const rejected=await ask(ownerOpts,{prompt:'Zaprojektuj nieregularny pokój.'});
+ assert.equal(rejected.status,502);assert.equal(failedCalls,2);
+ const rejectedData=await rejected.json();
+ assert.equal(rejectedData.plan,undefined);
+ assert.match(rejectedData.error,/Poprzedni projekt pozostaje bez zmian/);
  const listing=await (await call(e,invitePath,{...ownerOpts,method:'GET'})).json();
  const row=listing.items.find(x=>x.coach===1&&x.used);
  await call(e,invitePath,{...ownerOpts,body:{action:'permissions',id:row.id,permissions:{architecture:false,themes:true,workshop:true,qwen:true,coach:true}}});

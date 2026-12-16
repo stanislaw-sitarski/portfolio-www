@@ -1,4 +1,5 @@
-import {architectureInstructions,rectangleTiles,crossTiles,specifiedCross,parseArchitectureReply} from './architecture-chat.js';
+import {architectureInstructions,specifiedCross} from './architecture-chat.js';
+import {checkArchitectureAnswer} from './architecture-validate.js';
 import {ownerNotesEndpoint} from './owner-notes.js';
 import {privateBlueprintEndpoint} from './private-blueprints.js';
 import {guestInviteAction,guestSecretPattern,guestSessionSeconds} from './guest-invites.js';
@@ -257,7 +258,7 @@ function serveArchitecture(){
  if(req.method!=='GET'&&req.method!=='HEAD')return new Response(null,{status:405,headers:{Allow:'GET, HEAD','Cache-Control':'no-store'}});
  const code=p.endsWith('.mjs');
  return new Response(req.method==='HEAD'?null:code?floorPlanSource:JSON.stringify(architecture),{
-  headers:{'Cache-Control':'private, no-store','Content-Type':(code?'text/javascript':'application/json')+'; charset=utf-8','X-Content-Type-Options':'nosniff','X-Studio-Revision':'arch-coaching-v5'},
+  headers:{'Cache-Control':'private, no-store','Content-Type':(code?'text/javascript':'application/json')+'; charset=utf-8','X-Content-Type-Options':'nosniff','X-Studio-Revision':'arch-validation-v6'},
  });
 }
 if(p==='/api/studio-architecture-access'&&req.method==='GET')return json({public:architectureIsPublic()});
@@ -389,25 +390,65 @@ if(guest){
 const model=guest||mode==='economy'?'@cf/qwen/qwen3-30b-a3b-fp8':'@cf/qwen/qwen2.5-coder-32b-instruct';let stats=await usage();stats.requests++;stats.unknown++;await env.SESSIONS.put(usageKey,JSON.stringify(stats),{expirationTtl:172800}).catch(()=>{});
 let usageForCounter=null;
 const historyEntry=isOwner(session)&&session.id===ownerId?{prompt,language:cpp?'cpp':'html',summary:'Brak gotowej odpowiedzi.'}:null;
-try{const result=await env.AI.run(model,{messages:[{role:'system',content:(arch?architectureInstructions:chat?'Prowadzisz rozmowę w Studiu. Odpowiadaj naturalnie po polsku, odnoś się do wcześniejszych wiadomości. W razie potrzeby dopytaj. Nie deklaruj modyfikacji plików ani projektu. Możesz wyjaśnić rozwiązanie lub pokazać krótki przykład.':(cpp?'Jesteś agentem C++17. Odpowiadaj po polsku. Zwróć wyłącznie poprawny JSON z polami code (pełny samodzielny kod C++17, bez znaczników Markdown) i message (krótki opis). Używaj standardowej biblioteki i zachowaj funkcje, których zmiany użytkownik nie zażądał.': 'Jesteś agentem HTML/CSS. Odpowiadaj po polsku. Nie używaj bloków Markdown ani komentarzy poza JSON. Zwróć wyłącznie poprawny JSON z polami html (pełna zawartość body), css (pełny CSS), message (opis). Zachowaj istniejące funkcje i treść, chyba że użytkownik prosi o zmianę. Nie dodawaj skryptów, zdarzeń inline ani zewnętrznych zasobów bez potrzeby.')+(!cpp&&guest?.architectureCoach?' Dla tematów architektonicznych pomagaj w szkolnych projektach: pytaj o wymiary, wyjaśnij założenia, zaproponuj układ pomieszczeń i opcjonalnie edytowalny prosty rzut SVG z drzwiami, oknami, opisami i legendą. Gdy użytkownik chce projekt edytowalny w Układaczu, dodaj obok wymaganych pól klucz plan: {title: tekst do 80 znaków, tiles: [[x,y,typ,obrót], ...]}. x to 0–9, y to 0–7, obrót to całkowite 0–3 w ćwierćobrotach. Typ: wall, corner, door, window, table, stairs. Jedna płytka na pole. Ściana o obrocie 0 jest pozioma; narożnik 0 łączy lewo z dołem. Używaj współrzędnych zeroindeksowych i pokaż sensowne dojścia. Rozróżnij koncepcję od dokumentacji do budowy; nie zatwierdzaj konstrukcji, instalacji, zgodności z przepisami ani bezpieczeństwa.':'' ))},...context,{role:'user',content:chat&&!(cpp?code:html||css)?prompt:JSON.stringify(project)}],max_tokens:chat?1800:guest?2500:8192,temperature:0.2});const tokens=result.usage??result.result?.usage;usageForCounter=tokens;if(Number.isFinite(tokens?.prompt_tokens)&&Number.isFinite(tokens?.completion_tokens)){stats.input+=tokens.prompt_tokens;stats.output+=tokens.completion_tokens;stats.unknown--;await env.SESSIONS.put(usageKey,JSON.stringify(stats),{expirationTtl:172800}).catch(()=>{})}const choice=result.choices?.[0];if(!chat&&(choice?.finish_reason==='length'||result.finish_reason==='length'))return json({error:'Model osiągnął limit długości odpowiedzi. Poproś o mniejszą zmianę.'},422);let answer=result.response??choice?.message?.content??result.result?.response??result.output_text;if(Array.isArray(answer))answer=answer.map(x=>typeof x==='string'?x:x.text||'').join('');if(chat){
+function unpack(result){
+ const choice=result.choices?.[0];
+ let answer=result.response??choice?.message?.content??result.result?.response??result.output_text;
+ if(Array.isArray(answer))answer=answer.map(x=>typeof x==='string'?x:x?.text||'').join('');
+ return {answer,truncated:choice?.finish_reason==='length'||result.finish_reason==='length'};
+}
+async function recordUsage(result){
+ usageForCounter=result.usage??result.result?.usage??null;
+ const tokens=usageForCounter;
+ if(Number.isFinite(tokens?.prompt_tokens)&&Number.isFinite(tokens?.completion_tokens)){
+  stats.input+=tokens.prompt_tokens;stats.output+=tokens.completion_tokens;stats.unknown--;
+  await env.SESSIONS.put(usageKey,JSON.stringify(stats),{expirationTtl:172800}).catch(()=>{});
+ }
+}
+const earlierAttempts=[];
+try{
+ if(arch){
+  const started=Date.now();
+  let issue='';
+  for(let attempt=0;attempt<2;attempt++){
+   if(attempt){
+    if(Date.now()-started>25000)break;
+    if(guest){
+     const budget=await guestInviteAction(env,{action:'qwen-call',secret:guestCookie});if(!budget.ok)break;
+    }
+    earlierAttempts.push(usageForCounter);usageForCounter=null;
+    stats=await usage();stats.requests++;stats.unknown++;
+    await env.SESSIONS.put(usageKey,JSON.stringify(stats),{expirationTtl:172800}).catch(()=>{});
+   }
+   const messages=[{role:'system',content:architectureInstructions+(issue?' Poprzedni wynik odrzucono: '+issue+' Popraw ten błąd i zwróć jeden kompletny JSON. Zachowaj podane wymiary, położenie otworów i kontekst.':'')},...context,{role:'user',content:JSON.stringify(project)}];
+   const result=await env.AI.run(model,{messages,max_tokens:guest?2500:8192,temperature:attempt?0.05:0.2});
+   await recordUsage(result);
+   const {answer,truncated}=unpack(result);
+   const checked=truncated?{error:'Odpowiedź została ucięta. Użyj krótkiego opisu i parametrów room lub cross, jeśli pasują.'}:checkArchitectureAnswer(answer,prompt,normalizeProposedFloorPlan);
+   if(!checked.error){
+    if(historyEntry)historyEntry.summary=checked.message;
+    return json(checked);
+   }
+   issue=checked.error;
+  }
+  return json({error:'Nie udało mi się przygotować poprawnego rzutu. '+issue+' Poprzedni projekt pozostaje bez zmian.'},502);
+ }
+ const result=await env.AI.run(model,{messages:[{role:'system',content:(chat?'Prowadzisz rozmowę w Studiu. Odpowiadaj naturalnie po polsku, odnoś się do wcześniejszych wiadomości. W razie potrzeby dopytaj. Nie deklaruj modyfikacji plików ani projektu. Możesz wyjaśnić rozwiązanie lub pokazać krótki przykład.':(cpp?'Jesteś agentem C++17. Odpowiadaj po polsku. Zwróć wyłącznie poprawny JSON z polami code (pełny samodzielny kod C++17, bez znaczników Markdown) i message (krótki opis). Używaj standardowej biblioteki i zachowaj funkcje, których zmiany użytkownik nie zażądał.': 'Jesteś agentem HTML/CSS. Odpowiadaj po polsku. Nie używaj bloków Markdown ani komentarzy poza JSON. Zwróć wyłącznie poprawny JSON z polami html (pełna zawartość body), css (pełny CSS), message (opis). Zachowaj istniejące funkcje i treść, chyba że użytkownik prosi o zmianę. Nie dodawaj skryptów, zdarzeń inline ani zewnętrznych zasobów bez potrzeby.')+(!cpp&&guest?.architectureCoach?' Dla tematów architektonicznych pomagaj w szkolnych projektach: pytaj o wymiary, wyjaśnij założenia, zaproponuj układ pomieszczeń i opcjonalnie edytowalny prosty rzut SVG z drzwiami, oknami, opisami i legendą. Gdy użytkownik chce projekt edytowalny w Układaczu, dodaj obok wymaganych pól klucz plan: {title: tekst do 80 znaków, tiles: [[x,y,typ,obrót], ...]}. x to 0–9, y to 0–7, obrót to całkowite 0–3 w ćwierćobrotach. Typ: wall, corner, door, window, table, stairs. Jedna płytka na pole. Ściana o obrocie 0 jest pozioma; narożnik 0 łączy lewo z dołem. Używaj współrzędnych zeroindeksowych i pokaż sensowne dojścia. Rozróżnij koncepcję od dokumentacji do budowy; nie zatwierdzaj konstrukcji, instalacji, zgodności z przepisami ani bezpieczeństwa.':'' ))},...context,{role:'user',content:chat&&!(cpp?code:html||css)?prompt:JSON.stringify(project)}],max_tokens:chat?1800:guest?2500:8192,temperature:0.2});
+ await recordUsage(result);
+ const unpacked=unpack(result);let answer=unpacked.answer;
+ if(!chat&&unpacked.truncated)return json({error:'Model osiągnął limit długości odpowiedzi. Poproś o mniejszą zmianę.'},422);
+ if(chat){
  if(typeof answer!=='string')throw Error('Brak tekstu odpowiedzi');
  const reply=answer.replace(/<think>[\s\S]*?<\/think>/gi,'').split(/<\/think>/i).pop().trim().slice(0,8000);
  if(!reply)throw Error('Brak tekstu odpowiedzi');
  if(historyEntry)historyEntry.summary=reply;
  return json({message:reply});
 }
-let d;if(arch){d=parseArchitectureReply(answer);if(!d)return json({error:'Nie udało mi się przygotować poprawnego rzutu. Poprzedni projekt pozostaje bez zmian.'},502);}else if(answer&&typeof answer==='object')d=answer;else if(typeof answer==='string'){answer=answer.replace(/<think>[\s\S]*?<\/think>/gi,'').trim();if(answer.includes('</think>'))answer=answer.split('</think>').pop().trim();const first=answer.indexOf('{'),last=answer.lastIndexOf('}');if(first<0||last<first)throw Error('Brak JSON w odpowiedzi modelu');try{d=JSON.parse(answer.slice(first,last+1))}catch{throw Error('Niekompletny lub niepoprawny JSON modelu; spróbuj krótszego polecenia')}}else throw Error('Nieznany format odpowiedzi modelu');if(!d||typeof d!=='object')throw Error('Brak obiektu w odpowiedzi modelu');if(arch){
- const reply=typeof d.message==='string'?d.message.trim().slice(0,2000):'';
- const rect=crossTiles(d.cross)||rectangleTiles(d.room), plan=normalizeProposedFloorPlan(rect||d.plan);
- if(d.room&&!plan&&(d.room.width>79||d.room.depth>79))return json({message:'Ten rzut jest za duży na jedną propozycję Qwena. Którą część projektu mam narysować najpierw?'});
- if((d.cross||d.room||d.plan)&&!plan)throw Error('Nie udało się odwzorować poprawnego rzutu na siatce. Doprecyzuj wymiary i położenie drzwi.');
- if(!reply&&!plan)throw Error('Qwen nie podał pytania ani poprawnego rzutu.');
- const message=[reply,rect?.caption].filter(Boolean).join('\n')||'Rzut jest gotowy do otwarcia w Układaczu.';
- if(historyEntry)historyEntry.summary=message;
- return json({message,...(plan?{plan}:{})});
-}
+let d;if(answer&&typeof answer==='object')d=answer;else if(typeof answer==='string'){answer=answer.replace(/<think>[\s\S]*?<\/think>/gi,'').trim();if(answer.includes('</think>'))answer=answer.split('</think>').pop().trim();const first=answer.indexOf('{'),last=answer.lastIndexOf('}');if(first<0||last<first)throw Error('Brak JSON w odpowiedzi modelu');try{d=JSON.parse(answer.slice(first,last+1))}catch{throw Error('Niekompletny lub niepoprawny JSON modelu; spróbuj krótszego polecenia')}}else throw Error('Nieznany format odpowiedzi modelu');if(!d||typeof d!=='object')throw Error('Brak obiektu w odpowiedzi modelu');
 if(typeof d.message!=='string')d.message='Model przygotował propozycję zmian.';if(historyEntry)historyEntry.summary=d.message;if(cpp){if(typeof d.code!=='string'||!d.code.trim()||d.code.length>64000)throw Error('Brak poprawnego pola code w odpowiedzi');return json({code:d.code,message:d.message});}if(typeof d.html!=='string'||typeof d.css!=='string')throw Error('Brak HTML lub CSS w odpowiedzi');const plan=guest?.architectureCoach?normalizeProposedFloorPlan(d.plan):null;return json({html:d.html,css:d.css,message:d.message,...(plan?{plan}:{})})}catch(e){const detail=String(e?.message||'').slice(0,250);return json({error:/quota|limit|neurons|429/i.test(detail)?'Limit lub ograniczenie Workers AI: '+detail:'Błąd odpowiedzi Workers AI: '+detail} ,502)}finally{
- const job=collectStudioAiData(env,model,usageForCounter,historyEntry);
+ const job=(async()=>{
+  for(const tokens of earlierAttempts)await collectStudioAiData(env,model,tokens,null);
+  await collectStudioAiData(env,model,usageForCounter,historyEntry);
+ })();
  if(ctx?.waitUntil)ctx.waitUntil(job);else await job;
 }}
 if(p==='/api/publish'){const raw=await req.text();if(raw.length>500000)return json({error:'Za duży projekt'},413);const {name,html}=JSON.parse(raw);if(typeof name!=='string'||!/^[a-zA-Z0-9_-]+\.html$/.test(name)||typeof html!=='string')return json({error:'Nieprawidłowy projekt'},400);const path='/repos/'+repo+'/contents/studio-projects/'+name;const old=await gh(path+'?ref=main',session.token);if(old.ok)return json({error:'Plik już istnieje. Wybierz nową nazwę, aby nie nadpisać projektu.'},409);if(old.status!==404)return json({error:'Nie udało się sprawdzić pliku'},502);const bytes=new TextEncoder().encode(html);let binary='';for(const b of bytes)binary+=String.fromCharCode(b);const result=await gh(path,session.token,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Studio: publish '+name,content:btoa(binary),branch:'main'})});const d=await result.json();if(!result.ok)return json({error:'GitHub odrzucił publikację'},result.status);return json({commit:d.commit.sha,url:d.commit.html_url})}
