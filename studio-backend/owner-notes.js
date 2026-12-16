@@ -5,19 +5,19 @@ const error=(message,status)=>data({error:message},status);
 const html=`<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Priv · Notatki Studia</title>
 <style>html{color-scheme:dark;background:#0b1524;color:#edf6ff;font:16px/1.5 system-ui,sans-serif}body{max-width:860px;margin:0 auto;padding:18px}a{color:#b4dcff}form,article{background:#10233b;border:1px solid #547395;border-radius:10px;padding:14px;margin:14px 0}label{display:block;font-weight:600}textarea,input,button{box-sizing:border-box;font:inherit;margin:5px 0 12px;max-width:100%}input[type=text],textarea{width:100%;display:block;padding:7px}textarea,pre{font:14px/1.5 ui-monospace,Consolas,monospace}textarea{resize:vertical}pre{white-space:pre-wrap;overflow-wrap:anywhere}button{padding:9px 13px}summary{cursor:pointer;overflow-wrap:anywhere}:focus-visible{outline:2px solid #b4dcff;outline-offset:3px}</style>
 <script type="module" src="/studio/priv-notes.mjs"></script></head><body>
-<a href="/studio/">← S8t1a3 Studio</a>
-<h1>Priv · Notatki</h1><p>Notatki są dostępne tylko po zalogowaniu na konto właściciela Studia.</p>
+<a href="/studio/">← S8t1a3 Studio</a> · <a href="https://stanislaw-sitarski.github.io/#cpp">Portfolio C++</a>
+<h1 id="page-title">Priv · Notatki</h1><p>Notatki są dostępne tylko po zalogowaniu na konto właściciela Studia.</p>
 <form id="new-note"><label for="title">Tytuł</label><input id="title" type="text" required maxlength="100">
 <label for="source-file">Wczytaj z pliku (opcjonalnie)</label><input id="source-file" type="file" accept=".cpp,.txt,.md,.c,.h">
 <label for="body">Treść notatki</label><textarea id="body" required rows="12" maxlength="16000"></textarea>
 <button type="submit">Zapisz prywatną notatkę</button></form>
-<p id="status" role="status"></p><h2>Zapisane notatki</h2><section id="notes" aria-label="Zapisane notatki"></section>
+<p id="status" role="status"></p><h2 id="saved-title">Zapisane notatki</h2><section id="notes" aria-label="Zapisane notatki"></section>
 <button type="button" id="more" hidden>Wczytaj starsze notatki</button></body></html>`;
 const script=`const el=id=>document.getElementById(id);
 const form=el('new-note'), title=el('title'), body=el('body'), upload=el('source-file'), status=el('status'), list=el('notes'), more=el('more');
 if(location.hash.startsWith('#szkic=')){
  const raw=location.hash.slice(7);
- history.replaceState(null,'',location.pathname);
+ history.replaceState(null,'',location.pathname+location.search);
  try{
   if(raw.length>64000)throw Error();
   const draft=JSON.parse(decodeURIComponent(raw));
@@ -26,6 +26,11 @@ if(location.hash.startsWith('#szkic=')){
   status.textContent='Projekt gotowy do zapisania na Twoim koncie.';
  }catch{status.textContent='Nie można otworzyć tego szkicu.';}
 }
+const cppView=new URLSearchParams(location.search).get('typ')==='cpp';
+if(cppView){
+ el('page-title').textContent='Priv · Projekty C++';
+ el('saved-title').textContent='Zapisane projekty C++';
+}
 let cursor='';
 async function request(path='',options={}){
  const r=await fetch('/api/studio-owner-notes'+path,options), d=await r.json();
@@ -33,6 +38,7 @@ async function request(path='',options={}){
  return d;
 }
 function show(note,prepend=false){
+ if(cppView&&!note.title.toLowerCase().endsWith('.cpp'))return;
  const a=document.createElement('article'), details=document.createElement('details'), summary=document.createElement('summary'), pre=document.createElement('pre');
  summary.textContent=note.title;pre.textContent=note.body;details.append(summary);
  if(note.title.toLowerCase().endsWith('.cpp')){
