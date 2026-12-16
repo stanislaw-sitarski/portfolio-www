@@ -62,6 +62,7 @@ html.lesson-embed main{display:block;padding:8px}html.lesson-embed main>section{
 .fp-panel .fp-board{width:min(100%,580px);border:1px solid #718a9f;background:#d6e0e6}
 .fp-panel .fp-row{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:1px}
 .fp-panel .fp-row+.fp-row{margin-top:1px}
+.fp-panel .fp-board.fp-panning{cursor:grab;touch-action:none}.fp-panel .fp-board.fp-panning:active{cursor:grabbing}.fp-panel .fp-board.fp-panning .fp-cell{cursor:inherit}.fp-navigation{flex-wrap:wrap}.fp-position{font-size:.875rem;opacity:.8}
 #architecture .fp-cell{display:block;padding:0;min-height:0;aspect-ratio:1;border:0;border-radius:0;background:#f8fbff;color:#243445}
 #architecture .fp-cell:is(:hover,:focus-visible){background:#d6edff}
 #architecture .fp-cell:focus-visible{outline:2px solid #07588c;outline-offset:-2px;z-index:1}
@@ -144,13 +145,13 @@ html.lesson-embed main{display:block;padding:8px}html.lesson-embed main>section{
 <section id="code" hidden><h2>Edytor kodu</h2><div class="grid"><label>HTML<textarea id="html" spellcheck="false"></textarea></label><label>CSS<textarea id="css" spellcheck="false"></textarea></label></div><div class="grid"><pre id="highlightHtml" class="syntax"></pre><pre id="highlightCss" class="syntax"></pre></div><iframe id="codepreview" sandbox title="Podgląd kodu"></iframe></section>
 <section id="agent" hidden><h2>Qwen AI</h2><p id="aiLocked" role="status">Zaloguj się na zaakceptowane konto GitHub. Edytor i eksport HTML działają bez logowania.</p><div id="privateAi" hidden><div data-studio-ai-data></div><p>Tryb rozmowy wysyła kod tylko wtedy, gdy go dołączysz. Zmiany projektu wymagają zatwierdzenia.</p><div class="card" id="ownerQuota" hidden><strong id="quotaHeading">Dzienny limit Workers AI: 10 000 Neurons (Free)</strong><div class="toolbar" role="group" aria-label="Jednostka limitu"><button type="button" id="quotaNeurons" aria-pressed="true">Neurons</button><button type="button" id="quotaTokens" aria-pressed="false">Tokens</button></div><div class="quota-layout"><div id="quotaRing" class="quota-ring" role="img" aria-label="Pozostały limit nieznany"><div><b id="quotaPercent">—%</b><small>Pozostało</small></div></div><div><div class="quota-stats"><span>Limit dzienny</span><strong id="quotaTotal">—</strong><span>Pozostało</span><strong id="quotaRemaining">—</strong><span>Zużyto</span><strong id="quotaUsed">—</strong><span>Zapytania Studio</span><strong id="quotaRequests">—</strong></div></div></div><p id="aiUsage">Pobieranie statystyk…</p><p id="aiReset"></p><div class="toolbar"><button type="button" id="quotaRefresh">Odśwież dane</button><small id="quotaUpdated" role="status">Brak aktualizacji</small></div><small>Neurons: dane całego konta z Cloudflare Analytics (mogą być opóźnione). Tokeny: rzeczywiste statystyki zapytań tego Studio, o ile model je zwrócił. Budżet tokenów jest szacowany dla wybranego modelu (50/50).</small></div><label>Model <select id="aiMode"><option value="coder">Qwen 2.5 Coder 32B</option><option value="economy">Qwen3 30B – ekonomiczny</option></select></label><div id="architectureCoach" class="card" hidden>
  <h3>Projekt architektoniczny</h3>
- <p>Opisz wymiary i położenie drzwi. Qwen może dopytać; gdy przygotuje rzut, otworzysz go jako klocki w Układaczu. Jedno pole projektu to 1 × 1 m.</p>
+ <p>Opisz wymiary i położenie drzwi. Qwen może dopytać; gdy przygotuje rzut, otworzysz go jako klocki w Układaczu. Jedno pole projektu to 1 × 1 m. Planszę można przesuwać poza widok 10 × 10.</p>
  <button type="button" id="startArchitectureChat">Włącz tryb Projekt architektoniczny</button>
  <button type="button" data-coach="room">Zaprojektuj pokój</button>
  <button type="button" data-coach="flat">Rozplanuj mieszkanie</button>
  <small>Do nauki, nie do realizacji budowy.</small>
 </div>
-<div id="qwenConversation"></div><label>Wiadomość<textarea id="aiPrompt" maxlength="4000" placeholder="Zapytaj Qwena lub dopytaj o poprzednią odpowiedź"></textarea></label><button id="aiSend">Wyślij wiadomość</button><div id="ownerBridge" hidden><button id="bridgeAsk">Zapytaj ChatGPT</button><button id="bridgeRefresh">Sprawdź odpowiedzi</button><pre id="bridgeResults" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></div><p id="aiStatus" role="status"></p><div class="card" id="architectureChatResult" hidden><h3>Gotowy rzut</h3><p id="architectureChatTitle"></p><button type="button" id="architectureChatApply">Otwórz rzut w Układaczu</button></div><div id="aiProposal" hidden><h3>Proponowane zmiany</h3><div class="grid"><pre id="aiHtml"></pre><pre id="aiCss"></pre></div><iframe id="aiPreview" sandbox title="Podgląd propozycji AI"></iframe><div class="toolbar"><button id="aiApply">Zastosuj</button><button type="button" id="aiPlanApply" hidden>Otwórz rzut w Układaczu</button><button id="aiReject">Odrzuć</button></div></div><button id="aiUndo" disabled>Cofnij ostatnią zmianę AI</button></div></section><section id="market" hidden><h2>Marketplace</h2><div class="toolbar"><button type="button" data-theme-market aria-haspopup="dialog" hidden>Motywy</button><button data-cat="HTML">HTML</button><button data-cat="CSS">CSS</button><button data-cat="HTML + CSS">HTML + CSS</button><input id="search" placeholder="Szukaj szablonów"></div><div id="catalog" class="grid"></div>
+<div id="qwenConversation"></div><label>Wiadomość<textarea id="aiPrompt" maxlength="4000" placeholder="Zapytaj Qwena lub dopytaj o poprzednią odpowiedź"></textarea></label><button id="aiSend">Wyślij wiadomość</button><div id="ownerBridge" hidden><button id="bridgeAsk">Zapytaj ChatGPT</button><button id="bridgeRefresh">Sprawdź odpowiedzi</button><pre id="bridgeResults" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></div><p id="aiStatus" role="status"></p><div class="card" id="architectureChatResult" hidden><h3 id="architectureChatHeading">Gotowy rzut</h3><p id="architectureChatTitle"></p><button type="button" id="architectureChatApply">Otwórz rzut w Układaczu</button></div><div id="aiProposal" hidden><h3>Proponowane zmiany</h3><div class="grid"><pre id="aiHtml"></pre><pre id="aiCss"></pre></div><iframe id="aiPreview" sandbox title="Podgląd propozycji AI"></iframe><div class="toolbar"><button id="aiApply">Zastosuj</button><button type="button" id="aiPlanApply" hidden>Otwórz rzut w Układaczu</button><button id="aiReject">Odrzuć</button></div></div><button id="aiUndo" disabled>Cofnij ostatnią zmianę AI</button></div></section><section id="market" hidden><h2>Marketplace</h2><div class="toolbar"><button type="button" data-theme-market aria-haspopup="dialog" hidden>Motywy</button><button data-cat="HTML">HTML</button><button data-cat="CSS">CSS</button><button data-cat="HTML + CSS">HTML + CSS</button><input id="search" placeholder="Szukaj szablonów"></div><div id="catalog" class="grid"></div>
 <details id="scriptMarket" hidden><summary>Moduły JavaScript dla zaufanych</summary>
 <p>Wstaw moduł do kodu HTML i dostosuj go w edytorze. Skrypty działają w wyeksportowanym pliku HTML, nie w izolowanym podglądzie Studia.</p>
 <p id="scriptMarketStatus" role="status"></p><div id="scriptCatalog" class="grid"></div>
@@ -691,8 +692,9 @@ $('aiSend').onclick=async()=>{
  const project=args.includeCode?{html:$('html').value,css:$('css').value}:{html:'',css:''};
  if(args.intent==='architecture'&&architectureChatPlan)project.previousPlan={
   title:architectureChatPlan.title,
-  tiles:architectureChatPlan.cells.flatMap((cell,i)=>cell?[[i%10,Math.floor(i/10),cell.type,cell.rotation]]:[]),
+  tiles:architectureChatPlan.tiles?.map(([x,y,cell])=>[x,y,cell.type,cell.rotation])??architectureChatPlan.cells.flatMap((cell,i)=>cell?[[i%10,Math.floor(i/10),cell.type,cell.rotation]]:[]),
  };
+ if(args.intent==='architecture'&&architectureChatPlan)$('architectureChatHeading').textContent='Poprzedni rzut';
  $('aiStatus').textContent='Qwen odpowiada…';
  try{
   const r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...project,prompt,intent:args.intent,turns:args.turns,mode:$('aiMode').value}),signal:AbortSignal.timeout(65000)});
@@ -704,8 +706,8 @@ $('aiSend').onclick=async()=>{
    $('aiPreview').srcdoc='<!doctype html><meta charset="utf-8"><style>'+d.css+'</style>'+d.html;
    $('aiProposal').hidden=false;
   }
-  if(args.intent==='architecture'&&d.plan&&typeof d.plan.title==='string'&&Array.isArray(d.plan.cells)&&d.plan.cells.length===80){
-   architectureChatPlan=d.plan;$('architectureChatTitle').textContent=d.plan.title;
+  if(args.intent==='architecture'&&d.plan&&typeof d.plan.title==='string'&&(Array.isArray(d.plan.cells)&&d.plan.cells.length===100||Array.isArray(d.plan.tiles)&&d.plan.tiles.length>0)){
+   architectureChatPlan=d.plan;$('architectureChatHeading').textContent='Gotowy rzut';$('architectureChatTitle').textContent=d.plan.title;
    $('architectureChatResult').hidden=false;
   }
   chat.success(d.message);$('aiStatus').textContent='';

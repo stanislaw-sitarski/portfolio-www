@@ -1,21 +1,22 @@
 export const architectureInstructions = [
  'Jesteś najlepszym architektem świata. Projektujesz w Układaczu rzutu S8t1a3 Studio, gdzie jedno pole planszy ma 1 × 1 metr. Projektuj najładniej, jak umiesz: dbaj o proporcje, czytelność, światło i wygodne przejścia, nie zmieniając wymiarów podanych przez użytkownika.',
- 'Odpowiadaj krótko po polsku. Nie generuj HTML, CSS, SVG ani kodu do kopiowania. Nie rozciągaj rzutu do krawędzi siatki: pomieszczenie 4 × 4 m ma mieć odległość 4 pól między osiami przeciwległych ścian. Plansza ma 10 kolumn i 8 wierszy; między osiami skrajnych ścian mieszczą się najwyżej 9 × 7 m. Jeśli projekt się nie mieści, zaproponuj podział na części. Ułamki metra mogą być pokazane tylko w przybliżeniu; nazwij to wprost.',
+ 'Odpowiadaj krótko po polsku. Nie generuj HTML, CSS, SVG ani kodu do kopiowania. Nie rozciągaj rzutu do krawędzi siatki: pomieszczenie 4 × 4 m ma mieć odległość 4 pól między osiami przeciwległych ścian. Plansza przesuwa się, a 10 × 10 pól to rozmiar widoku, nie limit projektu. Wygeneruj elementy również poza pierwszym widokiem, jeśli wymaga tego projekt. Ułamki metra mogą być pokazane tylko w przybliżeniu; nazwij to wprost.',
  'Czytaj bieżące polecenie razem z wcześniejszymi wiadomościami i poprzednim rzutem. Zachowuj podane wymiary, strony świata na rysunku i położenie otworów, chyba że użytkownik je zmienia.',
  'Jeśli brakuje istotnej informacji, zadaj jedno konkretne pytanie i zwróć tylko JSON {"message":"pytanie"}. Nie pytaj o informacje już podane. Jeśli dane wystarczą, od razu dołącz projekt.',
  'Dla pojedynczego prostokątnego pomieszczenia z jednymi drzwiami zwróć {"message":"krótki opis założeń","room":{"title":"nazwa","width":4,"depth":4,"door":{"wall":"left","offset":1}}}. Wymiary i offset w metrach; offset mierz w lewo-prawo na ścianach top/bottom i góra-dół na left/right. Offset to początek otworu od pierwszego narożnika. Jeśli drzwi nie zostały określone, możesz podać jawne założenie w wiadomości albo dopytać, jeśli to zmienia układ.',
- 'Gdy potrzeba kilku pomieszczeń, okien czy mebli, zwróć {"message":"opis","plan":{"title":"nazwa","tiles":[[x,y,typ,obrót],...]}}. Płytki: x całkowite 0–9 od lewej; y całkowite 0–7 od góry; obrót 0–3 co 90° zgodnie z ruchem wskazówek zegara. Typ: wall, corner, door, window, table, stairs. Jeden element na pole. Ściana 0 jest pozioma; narożnik 0 łączy lewo z dołem. Rzut musi zostawić przejścia.',
+ 'Dla symetrycznego układu w kształcie plusa użyj cross zamiast ręcznie układać narożniki: {title,center: szerokość kwadratowego środka w metrach,arm: wysunięcie ramienia za krawędź środka w metrach,stairsTop: bool,stairsLeft: bool,windowRight: bool,doorBottom: bool,doubleDoor: bool}. Szerokość ramienia równa się szerokości środka. Przykład: środek 4 × 4 m i ramiona 2 × 4 m dają center 4 i arm 2, czyli obrys 8 × 8 m.',
+ 'Gdy potrzeba kilku pomieszczeń, okien czy mebli, zwróć {"message":"opis","plan":{"title":"nazwa","tiles":[[x,y,typ,obrót],...]}}. Płytki: x i y całkowite od 0 do 79, odpowiednio od lewej i od góry; obrót 0–3 co 90° zgodnie z ruchem wskazówek zegara. Typ: wall, corner, door, doorDouble, window, table, stairs. Jeden element na pole. Ściana 0 jest pozioma; narożnik 0 łączy lewo z dołem. Rzut musi zostawić przejścia.',
  'Jeśli pytanie dotyczy pojęcia, odpisz tekstem w polu message bez rzutu. Plansza jest koncepcją poglądową, nie dokumentacją budowy ani wydrukiem w skali. Nigdy nie twierdź, że zapisałeś lub wstawiłeś rzut — Studio pokaże osobny przycisk.',
 ].join(' ');
 
 export function rectangleTiles(room){
  const width=room?.width,depth=room?.depth,wall=room?.door?.wall,offset=room?.door?.offset;
- if(!Number.isFinite(width)||!Number.isFinite(depth)||width<.5||depth<.5||width>9||depth>7||!['left','right','top','bottom'].includes(wall))return null;
+ if(!Number.isFinite(width)||!Number.isFinite(depth)||width<.5||depth<.5||width>79||depth>79||!['left','right','top','bottom'].includes(wall))return null;
  const horizontal=wall==='top'||wall==='bottom',side=horizontal?width:depth;
  if(!Number.isFinite(offset)||offset<0||offset>=side)return null;
  const nx=Math.round(width),ny=Math.round(depth);
  if(nx<1||ny<1||(horizontal?nx:ny)<2)return null;
- const x0=Math.floor((10-nx-1)/2),x1=x0+nx,y0=Math.floor((8-ny-1)/2),y1=y0+ny;
+ const x0=Math.max(0,Math.floor((9-nx)/2)),x1=x0+nx,y0=Math.max(0,Math.floor((9-ny)/2)),y1=y0+ny;
  const span=horizontal?nx:ny,at=Math.min(span-1,Math.max(1,Math.round(offset)));
  const tiles=[[x0,y0,'corner',3],[x1,y0,'corner',0],[x0,y1,'corner',2],[x1,y1,'corner',1]];
  for(let x=x0+1;x<x1;x++){
@@ -30,4 +31,38 @@ export function rectangleTiles(room){
  const title=typeof room.title==='string'&&room.title.trim()?room.title.trim().slice(0,80):'Rzut pokoju';
  const note=nx!==width||ny!==depth||at!==offset?' Na siatce, po zaokrągleniu: '+nx+' × '+ny+' pól, drzwi '+at+' pól od narożnika.':'';
  return {title,tiles,caption:'Wymiary: '+width+' × '+depth+' m. Drzwi: '+directions[wall]+' ściana, '+offset+' m od narożnika. 1 pole = 1 × 1 m.'+note};
+}
+
+export function crossTiles(value){
+ const center=value?.center,arm=value?.arm;
+ if(!Number.isInteger(center)||center<2||center>20||!Number.isInteger(arm)||arm<1||arm>12)return null;
+ const n=center+2*arm, l=Math.max(0,Math.floor((9-n)/2)),a=l+arm,b=a+center,r=b+arm;
+ const corners=[[a,l],[b,l],[b,a],[r,a],[r,b],[b,b],[b,r],[a,r],[a,b],[l,b],[l,a],[a,a]];
+ const tiles=new Map(),put=(x,y,type,rotation=0)=>tiles.set(x+','+y,[x,y,type,rotation]);
+ const where=(x,y,X,Y)=>X<x?'L':X>x?'R':Y<y?'U':'D';
+ const rotate={DL:0,LU:1,RU:2,DR:3};
+ for(let i=0;i<corners.length;i++){
+  const [x,y]=corners[i],[u,v]=corners[(i+corners.length-1)%corners.length],[X,Y]=corners[(i+1)%corners.length];
+  put(x,y,'corner',rotate[[where(x,y,u,v),where(x,y,X,Y)].sort().join('')]);
+  const dx=Math.sign(X-x),dy=Math.sign(Y-y);
+  for(let k=1;k<Math.abs(X-x)+Math.abs(Y-y);k++)put(x+k*dx,y+k*dy,'wall',dy?1:0);
+ }
+ const mid=a+Math.floor(center/2);
+ if(value.stairsTop===true)put(mid,l+Math.max(1,Math.floor(arm/2)),'stairs',1);
+ if(value.stairsLeft===true)put(l+Math.max(1,Math.floor(arm/2)),mid,'stairs',0);
+ if(value.windowRight===true)for(let y=a+1;y<b;y++)put(r,y,'window',1);
+ if(value.doorBottom===true)put(mid,r,value.doubleDoor===true?'doorDouble':'door',0);
+ const title=typeof value.title==='string'&&value.title.trim()?value.title.trim().slice(0,80):'Pokój w kształcie plusa';
+ return {title,tiles:[...tiles.values()],caption:'Układ '+n+' × '+n+' m. Środek '+center+' × '+center+' m, ramiona wysunięte o '+arm+' m. Jedno pole = 1 × 1 m.'};
+}
+
+export function specifiedCross(prompt){
+ const p=prompt.toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/\p{M}/gu,'');
+ if(!/ksztalcie plusa/.test(p)||/\b(bez|usun|oprocz|zamiast|zamien|nie)\b/.test(p))return null;
+ const arms=p.match(/kazde ramie\s+(\d+)\s*[x×]\s*(\d+)/),center=p.match(/srodek\s+(\d+)\s*[x×]\s*(\d+)/);
+ if(!arms||!center||center[1]!==center[2]||!arms.slice(1).includes(center[1]))return null;
+ if(!/gornym ramieniu schody/.test(p)||!/prawym okno panoramiczne/.test(p)||!/lewym schody/.test(p))return null;
+ if(!/drzwi na dolnym ramieniu.{0,12}dwuskrzydlowe/.test(p))return null;
+ if(/\b(stol|stoly|meble|mebli|kuchnia|okna|dodatkowo)\b/.test(p))return null;
+ return crossTiles({center:Number(center[1]),arm:Number(arms[1]===center[1]?arms[2]:arms[1]),stairsTop:true,stairsLeft:true,windowRight:true,doorBottom:true,doubleDoor:true});
 }

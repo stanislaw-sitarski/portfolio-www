@@ -15,3 +15,10 @@ test('restores allowed floor plan blocks, rejecting oversized and malformed save
  assert.equal(readFloorPlan(JSON.stringify({title,cells:[]})),null);
  assert.equal(readFloorPlan(JSON.stringify({title:'x'.repeat(81),cells:Array(80).fill(null)})),null);
 });
+
+test('migrates 10 by 8 plans and validates sparse panned coordinates',()=>{
+ const legacy=Array(80).fill(null);legacy[79]={type:'wall',rotation:0};
+ assert.equal(readFloorPlan(JSON.stringify({title:'Poprzedni',cells:legacy})).cells.length,100);
+ assert.deepEqual(readFloorPlan(JSON.stringify({title:'Północ',tiles:[[-15,26,{type:'doorDouble',rotation:2}]],view:[-20,20]})).tiles,[[-15,26,{type:'doorDouble',rotation:2}]]);
+ assert.equal(readFloorPlan(JSON.stringify({title:'Błędny',tiles:[[1.2,0,{type:'wall',rotation:0}]]})),null);
+});

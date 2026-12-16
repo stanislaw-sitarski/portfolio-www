@@ -607,7 +607,7 @@ test('architectural project mode is available to the owner and only enabled gues
  assert.equal(result.status,200);
  const data=await result.json();
  assert.match(data.message,/4 × 4 m/);
- assert.equal(data.plan.cells.length,80);
+ assert.equal(data.plan.cells.length,100);
  assert.equal(data.plan.cells.filter(x=>x?.type==='door').length,1);
  const occupied=data.plan.cells.flatMap((cell,i)=>cell?[[i%10,Math.floor(i/10)]]:[]);
  for(const axis of [0,1])assert.equal(Math.max(...occupied.map(c=>c[axis]))-Math.min(...occupied.map(c=>c[axis])),4);
@@ -616,6 +616,17 @@ test('architectural project mode is available to the owner and only enabled gues
  assert.match(data.message,/1 pole = 1 × 1 m/);
  assert.equal(data.html,undefined);
  assert.ok(seen[1].messages[0].content.includes('Nie generuj HTML'));
+ const exact=await ask(on,{prompt:'A teraz pokój w kształcie plusa, każde ramie 2x4 metry, środek 4x4 metry. W górnym ramieniu schody, w prawym okno panoramiczne, a lewym schody. Drzwi na dolnym ramieniu, dwuskrzydłowe'});
+ const cross=await exact.json();assert.equal(exact.status,200);
+ assert.equal(cross.plan.cells.filter(x=>x?.type==='stairs').length,2);
+ assert.equal(cross.plan.cells.filter(x=>x?.type==='window').length,3);
+ assert.equal(cross.plan.cells.filter(x=>x?.type==='doorDouble').length,1);
+ assert.match(cross.message,/8 × 8 m/);
+ assert.equal(seen.length,2);
+ e.AI={async run(){return {response:{message:'Daleki rzut',plan:{title:'Daleki',tiles:[[13,18,'wall',0]]}}};}};
+ const far=await ask(on);assert.equal(far.status,200);
+ assert.deepEqual((await far.json()).plan.tiles,[[13,18,{type:'wall',rotation:0}]]);
+
  const listing=await (await call(e,invitePath,{...ownerOpts,method:'GET'})).json();
  const row=listing.items.find(x=>x.coach===1&&x.used);
  await call(e,invitePath,{...ownerOpts,body:{action:'permissions',id:row.id,permissions:{architecture:false,themes:true,workshop:true,qwen:true,coach:true}}});

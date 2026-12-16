@@ -1,4 +1,4 @@
-import {architectureInstructions,rectangleTiles} from './architecture-chat.js';
+import {architectureInstructions,rectangleTiles,crossTiles,specifiedCross} from './architecture-chat.js';
 import {ownerNotesEndpoint} from './owner-notes.js';
 import {privateBlueprintEndpoint} from './private-blueprints.js';
 import {guestInviteAction,guestSecretPattern,guestSessionSeconds} from './guest-invites.js';
@@ -9,16 +9,19 @@ import {scriptModules} from './script-modules.js';
 import {usageForApproved,historyForOwner,collectStudioAiData} from './studio-ai-data.js';
 import {courseEndpoint,studioProgressAction,studioInvitePattern} from './course-progress.js';
 export {CourseProgress} from './course-progress.js';
-const planParts=new Set(['wall','corner','door','window','table','stairs']);
+const planParts=new Set(['wall','corner','door','doorDouble','window','table','stairs']);
 export function normalizeProposedFloorPlan(value){
- if(!value||typeof value.title!=='string'||value.title.length>80||!Array.isArray(value.tiles)||value.tiles.length<1||value.tiles.length>80)return null;
- const cells=Array(80).fill(null);
+ if(!value||typeof value.title!=='string'||value.title.length>80||!Array.isArray(value.tiles)||value.tiles.length<1||value.tiles.length>360)return null;
+ const tiles=[],keys=new Set();let wide=false;
  for(const tile of value.tiles){
   if(!Array.isArray(tile)||tile.length!==4)return null;
-  const [x,y,type,rotation]=tile;
-  if(!Number.isInteger(x)||x<0||x>9||!Number.isInteger(y)||y<0||y>7||!planParts.has(type)||!Number.isInteger(rotation)||rotation<0||rotation>3||cells[y*10+x])return null;
-  cells[y*10+x]={type,rotation};
+  const [x,y,type,rotation]=tile,key=x+','+y;
+  if(!Number.isInteger(x)||x<0||x>79||!Number.isInteger(y)||y<0||y>79||!planParts.has(type)||!Number.isInteger(rotation)||rotation<0||rotation>3||keys.has(key))return null;
+  keys.add(key);tiles.push([x,y,{type,rotation}]);wide||=x>=10||y>=10;
  }
+ if(wide)return {title:value.title,tiles,view:[0,0]};
+ const cells=Array(100).fill(null);
+ for(const [x,y,c] of tiles)cells[y*10+x]=c;
  return {title:value.title,cells};
 }
 
@@ -178,7 +181,7 @@ const studioFiles = {
 if(Object.hasOwn(studioFiles,p)){
  if(req.method!=='GET'&&req.method!=='HEAD')return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
  // Version the public origin cache key so new theme code and CSS arrive together.
- const rev=p==='/studio/'?'?rev=studio-architecture-meter-v1':p==='/studio/qwen-chat.js'?'?rev=studio-architecture-chat-v1':['/studio/cpp.html','/studio/cpp-ui.mjs'].includes(p)?'?rev=studio-qwen-chat-v1':p==='/studio/cpp-modules.mjs'?'?rev=cpp-functions-v2':p==='/studio/cpp.css'?'?rev=studio-owner-labels-v1':p==='/assets/theme-market.js'||p==='/assets/theme-market.css'?'?rev=private-blueprints-v1':p==='/studio/workshop.mjs'||p==='/studio/project-review.mjs'||p==='/studio/workshop.css'?'?rev=studio-workshop-v2':'';
+ const rev=p==='/studio/'?'?rev=studio-architecture-panning-v1':p==='/studio/qwen-chat.js'?'?rev=studio-architecture-chat-v1':['/studio/cpp.html','/studio/cpp-ui.mjs'].includes(p)?'?rev=studio-qwen-chat-v1':p==='/studio/cpp-modules.mjs'?'?rev=cpp-functions-v2':p==='/studio/cpp.css'?'?rev=studio-owner-labels-v1':p==='/assets/theme-market.js'||p==='/assets/theme-market.css'?'?rev=private-blueprints-v1':p==='/studio/workshop.mjs'||p==='/studio/project-review.mjs'||p==='/studio/workshop.css'?'?rev=studio-workshop-v2':'';
  const r=await fetch('https://stanislaw-sitarski.github.io'+p+rev,{method:req.method});
  return new Response(req.method==='HEAD'?null:r.body,{status:r.status,headers:{'Content-Type':studioFiles[p]+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 }
@@ -375,7 +378,12 @@ const previous=arch?normalizeProposedFloorPlan(input.previousPlan):null;
 const project=arch?{prompt,...(previous?{previousPlan:input.previousPlan}:{})}:cpp?{prompt,code}:{prompt,html,css};
 if(JSON.stringify(project).length>24000)return json({error:'Projekt za duży dla agenta'},413);
 const context=turns.flatMap(t=>[{role:'user',content:t.question},{role:'assistant',content:t.answer}]);
-if(typeof prompt!=='string'||!prompt.trim()||prompt.length>4000||(!arch&&(cpp?typeof code!=='string':typeof html!=='string'||typeof css!=='string')))return json({error:'Nieprawidłowe dane'},400);if(guest){
+if(typeof prompt!=='string'||!prompt.trim()||prompt.length>4000||(!arch&&(cpp?typeof code!=='string':typeof html!=='string'||typeof css!=='string')))return json({error:'Nieprawidłowe dane'},400);
+if(arch){
+ const exact=specifiedCross(prompt);
+ if(exact)return json({message:exact.caption+' Schody: górne i lewe ramię. Okno panoramiczne: prawe ramię. Dwuskrzydłowe drzwi: dolne ramię.',plan:normalizeProposedFloorPlan(exact)});
+}
+if(guest){
  const budget=await guestInviteAction(env,{action:'qwen-call',secret:guestCookie});if(!budget.ok)return budget;
 }
 const model=guest||mode==='economy'?'@cf/qwen/qwen3-30b-a3b-fp8':'@cf/qwen/qwen2.5-coder-32b-instruct';let stats=await usage();stats.requests++;stats.unknown++;await env.SESSIONS.put(usageKey,JSON.stringify(stats),{expirationTtl:172800}).catch(()=>{});
@@ -390,9 +398,9 @@ try{const result=await env.AI.run(model,{messages:[{role:'system',content:(arch?
 }
 let d;if(answer&&typeof answer==='object')d=answer;else if(typeof answer==='string'){answer=answer.replace(/<think>[\s\S]*?<\/think>/gi,'').trim();if(answer.includes('</think>'))answer=answer.split('</think>').pop().trim();const first=answer.indexOf('{'),last=answer.lastIndexOf('}');if(first<0||last<first)throw Error('Brak JSON w odpowiedzi modelu');try{d=JSON.parse(answer.slice(first,last+1))}catch{throw Error('Niekompletny lub niepoprawny JSON modelu; spróbuj krótszego polecenia')}}else throw Error('Nieznany format odpowiedzi modelu');if(!d||typeof d!=='object')throw Error('Brak obiektu w odpowiedzi modelu');if(arch){
  const reply=typeof d.message==='string'?d.message.trim().slice(0,2000):'';
- const rect=rectangleTiles(d.room), plan=normalizeProposedFloorPlan(rect||d.plan);
- if(d.room&&!plan&&(d.room.width>9||d.room.depth>7))return json({message:'W siatce 1 × 1 m między skrajnymi ścianami mieści się do 9 × 7 m. Którą część projektu mam narysować najpierw?'});
- if((d.room||d.plan)&&!plan)throw Error('Nie udało się odwzorować poprawnego rzutu na siatce. Doprecyzuj wymiary i położenie drzwi.');
+ const rect=crossTiles(d.cross)||rectangleTiles(d.room), plan=normalizeProposedFloorPlan(rect||d.plan);
+ if(d.room&&!plan&&(d.room.width>79||d.room.depth>79))return json({message:'Ten rzut jest za duży na jedną propozycję Qwena. Którą część projektu mam narysować najpierw?'});
+ if((d.cross||d.room||d.plan)&&!plan)throw Error('Nie udało się odwzorować poprawnego rzutu na siatce. Doprecyzuj wymiary i położenie drzwi.');
  if(!reply&&!plan)throw Error('Qwen nie podał pytania ani poprawnego rzutu.');
  const message=[reply,rect?.caption].filter(Boolean).join('\n')||'Rzut jest gotowy do otwarcia w Układaczu.';
  if(historyEntry)historyEntry.summary=message;
