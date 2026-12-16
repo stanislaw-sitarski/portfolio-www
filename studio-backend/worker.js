@@ -182,7 +182,7 @@ const studioFiles = {
 if(Object.hasOwn(studioFiles,p)){
  if(req.method!=='GET'&&req.method!=='HEAD')return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
  // Version the public origin cache key so new theme code and CSS arrive together.
- const rev=p==='/studio/'?'?rev=studio-architecture-print-v2':p==='/studio/qwen-chat.js'?'?rev=studio-architecture-chat-v1':['/studio/cpp.html','/studio/cpp-ui.mjs'].includes(p)?'?rev=studio-qwen-chat-v1':p==='/studio/cpp-modules.mjs'?'?rev=cpp-functions-v2':p==='/studio/cpp.css'?'?rev=studio-owner-labels-v1':p==='/assets/theme-market.js'||p==='/assets/theme-market.css'?'?rev=private-blueprint-bg-v2':p==='/studio/workshop.mjs'||p==='/studio/project-review.mjs'||p==='/studio/workshop.css'?'?rev=studio-workshop-v2':'';
+ const rev=p==='/studio/'?'?rev=studio-qwen32-v10':p==='/studio/qwen-chat.js'?'?rev=studio-architecture-chat-v1':['/studio/cpp.html','/studio/cpp-ui.mjs'].includes(p)?'?rev=studio-qwen32-v10':p==='/studio/cpp-modules.mjs'?'?rev=cpp-functions-v2':p==='/studio/cpp.css'?'?rev=studio-owner-labels-v1':p==='/assets/theme-market.js'||p==='/assets/theme-market.css'?'?rev=private-blueprint-bg-v2':p==='/studio/workshop.mjs'||p==='/studio/project-review.mjs'||p==='/studio/workshop.css'?'?rev=studio-workshop-v2':'';
  const r=await fetch('https://stanislaw-sitarski.github.io'+p+rev,{method:req.method});
  return new Response(req.method==='HEAD'?null:r.body,{status:r.status,headers:{'Content-Type':studioFiles[p]+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 }
@@ -258,7 +258,7 @@ function serveArchitecture(){
  if(req.method!=='GET'&&req.method!=='HEAD')return new Response(null,{status:405,headers:{Allow:'GET, HEAD','Cache-Control':'no-store'}});
  const code=p.endsWith('.mjs');
  return new Response(req.method==='HEAD'?null:code?floorPlanSource:JSON.stringify(architecture),{
-  headers:{'Cache-Control':'private, no-store','Content-Type':(code?'text/javascript':'application/json')+'; charset=utf-8','X-Content-Type-Options':'nosniff','X-Studio-Revision':'arch-compact-edit-v9'},
+  headers:{'Cache-Control':'private, no-store','Content-Type':(code?'text/javascript':'application/json')+'; charset=utf-8','X-Content-Type-Options':'nosniff','X-Studio-Revision':'studio-qwen32-v10'},
  });
 }
 if(p==='/api/studio-architecture-access'&&req.method==='GET')return json({public:architectureIsPublic()});
@@ -371,7 +371,7 @@ const day=new Date().toISOString().slice(0,10),usageKey='ai-usage:'+day;const us
 if(req.method!=='POST'||req.headers.get('Origin')!==u.origin)return json({error:'Niedozwolone żądanie'},403);
 if(p==='/api/ai'){if(!env.AI)return json({error:'Workers AI nie jest skonfigurowane'},503);const raw=await req.text();if(raw.length>34000)return json({error:'Projekt lub kontekst rozmowy jest za duży'},413);let input;try{input=JSON.parse(raw);}catch{return json({error:'Nieprawidłowy JSON'},400);}
 if(!input||typeof input!=='object')return json({error:'Nieprawidłowe dane'},400);
-const {prompt,html,css,code,mode,language}=input,cpp=language==='cpp',chat=input.intent==='chat',arch=input.intent==='architecture';
+const {prompt,html,css,code,language}=input,cpp=language==='cpp',chat=input.intent==='chat',arch=input.intent==='architecture';
 if(arch&&(cpp||!archProjectAllowed))return json({error:'Tryb Projekt architektoniczny nie jest dostępny dla tego profilu.'},403);
 const turns=input.turns??[];
 if(!Array.isArray(turns)||turns.length>4||!turns.every(t=>t&&typeof t.question==='string'&&typeof t.answer==='string'&&t.question.length<=4000&&t.answer.length<=2000)||turns.reduce((n,t)=>n+t.question.length+t.answer.length,0)>7200)return json({error:'Nieprawidłowy kontekst rozmowy'},400);
@@ -387,7 +387,7 @@ if(arch){
 if(guest){
  const budget=await guestInviteAction(env,{action:'qwen-call',secret:guestCookie});if(!budget.ok)return budget;
 }
-const model=guest||mode==='economy'?'@cf/qwen/qwen3-30b-a3b-fp8':'@cf/qwen/qwen2.5-coder-32b-instruct';let stats=await usage();stats.requests++;stats.unknown++;await env.SESSIONS.put(usageKey,JSON.stringify(stats),{expirationTtl:172800}).catch(()=>{});
+const model='@cf/qwen/qwen2.5-coder-32b-instruct';let stats=await usage();stats.requests++;stats.unknown++;await env.SESSIONS.put(usageKey,JSON.stringify(stats),{expirationTtl:172800}).catch(()=>{});
 let usageForCounter=null;
 const historyEntry=isOwner(session)&&session.id===ownerId?{prompt,language:cpp?'cpp':'html',summary:'Brak gotowej odpowiedzi.'}:null;
 function unpack(result){
@@ -423,7 +423,7 @@ try{
     ?' To zadanie dotyczy wcięcia: wybierz outline, policz kolejne narożniki, a nie kafle.':'';
    const editHint=previous&&/(?:usu[ńn]|przenie[śs]|zamurow|zmie[ńn]).{0,60}(?:drzwi|okno)/i.test(prompt)
     ?' Zmień tylko otwory, użyj editOpenings. Dla prostokąta podawaj wall, from i offset zgodnie z poleceniem; nie przeliczaj odległości od wskazanego narożnika.':'';
-   const useJson=attempt===0&&model==='@cf/qwen/qwen2.5-coder-32b-instruct';
+   const useJson=attempt===0&&!guest;
    const messages=[{role:'system',content:architectureInstructions+shapeHint+editHint+(issue?' Poprzedni wynik odrzucono: '+issue+' Popraw ten błąd i zwróć jeden kompletny JSON. Zachowaj podane wymiary, położenie otworów i kontekst.':'')},...context,{role:'user',content:previous?JSON.stringify(project):prompt}];
    let result;
    try{result=await env.AI.run(model,{messages,max_tokens:guest?2500:8192,temperature:attempt?0.05:0.2,...(useJson?{response_format:{type:'json_object'}}:{})});}

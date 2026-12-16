@@ -159,7 +159,7 @@ test('trusted Studio users share metered counts, but only owner requests populat
  assert.deepEqual(memberData,{...ownerData,historyAvailable:false});
  assert.equal(ownerData.historyAvailable,true);
  assert.equal(memberData.calls,2);assert.equal(memberData.input,3000);assert.equal(memberData.output,3000);
- assert.equal(memberData.neuronsEstimate,276.484);
+ assert.equal(memberData.neuronsEstimate,452.727);
  assert.equal(Object.keys(memberData).sort().join(','),'calls,day,historyAvailable,input,measured,neuronsEstimate,output,unknown');
  const list=await(await call(e,history,opts(owner))).json();
  assert.equal(list.items.length,1);
@@ -445,9 +445,11 @@ test('accountless invitations are repeatable to issue and single-use to redeem',
  assert.ok(qwen[0].input.messages[0].content.includes('edytowalny'));
  assert.ok(!qwen[1].input.messages[0].content.includes('edytowalny'));
  assert.equal(qwen[0].input.max_tokens,2500);
+ assert.ok(qwen.every(x=>x.model==='@cf/qwen/qwen2.5-coder-32b-instruct'));
  for(let i=0;i<7;i++)assert.equal((await ask(a)).status,200);
  assert.equal((await ask(a)).status,429);
  assert.equal(qwen.length,9);
+ assert.ok(qwen.every(x=>x.model==='@cf/qwen/qwen2.5-coder-32b-instruct'));
  const history=await read('/api/studio-ai-history',ownerOpts);assert.deepEqual(await history.json(),{items:[]});
  const listed=await(await read(invitePath,ownerOpts)).json();
  assert.equal(listed.items.length,8);assert.ok(listed.items.every(x=>!('token' in x)&&!('session_hash' in x)));

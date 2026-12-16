@@ -34,7 +34,7 @@ test('guest editor is public; guest cannot invoke private operations',async t=>{
 });
 test('approved account may use AI only; owner controls access, revocation blocks existing session',async t=>{
  const e=env();await seed(e);let calls=0;
- e.AI={async run(){calls++;return {response:{html:'<p>ok</p>',css:'',message:'ok'}}}};
+ e.AI={async run(model){assert.equal(model,'@cf/qwen/qwen2.5-coder-32b-instruct');calls++;return {response:{html:'<p>ok</p>',css:'',message:'ok'}}}};
  const s=await (await call(e,'/api/session',{user:'member'})).json();
  assert.equal(s.login,'approved');assert.deepEqual(s.capabilities,{ai:true,publish:false,manage:false,bridge:false,usage:false});
  const body={prompt:'sample',html:'',css:'',mode:'economy'};
@@ -214,8 +214,8 @@ test('public Studio shells remain accessible and use the fresh release URLs',asy
   const r=await call(e,path);assert.equal(r.status,200);
   assert.equal(r.headers.get('Content-Type'),((/\.m?js$/.test(path))?'text/javascript':path.endsWith('.css')?'text/css':'text/html')+'; charset=utf-8');
  }
- assert.ok(calls[0].endsWith('?rev=studio-architecture-print-v2'));
- assert.ok(calls.slice(1,3).every(url=>url.endsWith('?rev=studio-qwen-chat-v1')));
+ assert.ok(calls[0].endsWith('?rev=studio-qwen32-v10'));
+ assert.ok(calls.slice(1,3).every(url=>url.endsWith('?rev=studio-qwen32-v10')));
  assert.ok(calls[3].endsWith('?rev=cpp-functions-v2'));
  assert.ok(calls[5].endsWith('?rev=studio-architecture-chat-v1'));
  assert.ok(calls[4].endsWith('?rev=studio-owner-labels-v1'));

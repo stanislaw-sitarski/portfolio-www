@@ -207,7 +207,7 @@ $('ask').onclick=async()=>{
   if(args.intent==='edit')hideProposal();
   $('ask').disabled=true;$('aiStatus').textContent='Qwen odpowiada…';
   try{
-    const d=await get('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({language:'cpp',prompt,code:args.includeCode?code:'',intent:args.intent,turns:args.turns,mode:$('aiMode').value}),signal:AbortSignal.timeout(65000)});
+    const d=await get('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({language:'cpp',prompt,code:args.includeCode?code:'',intent:args.intent,turns:args.turns}),signal:AbortSignal.timeout(65000)});
     if(args.intent==='edit'){
      if(typeof d.code!=='string'||!d.code.trim()||d.code.length>64000)throw Error('Nieprawidłowa propozycja kodu.');
      suggestion={before:code,after:d.code};$('aiCode').textContent=d.code;$('proposal').hidden=false;

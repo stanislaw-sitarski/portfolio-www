@@ -6,8 +6,8 @@
   <title>S8t1a3 Studio C++</title>
   <link rel="icon" href="https://stanislaw-sitarski.github.io/assets/logo.png">
   <link rel="stylesheet" href="./cpp.css?rev=studio-owner-labels-v1">
-  <script type="module" src="./cpp-ui.mjs?rev=studio-qwen-chat-v1"></script>
-<link rel="stylesheet" href="./studio-ai-data.css"><script type="module" src="./studio-ai-data.mjs"></script><link rel="stylesheet" href="https://stanislaw-sitarski.github.io/assets/theme-market.css?rev=private-blueprint-bg-v2"><script defer src="https://stanislaw-sitarski.github.io/assets/theme-market.js?rev=private-blueprint-bg-v2"></script><link rel="stylesheet" href="./workshop.css?rev=studio-workshop-v2"><script defer src="./qwen-chat.js?rev=studio-qwen-chat-v1"></script></head>
+  <script type="module" src="./cpp-ui.mjs?rev=studio-qwen32-v10"></script>
+<link rel="stylesheet" href="./studio-ai-data.css"><script type="module" src="./studio-ai-data.mjs"></script><link rel="stylesheet" href="https://stanislaw-sitarski.github.io/assets/theme-market.css?rev=private-blueprint-bg-v2"><script defer src="https://stanislaw-sitarski.github.io/assets/theme-market.js?rev=private-blueprint-bg-v2"></script><link rel="stylesheet" href="./workshop.css?rev=studio-workshop-v2"><script defer src="./qwen-chat.js?rev=studio-qwen32-v10"></script></head>
 <body>
 <header><a href="https://stanislaw-sitarski.github.io/">← Portfolio</a><h1>S8t1a3 Studio <span>C++</span></h1><div class="studio-lang-tabs" role="navigation" aria-label="Wybór narzędzia"><a href="./?lang=html">HTML</a><a href="./cpp.html" aria-current="page">C++</a><a href="./?lang=html#architektura" class="studio-arch-link" data-studio-architecture-link hidden>Architektura</a></div><button type="button" data-theme-market aria-haspopup="dialog" hidden>Motywy</button></header>
 <main>
@@ -80,7 +80,7 @@
       <a id="loginLink" href="https://portfolio-www.stachu-sitarski.workers.dev/studio/">Przejdź do logowania w Studio HTML →</a>
       <div id="aiControls" hidden><div data-studio-ai-data></div>
         <p>Tryb rozmowy wysyła kod tylko wtedy, gdy go dołączysz. Propozycja nie zmienia programu, dopóki jej nie zastosujesz.</p>
-        <label>Model <select id="aiMode"><option value="coder">Qwen 2.5 Coder</option><option value="economy">Qwen3 ekonomiczny</option></select></label>
+        <p>Model: <strong>Qwen 2.5 Coder 32B</strong></p>
         <div id="qwenConversation"></div><label>Wiadomość <textarea id="prompt" maxlength="4000" rows="4" placeholder="Np. dodaj sprawdzanie poprawności danych z cin"></textarea></label>
         <div class="actions"><button id="ask" class="primary">Wyślij wiadomość</button><button id="undo" disabled>Cofnij zmianę AI</button></div>
         <p id="aiStatus" role="status"></p>
