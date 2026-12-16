@@ -628,6 +628,19 @@ test('architectural project mode is available to the owner and only enabled gues
  assert.equal(plainCross.plan.cells.filter(x=>['door','doorDouble'].includes(x?.type)).length,0);
  assert.equal(plainCross.plan.cells.filter(x=>x?.type==='stairs').length,2);
  assert.match(plainCross.message,/Drzwi nie zostały/);
+ for(const phrase of ['2 metry','dwumetrowej']){
+  const atypical=await ask(on,{prompt:'A teraz pokój w kształcie plusa, każde ramie 2x4 metry, środek 4x4 metry. W górnym ramieniu schody, w prawym okno panoramiczne, a lewym schody, drzwi 2 skrzydłowe na ścianie '+phrase+' dolnego ramienia. Ułóż ramiona w takiej orientacji aby cały pokój był 10x10'});
+  assert.equal(atypical.status,200);
+  const a=await atypical.json(),t=a.plan.tiles;
+  assert.match(a.message,/Obrys 10 × 10 m/);
+  assert.match(a.message,/każde ramię 2 × 4 m/);
+  for(const axis of [0,1])assert.equal(Math.max(...t.map(tile=>tile[axis]))-Math.min(...t.map(tile=>tile[axis])),10);
+  assert.equal(t.filter(([, ,c])=>c.type==='stairs').length,2);
+  assert.deepEqual(t.filter(([, ,c])=>c.type==='window').map(([x,y])=>[x,y]),[[10,3],[10,4],[10,5]]);
+  assert.ok(t.some(([x,y,c])=>x===6&&y===10&&c.type==='doorDouble'));
+  assert.ok(t.some(([x,y,c])=>x===5&&y===10&&c.type==='corner'));
+  assert.ok(t.some(([x,y,c])=>x===7&&y===10&&c.type==='corner'));
+ }
  assert.equal(seen.length,2);
  e.AI={async run(){return {response:'Wynik {nie-JSON}\n```json\n{"message":"Opis z nawiasem } i {","plan":{"title":"Daleki","tiles":[[13,18,"wall",0]]}}\n```'};}};
  const recover=await ask(on,{prompt:'Przygotuj inny rzut'});
