@@ -61,10 +61,21 @@ async function manageStudioMembers(req,env,session,origin){
   return json({revoked:true});
  }
  if(!['approve','invite'].includes(data?.action)||typeof data.login!=='string'||!loginPattern.test(data.login))return json({error:'Wpisz poprawny login GitHuba.'},400);
- const r=await gh('/users/'+encodeURIComponent(data.login),session.token);
- if(!r.ok)return json({error:r.status===404?'Nie znaleziono takiego konta GitHub.':'GitHub nie potwierdził konta.'},r.status===404?404:502);
- const profile=await r.json();
- if(profile.type!=='User'||!isGitHubId(profile.id)||typeof profile.login!=='string'||profile.login.toLowerCase()!==data.login.toLowerCase())
+ // Public profile lookup needs no publishing permission. Authenticate the
+ // server-to-server request as the OAuth app, never from the browser.
+ let r,profile;
+ try{
+  r=await gh('/users/'+encodeURIComponent(data.login),null,{
+   redirect:'error',
+   headers:{Authorization:'Basic '+btoa(env.GITHUB_CLIENT_ID+':'+env.GITHUB_CLIENT_SECRET)}
+  });
+  if(r.ok)profile=await r.json();
+ }catch{return json({error:'Nie udało się teraz połączyć z GitHubem. Spróbuj ponownie później.'},502);}
+ if(r.status===404)return json({error:'Nie znaleziono takiego konta GitHub.'},404);
+ if(r.status===429||r.status===403&&(r.headers.get('x-ratelimit-remaining')==='0'||r.headers.has('retry-after')))
+  return json({error:'GitHub ograniczył liczbę zapytań. Spróbuj ponownie później lub użyj zaproszenia bez GitHuba.'},503);
+ if(!r.ok)return json({error:'Studio nie mogło zweryfikować konta w GitHubie. Spróbuj ponownie później lub użyj zaproszenia bez GitHuba.'},502);
+ if(profile?.type!=='User'||!isGitHubId(profile.id)||typeof profile.login!=='string'||profile.login.toLowerCase()!==data.login.toLowerCase())
   return json({error:'Podaj aktualny login osobistego konta GitHub.'},400);
  if(profile.id===ownerId)return json({error:'Właściciel ma już dostęp.'},409);
  const page=await env.SESSIONS.list({prefix:'studio:ai-member:',limit:100});
