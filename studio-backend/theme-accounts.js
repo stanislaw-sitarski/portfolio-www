@@ -50,11 +50,6 @@ const ownerCatalog = [
   "Smukły dekoracyjny kontur i jasny cyjan."
  ],
  [
-  "owner-blueglider",
-  "Blueprint · Szybowiec",
-  "Prosty kontur skrzydeł i lodowoniebieskie akcenty."
- ],
- [
   "owner-bluerally",
   "Blueprint · Rajdówka",
   "Rysunkowa sylwetka auta na granatowej siatce."

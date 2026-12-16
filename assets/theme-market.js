@@ -138,7 +138,15 @@
   credits.href=portfolio+'/motywy-zrodla.html';
   credits.textContent='Źródła ilustracji lotniczych';
   credits.target='_blank';credits.rel='noopener';credits.hidden=true;
-  accountBar.after(credits);
+  const full=document.createElement('a');
+  const plateAnchors=Object.freeze({
+   'owner-bluef15':'f15','owner-blueb52':'b52','owner-blue747':'747',
+   'owner-bluef14':'f14','owner-blueconcorde':'concorde'
+  });
+  full.className='theme-full-blueprint';
+  full.textContent='Pokaż cały blueprint';
+  full.target='_blank';full.rel='noopener';full.hidden=true;
+  accountBar.after(credits,' ',full);
 
   const disconnect=accountBar.querySelector('.theme-disconnect');
   const accountState=accountBar.querySelector('.theme-account-state');
@@ -280,6 +288,9 @@
   const manual=dialog.querySelector('.theme-market-manual');
   const copyButton=dialog.querySelector('.theme-market-copy');
   function updateCopy(theme){
+   const anchor=plateAnchors[theme.id];
+   full.hidden=!account||!anchor;
+   if(anchor)full.href=portfolio+'/blueprint-podglad.html#'+anchor;else full.removeAttribute('href');
    copyButton.disabled=theme.exclusive===true;
    manual.hidden=true;
    copyState.textContent=theme.exclusive?'Motyw tylko dla tego konta. Nie ma linku do udostępnienia.':'';

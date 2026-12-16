@@ -183,7 +183,8 @@ test('only the owner can assign a personal theme; it syncs by verified account a
  assert.equal(ownerResult.personal,ownerResult.selected);assert.ok(ownerResult.personal.startsWith('x-'));
  const commonThemes=ownerResult.themes.filter(t=>!t[0].startsWith('owner-'));
  assert.deepEqual(commonThemes.map(t=>t[0]),['default','ocean','paper','contrast','forest','ember','violet','ice','rose']);
- assert.equal(ownerResult.themes.filter(t=>t[0].startsWith('owner-')).length,15);
+ assert.equal(ownerResult.themes.filter(t=>t[0].startsWith('owner-')).length,14);
+ assert.ok(!ownerResult.themes.some(t=>t[0]==='owner-blueglider'));
  const guest=await tm(e,null);
  assert.equal(guest.status,401);assert.equal((await guest.json()).themes,undefined);
  assert.equal((await (await tm(e,member)).json()).personal,null);
