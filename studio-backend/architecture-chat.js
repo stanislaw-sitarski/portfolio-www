@@ -40,7 +40,9 @@ function traceOutline(corners){
  const rotate={DL:0,LU:1,RU:2,DR:3};
  for(let i=0;i<corners.length;i++){
   const [x,y]=corners[i],[u,v]=corners[(i+corners.length-1)%corners.length],[X,Y]=corners[(i+1)%corners.length];
-  put(x,y,'corner',rotate[[where(x,y,u,v),where(x,y,X,Y)].sort().join('')]);
+  const pair=[where(x,y,u,v),where(x,y,X,Y)].sort().join('');
+  if(pair==='LR'||pair==='DU')put(x,y,'wall',pair==='DU'?1:0);
+  else put(x,y,'corner',rotate[pair]);
   const dx=Math.sign(X-x),dy=Math.sign(Y-y);
   for(let k=1;k<Math.abs(X-x)+Math.abs(Y-y);k++)put(x+k*dx,y+k*dy,'wall',dy?1:0);
  }
@@ -69,7 +71,7 @@ function asymmetricCross(center,short,doorBottom,doubleDoor){
  const x0=long,x1=x0+center,y0=short,y1=y0+center;
  const xL=x0+Math.floor((center-short)/2),xR=xL+short;
  const yT=y0+Math.floor((center-short)/2),yB=yT+short;
- const corners=[[x0,0],[x1,0],[x1,y0],[n,y0],[n,y1],[x1,y1],[xR,y1],[xR,n],[xL,n],[xL,y1],[x0,y1],[x0,yB],[0,yB],[0,yT],[x0,yT],[x0,y0]];
+ const corners=[[x0,0],[x1,0],[x1,y0],[n,y0],[n,y1],[xR,y1],[xR,n],[xL,n],[xL,y1],[x0,y1],[x0,yB],[0,yB],[0,yT],[x0,yT]];
  const {tiles,put}=traceOutline(corners);
  put(x0+Math.floor(center/2),Math.floor(short/2),'stairs',1);
  put(Math.floor(long/2),yT+Math.floor(short/2),'stairs',0);

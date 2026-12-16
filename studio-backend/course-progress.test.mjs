@@ -640,6 +640,9 @@ test('architectural project mode is available to the owner and only enabled gues
   assert.ok(t.some(([x,y,c])=>x===6&&y===10&&c.type==='doorDouble'));
   assert.ok(t.some(([x,y,c])=>x===5&&y===10&&c.type==='corner'));
   assert.ok(t.some(([x,y,c])=>x===7&&y===10&&c.type==='corner'));
+  // No false corner on the two straight boundary segments where arms have unequal widths.
+  assert.ok(t.some(([x,y,c])=>x===4&&y===2&&c.type==='wall'&&c.rotation===1));
+  assert.ok(t.some(([x,y,c])=>x===8&&y===6&&c.type==='wall'&&c.rotation===0));
  }
  assert.equal(seen.length,2);
  e.AI={async run(){return {response:'Wynik {nie-JSON}\n```json\n{"message":"Opis z nawiasem } i {","plan":{"title":"Daleki","tiles":[[13,18,"wall",0]]}}\n```'};}};
