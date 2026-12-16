@@ -153,7 +153,7 @@ test('both theme assets are public via the Studio Worker', async t => {
  }
 });
 
-test('the public floor plan module uses the same cache version as HTML Studio',async t=>{
+test('the Studio proxy serves the current HTML entry and floor plan module',async t=>{
  const e=env(),calls=[];
  t.mock.method(globalThis,'fetch',async url=>{
   calls.push(String(url));return new Response('asset');
@@ -165,7 +165,7 @@ test('the public floor plan module uses the same cache version as HTML Studio',a
   assert.equal((await call(e,path,{method:'POST'})).status,405);
  }
  assert.deepEqual(calls,[
-  'https://stanislaw-sitarski.github.io/studio/?rev=studio-architecture-v2',
+  'https://stanislaw-sitarski.github.io/studio/?rev=studio-arch-entry-v1',
   'https://stanislaw-sitarski.github.io/studio/floor-plan.mjs?rev=studio-architecture-v2',
  ]);
 });
