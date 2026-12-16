@@ -11,7 +11,7 @@ function inviteScopes(row){
  }catch{}
  return defaults(row);
 }
-const fixedSession=(row)=>({id:row.id,login:'Gość Studia',kind:'guest-invite',permissions:inviteScopes(row)});
+const fixedSession=(row)=>({id:row.id,login:'Gość Studia',kind:'guest-invite',historyProfile:!!row.label,permissions:inviteScopes(row)});
 const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
 const randomSecret=()=>hex(crypto.getRandomValues(new Uint8Array(32)));
 const digest=async token=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))));
@@ -117,7 +117,7 @@ export async function handleGuestInvites(storage,input,batch=scheduledGuestSeats
  if(!['session','qwen-call','logout'].includes(input.action)||!guestSecretPattern.test(input.secret))return error('Nie ma dostępu.',401);
  const h=await digest(input.secret);
  return storage.transactionSync(()=>{
-  const row=get('SELECT g.id,g.coach,g.calls_day,g.calls,p.permissions FROM guest_invites g LEFT JOIN guest_invite_permissions p ON g.id=p.id WHERE g.session_hash=? AND g.expires>?',h,now);
+  const row=get('SELECT g.id,g.coach,g.calls_day,g.calls,p.permissions,l.label FROM guest_invites g LEFT JOIN guest_invite_permissions p ON g.id=p.id LEFT JOIN guest_invite_labels l ON g.id=l.id WHERE g.session_hash=? AND g.expires>?',h,now);
   if(!row)return error('Dostęp wygasł albo został cofnięty.',401);
   if(input.action==='logout'){
    sql.exec('DELETE FROM guest_invites WHERE id=?',row.id);

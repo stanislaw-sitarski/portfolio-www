@@ -8,6 +8,7 @@ import {architecture,floorPlanSource} from '../_studio-private/architecture-cont
 import {workshopEndpoint} from './private-workshop.js';
 import {themeChallenge,connectThemePortfolio,studioThemeEndpoint,portfolioThemeEndpoint} from './theme-accounts.js';
 import {scriptModules} from './script-modules.js';
+import {qwenHistoryEndpoint,recordQwenTurn} from './qwen-conversation-history.js';
 import {usageForApproved,historyForOwner,collectStudioAiData} from './studio-ai-data.js';
 import {courseEndpoint,studioProgressAction,studioInvitePattern} from './course-progress.js';
 export {CourseProgress} from './course-progress.js';
@@ -186,7 +187,7 @@ const studioFiles = {
 if(Object.hasOwn(studioFiles,p)){
  if(req.method!=='GET'&&req.method!=='HEAD')return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
  // Version the public origin cache key so new theme code and CSS arrive together.
- const rev=p==='/studio/'?'?rev=studio-architecture-two-profiles-v13':p==='/studio/qwen-chat.js'?'?rev=studio-architecture-preview-v12':['/studio/cpp.html','/studio/cpp-ui.mjs'].includes(p)?'?rev=studio-qwen32-v10':p==='/studio/cpp-modules.mjs'?'?rev=cpp-functions-v2':p==='/studio/cpp.css'?'?rev=studio-owner-labels-v1':p==='/assets/theme-market.js'||p==='/assets/theme-market.css'?'?rev=private-blueprint-bg-v2':p==='/studio/workshop.mjs'||p==='/studio/project-review.mjs'||p==='/studio/workshop.css'?'?rev=studio-workshop-v2':'';
+ const rev=p==='/studio/'?'?rev=qwen-profile-history-v1':p==='/studio/qwen-chat.js'?'?rev=qwen-profile-history-v1':['/studio/cpp.html','/studio/cpp-ui.mjs'].includes(p)?'?rev=qwen-profile-history-v1':p==='/studio/cpp-modules.mjs'?'?rev=cpp-functions-v2':p==='/studio/cpp.css'?'?rev=studio-owner-labels-v1':p==='/assets/theme-market.js'||p==='/assets/theme-market.css'?'?rev=private-blueprint-bg-v2':p==='/studio/workshop.mjs'||p==='/studio/project-review.mjs'||p==='/studio/workshop.css'?'?rev=studio-workshop-v2':'';
  const r=await fetch('https://stanislaw-sitarski.github.io'+p+rev,{method:req.method});
  return new Response(req.method==='HEAD'?null:r.body,{status:r.status,headers:{'Content-Type':studioFiles[p]+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 }
@@ -331,6 +332,10 @@ if(guest)guest.architectureCoach=guestArchitecture&&guest.permissions?.coach===t
 const archProjectAllowed=ownerArchitecture||guest?.architectureCoach===true;
 const session=githubSession||guest;
 const caps=guest?{ai:guest.permissions?.qwen===true,architecture:guestArchitecture,publish:false,manage:false,bridge:false,usage:false}:await resolveStudioAccess(env,session);
+const qwenHistoryPrincipal=caps.ai===true&&isGitHubId(session?.id)
+ ? githubSession?'github:'+session.id:guest?.historyProfile?'invite:'+session.id:null
+ :null;
+if(p==='/api/qwen-history')return qwenHistoryEndpoint(req,env,qwenHistoryPrincipal,u.origin,archProjectAllowed);
 if(p==='/api/session'&&req.method==='GET')return json({login:(caps.ai||guest)?session.login:null,capabilities:caps,architectureAvailable:ownerArchitecture||guestArchitecture,architectureProject:archProjectAllowed,...(guest?{guest:true,architectureCoach:guest.architectureCoach}: {})});
 if(p==='/api/logout'&&req.method==='POST'&&req.headers.get('Origin')===u.origin){
  if(githubSession)await env.SESSIONS.delete('session:'+c.studio_session);
@@ -386,9 +391,13 @@ const project=arch?{prompt,...(previous?{previousPlan:architecturePriorContext(i
 if(JSON.stringify(project).length>24000)return json({error:'Projekt za duży dla agenta'},413);
 const context=turns.flatMap(t=>[{role:'user',content:t.question},{role:'assistant',content:t.answer}]);
 if(typeof prompt!=='string'||!prompt.trim()||prompt.length>4000||(!arch&&(cpp?typeof code!=='string':typeof html!=='string'||typeof css!=='string')))return json({error:'Nieprawidłowe dane'},400);
+const saveQwenReply=async result=>{
+ await recordQwenTurn(env,qwenHistoryPrincipal,input.history,arch?'architecture':cpp?'cpp':'html',prompt,result.message);
+ return json(result);
+};
 if(arch){
  const exact=specifiedCross(prompt);
- if(exact)return json({message:exact.caption+' '+exact.note,plan:normalizeProposedFloorPlan(exact)});
+ if(exact)return saveQwenReply({message:exact.caption+' '+exact.note,plan:normalizeProposedFloorPlan(exact)});
 }
 if(guest){
  const budget=await guestInviteAction(env,{action:'qwen-call',secret:guestCookie});if(!budget.ok)return budget;
@@ -442,7 +451,7 @@ try{
    const checked=truncated?{error:'Odpowiedź została ucięta. Użyj krótkiego opisu i parametrów room, cross lub outline. Nie wyliczaj kafli obrysu.'}:checkArchitectureAnswer(answer,prompt,normalizeProposedFloorPlan,previous?input.previousPlan:null);
    if(!checked.error){
     if(historyEntry)historyEntry.summary=checked.message;
-    return json(checked);
+    return saveQwenReply(checked);
    }
    issue=checked.error;
   }
@@ -457,10 +466,10 @@ try{
  const reply=answer.replace(/<think>[\s\S]*?<\/think>/gi,'').split(/<\/think>/i).pop().trim().slice(0,8000);
  if(!reply)throw Error('Brak tekstu odpowiedzi');
  if(historyEntry)historyEntry.summary=reply;
- return json({message:reply});
+ return saveQwenReply({message:reply});
 }
 let d;if(answer&&typeof answer==='object')d=answer;else if(typeof answer==='string'){answer=answer.replace(/<think>[\s\S]*?<\/think>/gi,'').trim();if(answer.includes('</think>'))answer=answer.split('</think>').pop().trim();const first=answer.indexOf('{'),last=answer.lastIndexOf('}');if(first<0||last<first)throw Error('Brak JSON w odpowiedzi modelu');try{d=JSON.parse(answer.slice(first,last+1))}catch{throw Error('Niekompletny lub niepoprawny JSON modelu; spróbuj krótszego polecenia')}}else throw Error('Nieznany format odpowiedzi modelu');if(!d||typeof d!=='object')throw Error('Brak obiektu w odpowiedzi modelu');
-if(typeof d.message!=='string')d.message='Model przygotował propozycję zmian.';if(historyEntry)historyEntry.summary=d.message;if(cpp){if(typeof d.code!=='string'||!d.code.trim()||d.code.length>64000)throw Error('Brak poprawnego pola code w odpowiedzi');return json({code:d.code,message:d.message});}if(typeof d.html!=='string'||typeof d.css!=='string')throw Error('Brak HTML lub CSS w odpowiedzi');const plan=guest?.architectureCoach?normalizeProposedFloorPlan(d.plan):null;return json({html:d.html,css:d.css,message:d.message,...(plan?{plan}:{})})}catch(e){const detail=String(e?.message||'').slice(0,250);return json({error:/quota|limit|neurons|429/i.test(detail)?'Limit lub ograniczenie Workers AI: '+detail:'Błąd odpowiedzi Workers AI: '+detail} ,502)}finally{
+if(typeof d.message!=='string')d.message='Model przygotował propozycję zmian.';if(historyEntry)historyEntry.summary=d.message;if(cpp){if(typeof d.code!=='string'||!d.code.trim()||d.code.length>64000)throw Error('Brak poprawnego pola code w odpowiedzi');return saveQwenReply({code:d.code,message:d.message});}if(typeof d.html!=='string'||typeof d.css!=='string')throw Error('Brak HTML lub CSS w odpowiedzi');const plan=guest?.architectureCoach?normalizeProposedFloorPlan(d.plan):null;return saveQwenReply({html:d.html,css:d.css,message:d.message,...(plan?{plan}:{})})}catch(e){const detail=String(e?.message||'').slice(0,250);return json({error:/quota|limit|neurons|429/i.test(detail)?'Limit lub ograniczenie Workers AI: '+detail:'Błąd odpowiedzi Workers AI: '+detail} ,502)}finally{
  const job=(async()=>{
   for(const tokens of earlierAttempts)await collectStudioAiData(env,model,tokens,null);
   await collectStudioAiData(env,model,usageForCounter,historyEntry);

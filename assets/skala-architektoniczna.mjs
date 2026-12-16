@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const form = $('settings'), svg = $('drawing'), result = $('result');
-const scale = $('scale'), custom = $('custom-scale'), customField = $('custom-scale-field');
+const scale = $('scale');
 const nf = new Intl.NumberFormat('pl-PL', {maximumFractionDigits: 2});
 const n = v => nf.format(v);
 const number = el => {
@@ -16,31 +16,24 @@ const el = (name, attributes, children = []) => {
 };
 function render(){
   const w = number($('w')), h = number($('h'));
-  const isCustom = scale.value === 'custom';
-  const customValue = custom.value.trim();
-  const customNumber = /^\d+$/.test(customValue) ? Number(customValue) : NaN;
-  const customOk = Number.isInteger(customNumber) && customNumber >= 1 && customNumber <= 10000;
-  customField.hidden = !isCustom;
-  custom.disabled = !isCustom;
-  custom.required = isCustom;
-  if (isCustom) custom.setAttribute('aria-invalid', String(!customOk));
-  else custom.removeAttribute('aria-invalid');
+  const scaleValue = scale.value.trim();
+  const denominator = /^\d+$/.test(scaleValue) ? Number(scaleValue) : NaN;
+  const scaleOk = Number.isInteger(denominator) && denominator >= 1 && denominator <= 10000;
+  scale.setAttribute('aria-invalid', String(!scaleOk));
   $('w').setAttribute('aria-invalid', String(!good(w)));
   $('h').setAttribute('aria-invalid', String(!good(h)));
   if (!good(w) || !good(h)) {
     result.textContent = 'Wpisz oba wymiary od 0,1 do 1000 m. Możesz użyć przecinka lub kropki.';
     result.classList.add('bad');
-
     svg.setAttribute('hidden','');
     return;
   }
-  if (isCustom && !customOk) {
+  if (!scaleOk) {
     result.textContent = 'Wpisz mianownik skali od 1 do 10 000, np. 75 dla skali 1:75.';
     result.classList.add('bad');
     svg.setAttribute('hidden','');
     return;
   }
-  const denominator = isCustom ? customNumber : Number(scale.value);
   svg.removeAttribute('hidden');
   const format = $('size').value;
   const [short,long] = format === 'A3' ? [297,420] : [210,297];

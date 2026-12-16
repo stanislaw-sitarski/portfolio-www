@@ -215,10 +215,10 @@ test('public Studio shells remain accessible and use the fresh release URLs',asy
   const r=await call(e,path);assert.equal(r.status,200);
   assert.equal(r.headers.get('Content-Type'),((/\.m?js$/.test(path))?'text/javascript':path.endsWith('.css')?'text/css':'text/html')+'; charset=utf-8');
  }
- assert.ok(calls[0].endsWith('?rev=studio-architecture-two-profiles-v13'));
- assert.ok(calls.slice(1,3).every(url=>url.endsWith('?rev=studio-qwen32-v10')));
+ assert.ok(calls[0].endsWith('?rev=qwen-profile-history-v1'));
+ assert.ok(calls.slice(1,3).every(url=>url.endsWith('?rev=qwen-profile-history-v1')));
  assert.ok(calls[3].endsWith('?rev=cpp-functions-v2'));
- assert.ok(calls[5].endsWith('?rev=studio-architecture-preview-v12'));
+ assert.ok(calls[5].endsWith('?rev=qwen-profile-history-v1'));
  assert.ok(calls[4].endsWith('?rev=studio-owner-labels-v1'));
 });
 

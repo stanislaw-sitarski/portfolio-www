@@ -18,6 +18,22 @@ Zaakceptowane osoby logują się na własne konta. Zwykłe logowanie nie prosi o
 `public_repo` i nie przechowuje tokenu członka. Prywatna kolejka MCP i statystyki
 pozostają oddzielone od AI użytkowników.
 
+### Moja prywatna historia Qwena
+
+Zapis rozmów jest domyślnie wyłączony. Własną historię może włączyć konto
+GitHub z dostępem do Qwena albo nazwany profil z zaproszeniem i dostępem do
+Qwena. Konto GitHub odczytuje własną historię również po zalogowaniu na
+innym urządzeniu; jednorazowe zaproszenie nie przenosi sesji na inne urządzenie.
+Historia jest oddzielona według uwierzytelnionego profilu. Studio nie ma
+panelu właściciela pokazującego rozmowy innych osób.
+
+Zachowujemy do 60 ostatnich par pytanie–odpowiedź nie dłużej niż 30 dni.
+Nie kopiujemy do historii osobno dołączonego kodu ani danych planszy.
+Zapisane rozmowy nie trafiają automatycznie do kontekstu nowego pytania.
+„Usuń historię” usuwa zapis ze wszystkich trybów, pozostawiając zapis nowych
+odpowiedzi włączony. „Wyłącz i usuń historię” usuwa zapis i wyłącza kolejne zapisy.
+Starsza lista poleceń właściciela działa niezależnie.
+
 ### Konfiguracja wdrożenia
 
 Worker `portfolio-www` korzysta z istniejącego `wrangler.jsonc`. Potrzebuje KV
