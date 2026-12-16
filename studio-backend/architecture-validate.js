@@ -1,8 +1,10 @@
-import {crossTiles,rectangleTiles,parseArchitectureReply} from './architecture-chat.js';
+import {crossTiles,rectangleTiles,outlineTiles,parseArchitectureReply} from './architecture-chat.js';
 
 const wallTypes=new Set(['wall','corner','door','doorDouble','window']);
 const directions=[[-1,0],[0,-1],[1,0],[0,1]];
 const point=(x,y)=>x+','+y;
+const opens=new Set(['door','doorDouble','window']);
+const ports=t=>(t[2]==='corner'?[0,3]:[0,2]).map(i=>(i+t[3])%4);
 const folded=s=>s.toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/\p{M}/gu,'');
 const extents=tiles=>{
  const xs=tiles.map(t=>t[0]),ys=tiles.map(t=>t[1]);
@@ -19,7 +21,7 @@ function requestedBounds(prompt){
 export function hasClosedEnvelope(boundary){
  if(boundary.length<8)return false;
  const byPoint=new Map(boundary.map(t=>[point(t[0],t[1]),t]));
- const ports=t=>(t[2]==='corner'?[0,3]:[0,2]).map(i=>(i+t[3])%4);
+
  const wanted=extents(boundary).join(',');
  const visited=new Set();
  for(const start of boundary){
@@ -39,18 +41,55 @@ export function hasClosedEnvelope(boundary){
  }
  return false;
 }
-export function checkArchitectureAnswer(raw,prompt,normalize){
+function alignOpenings(candidate){
+ const tiles=candidate.tiles.map(t=>[...t]);
+ const by=new Map(tiles.filter(t=>wallTypes.has(t[2])).map(t=>[point(t[0],t[1]),t]));
+ for(const tile of tiles){
+  const [x,y,type,r]=tile;
+  if(!opens.has(type))continue;
+  const supports=p=>{
+   const neighbor=direction=>{
+    const [dx,dy]=directions[direction],t=by.get(point(x+dx,y+dy));
+    return t&&ports(t).includes((direction+2)%4);
+   };
+   return neighbor(p)&&neighbor(p+2);
+  };
+  if(!supports(r%2)&&supports(1-r%2))tile[3]=(r+1)%4;
+ }
+ return {...candidate,tiles};
+}
+function openingEdit(value,prior){
+ if(!prior||!Array.isArray(prior.tiles)||!Array.isArray(value?.remove)||!Array.isArray(value?.add)||value.remove.length>30||value.add.length>30||!value.remove.length&&!value.add.length)return null;
+ const raw=alignOpenings(prior),by=new Map(raw.tiles.map(t=>[point(t[0],t[1]),t])),seen=new Set();
+ const item=(t,len)=>Array.isArray(t)&&t.length===len&&t.slice(0,2).every(n=>Number.isInteger(n)&&n>=0&&n<=79);
+ for(const t of value.remove){
+  if(!item(t,2))return null;
+  const key=point(...t),old=by.get(key);
+  if(!old||!opens.has(old[2])||seen.has(key))return null;
+  seen.add(key);by.set(key,[old[0],old[1],'wall',old[3]%2]);
+ }
+ seen.clear();
+ for(const t of value.add){
+  if(!item(t,3))return null;
+  const [x,y,type]=t,key=point(x,y),old=by.get(key);
+  if(!old||old[2]!=='wall'||!opens.has(type)||seen.has(key))return null;
+  seen.add(key);by.set(key,[x,y,type,old[3]]);
+ }
+ return {...raw,tiles:[...by.values()]};
+}
+export function checkArchitectureAnswer(raw,prompt,normalize,prior=null){
  const value=parseArchitectureReply(raw);
  if(!value||Array.isArray(value))return {error:'Odpowiedź nie zawiera kompletnego obiektu JSON.'};
  const reply=typeof value.message==='string'?value.message.trim().slice(0,2000):'';
- const kinds=['room','cross','plan'].filter(name=>value[name]!==undefined&&value[name]!==null);
- if(kinds.length>1)return {error:'Podaj tylko jeden wariant: room, cross lub plan.'};
+ const kinds=['room','cross','outline','editOpenings','plan'].filter(name=>value[name]!==undefined&&value[name]!==null);
+ if(kinds.length>1)return {error:'Podaj tylko jeden wariant: room, cross, outline, editOpenings lub plan.'};
  if(!kinds.length)return reply?{message:reply}:{error:'Brak projektu lub krótkiego pytania.'};
  const kind=kinds[0];
  if(kind==='room'&&(value.room.width>79||value.room.depth>79))return {message:'Ten rzut jest za duży na jedną propozycję Qwena. Którą część projektu mam narysować najpierw?'};
- const candidate=kind==='cross'?crossTiles(value.cross):kind==='room'?rectangleTiles(value.room):value.plan;
- const plan=normalize(candidate);
- if(!plan)return {error:'Sprawdź dozwolone typy, indeksy 0–79, obrót 0–3 i tylko jeden element na pole. Dla room lub cross popraw wymiary albo parametr drzwi.'};
+ let candidate=kind==='cross'?crossTiles(value.cross):kind==='room'?rectangleTiles(value.room):kind==='outline'?outlineTiles(value.outline):kind==='editOpenings'?openingEdit(value.editOpenings,prior):value.plan;
+ let plan=normalize(candidate);
+ if(!plan)return {error:'Sprawdź współrzędne i jeden element na pole. Przy outline połącz narożniki bez przecinania i umieść otwory na prostych ścianach. Przy editOpenings użyj istniejącego otworu oraz prostego odcinka ściany.'};
+ if(kind==='plan'){candidate=alignOpenings(candidate);plan=normalize(candidate);}
  const boundary=candidate.tiles.filter(t=>wallTypes.has(t[2]));
  const normalized=folded(prompt);
  const explicit=requestedBounds(prompt);
@@ -59,7 +98,7 @@ export function checkArchitectureAnswer(raw,prompt,normalize){
   const [x0,y0,x1,y1]=extents(boundary),[w,d]=explicit.map(Math.round);
   if(x1-x0!==w||y1-y0!==d)return {error:'Obrys rzutu ma '+(x1-x0)+' × '+(y1-y0)+' pól, a polecenie wymaga '+w+' × '+d+' pól.'};
  }
- if((explicit||kind!=='plan'||/\b(zamkniety obrys|pelny obrys|ksztalcie plusa)\b/.test(normalized))&&!hasClosedEnvelope(boundary)){
+ if((explicit||kind!=='plan'||(prior&&/\b(?:zachowaj|bez zmiany)\b[^.!?]{0,40}\bobrys\b/.test(normalized))||/\b(zamkniety obrys|pelny obrys|ksztalcie plusa)\b/.test(normalized))&&!hasClosedEnvelope(boundary)){
   return {error:'Zewnętrzne ściany nie tworzą zamkniętego obrysu. Połącz końce ścian, narożników, drzwi i okien bez przerw.'};
  }
  const message=[reply,candidate.caption].filter(Boolean).join('\n')||'Rzut jest gotowy do otwarcia w Układaczu.';

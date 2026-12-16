@@ -9,6 +9,8 @@ export const architectureInstructions = [
  'Przykład: "Środek 4×4, ramiona 2×4, symetrycznie, bez drzwi" → {"message":"Obrys 8 × 8 m, bez drzwi.","cross":{"center":4,"arm":2,"layout":"symmetric"}}.',
  'Przykład: "Środek 5×5, ramiona 3×5, obrys 13×13, schody na górze i po lewej, panoramiczne okno po prawej, podwójne drzwi na wąskim końcu na dole" → {"message":"Górne i prawe ramię wystają o 3 m, lewe i dolne o 5 m.","cross":{"center":5,"arm":3,"layout":"rotated","stairsTop":true,"stairsLeft":true,"windowRight":true,"doorBottom":true,"doubleDoor":true}}.',
  'Przykład: "Prostokąt 6×4, drzwi po lewej, 1 m od górnego rogu" → {"message":"Drzwi są na lewej ścianie.","room":{"width":6,"depth":4,"door":{"wall":"left","offset":1}}}. "Prostokąt 6×4 bez otworów" → {"message":"Rzut bez drzwi i okien.","room":{"width":6,"depth":4,"door":null}}.',
+ 'Dla jednego dowolnego obrysu, w tym litery L lub U, używaj outline, nie listy kafli: {"message":"opis","outline":{"title":"nazwa","corners":[[x,y],...],"openings":[[x,y,"door" lub "doorDouble" lub "window"],...]}}. Podaj tylko kolejne narożniki po obwodzie. Nie powtarzaj pierwszego punktu na końcu. x rośnie w prawo, y w dół od lewego górnego rogu. Odcinki poziome lub pionowe. Studio dorysuje ściany i ustawi otwory równolegle do ścian. Nie kładź otworu na narożniku. Przykład: L o obrysie 6×5 z wycięciem 2×2 w prawym górnym rogu: {"outline":{"title":"Rzut L","corners":[[0,0],[4,0],[4,2],[6,2],[6,5],[0,5]],"openings":[[2,5,"door"]]}}.',
+ 'Gdy zmieniasz wyłącznie otwory w previousPlan, zwróć {"message":"opis","editOpenings":{"remove":[[stareX,stareY]],"add":[[noweX,noweY,"doorDouble"]]}}. Współrzędne bierz z previousPlan, nie przesuwaj projektu do początku siatki. Usunięcie otworu przywraca ścianę. Rodzaj doorDouble to drzwi dwuskrzydłowe. Edytor sam dobierze obrót. Nie wypisuj ponownie kafli.',
  'Gdy potrzeba kilku pomieszczeń, okien czy mebli, zwróć {"message":"opis","plan":{"title":"nazwa","tiles":[[x,y,typ,obrót],...]}}. Płytki: x i y całkowite od 0 do 79, odpowiednio od lewej i od góry; obrót 0–3 co 90° zgodnie z ruchem wskazówek zegara. Typ: wall, corner, door, doorDouble, window, table, stairs. Jeden element na pole. Ściana 0 jest pozioma; narożnik 0 łączy lewo z dołem. Rzut musi zostawić przejścia.',
  'Jeśli pytanie dotyczy pojęcia, odpisz tekstem w polu message bez rzutu. Plansza jest koncepcją poglądową, nie dokumentacją budowy ani wydrukiem w skali. Nigdy nie twierdź, że zapisałeś lub wstawiłeś rzut — Studio pokaże osobny przycisk.',
 ].join(' ');
@@ -51,6 +53,36 @@ function traceOutline(corners){
   for(let k=1;k<Math.abs(X-x)+Math.abs(Y-y);k++)put(x+k*dx,y+k*dy,'wall',dy?1:0);
  }
  return {tiles,put};
+}
+
+export function outlineTiles(value){
+ const corners=value?.corners,openings=value?.openings??[];
+ if(!Array.isArray(corners)||corners.length<4||corners.length>32||!Array.isArray(openings)||openings.length>60)return null;
+ const coord=n=>Number.isInteger(n)&&n>=0&&n<=79;
+ if(!corners.every(t=>Array.isArray(t)&&t.length===2&&t.every(coord)))return null;
+ const visited=new Set();
+ for(let i=0;i<corners.length;i++){
+  const [x,y]=corners[i],[u,v]=corners[(i+1)%corners.length];
+  const dx=Math.sign(u-x),dy=Math.sign(v-y);
+  if(Boolean(dx)===Boolean(dy))return null;
+  const length=Math.abs(u-x)+Math.abs(v-y);
+  for(let k=0;k<length;k++){
+   const point=(x+k*dx)+','+(y+k*dy);
+   if(visited.has(point)||visited.size===360)return null;
+   visited.add(point);
+  }
+ }
+ const {tiles,put}=traceOutline(corners);
+ const used=new Set();
+ for(const entry of openings){
+  if(!Array.isArray(entry)||entry.length!==3)return null;
+  const [x,y,type]=entry,key=x+','+y,old=tiles.get(key);
+  if(!coord(x)||!coord(y)||!['door','doorDouble','window'].includes(type)||!old||old[2]!=='wall'||used.has(key))return null;
+  used.add(key);put(x,y,type,old[3]);
+ }
+ const title=typeof value.title==='string'&&value.title.trim()?value.title.trim().slice(0,80):'Rzut pomieszczenia';
+ const xs=corners.map(c=>c[0]),ys=corners.map(c=>c[1]);
+ return {title,tiles:[...tiles.values()],caption:'Obrys '+(Math.max(...xs)-Math.min(...xs))+' × '+(Math.max(...ys)-Math.min(...ys))+' m. 1 pole = 1 × 1 m.'};
 }
 
 export function crossTiles(value){
@@ -126,7 +158,7 @@ export function parseArchitectureReply(raw){
   if(c!=='}'||--depth!==0)continue;
   try{
    const obj=JSON.parse(source.slice(start,i+1));
-   if(typeof obj?.message==='string'||obj?.plan||obj?.room||obj?.cross)return obj;
+   if(typeof obj?.message==='string'||obj?.plan||obj?.room||obj?.cross||obj?.outline||obj?.editOpenings)return obj;
   }catch{}
   start=-1;
  }

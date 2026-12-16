@@ -49,3 +49,30 @@ test('catch conflicting dimensions, duplicates, malformed output, while keeping 
  assert.match(inspect('{nie ma końca','Szkic').error,/JSON/);
  assert.deepEqual(inspect({message:'Który wymiar mam zachować?'},'Wymiary są sprzeczne.'),{message:'Który wymiar mam zachować?'});
 });
+
+test('compact L and U outlines close, and derive each opening’s orientation',()=>{
+ const l={title:'L',corners:[[0,0],[5,0],[5,2],[8,2],[8,7],[0,7]],openings:[[4,7,'doorDouble'],[8,4,'window']]};
+ const u={title:'U',corners:[[0,0],[3,0],[3,3],[6,3],[6,0],[9,0],[9,8],[0,8]],openings:[[4,8,'door'],[0,5,'window'],[9,5,'window']]};
+ for(const [outline,prompt,coords] of [[l,'Obrys 8×7 m',[[4,7,'doorDouble',0],[8,4,'window',1]]],[u,'Obrys 9×8 m',[[4,8,'door',0],[0,5,'window',1],[9,5,'window',1]]]]){
+  const r=inspect({outline},prompt);
+  assert.ok(r.plan,JSON.stringify(r));
+  coords.forEach(([x,y,type,rotation])=>assert.deepEqual(r.plan.cells[y*10+x],{type,rotation}));
+ }
+ for(const corners of [[[0,0],[5,0],[3,3],[0,3]],[[0,0],[5,0],[5,4],[2,4],[2,0],[0,0]]]){
+  assert.ok(inspect({outline:{...l,corners}},'Obrys 8×7 m').error);
+ }
+ assert.ok(inspect({outline:{...l,openings:[[5,2,'door']]}},'Obrys 8×7 m').error);
+});
+
+test('editOpenings patches just the holes and orients a double door on a vertical wall',()=>{
+ const prior=rectangleTiles({width:9,depth:6,door:{wall:'left',offset:2}});
+ const r=checkArchitectureAnswer({editOpenings:{remove:[[0,3]],add:[[9,5,'doorDouble']]}},'Zachowaj obrys.',normalizeProposedFloorPlan,prior);
+ assert.ok(r.plan,JSON.stringify(r));
+ assert.deepEqual(r.plan.cells[30],{type:'wall',rotation:1});
+ assert.deepEqual(r.plan.cells[59],{type:'doorDouble',rotation:1});
+ assert.equal(r.plan.cells.filter(x=>x?.type==='wall').length,prior.tiles.filter(t=>t[2]==='wall').length);
+ assert.ok(checkArchitectureAnswer({editOpenings:{remove:[],add:[[3,3,'door']]}},'Zachowaj obrys.',normalizeProposedFloorPlan,prior).error);
+ const wronglyRotated={title:'raw',tiles:prior.tiles.map(t=>t[2]==='door'?[t[0],t[1],t[2],0]:t)};
+ const fixed=inspect({plan:wronglyRotated},'Obrys 9×6 m');
+ assert.deepEqual(fixed.plan.cells[30],{type:'door',rotation:1});
+});

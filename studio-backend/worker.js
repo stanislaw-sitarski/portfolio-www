@@ -258,7 +258,7 @@ function serveArchitecture(){
  if(req.method!=='GET'&&req.method!=='HEAD')return new Response(null,{status:405,headers:{Allow:'GET, HEAD','Cache-Control':'no-store'}});
  const code=p.endsWith('.mjs');
  return new Response(req.method==='HEAD'?null:code?floorPlanSource:JSON.stringify(architecture),{
-  headers:{'Cache-Control':'private, no-store','Content-Type':(code?'text/javascript':'application/json')+'; charset=utf-8','X-Content-Type-Options':'nosniff','X-Studio-Revision':'arch-validation-v6'},
+  headers:{'Cache-Control':'private, no-store','Content-Type':(code?'text/javascript':'application/json')+'; charset=utf-8','X-Content-Type-Options':'nosniff','X-Studio-Revision':'arch-outline-v7'},
  });
 }
 if(p==='/api/studio-architecture-access'&&req.method==='GET')return json({public:architectureIsPublic()});
@@ -423,7 +423,7 @@ try{
    const result=await env.AI.run(model,{messages,max_tokens:guest?2500:8192,temperature:attempt?0.05:0.2});
    await recordUsage(result);
    const {answer,truncated}=unpack(result);
-   const checked=truncated?{error:'Odpowiedź została ucięta. Użyj krótkiego opisu i parametrów room lub cross, jeśli pasują.'}:checkArchitectureAnswer(answer,prompt,normalizeProposedFloorPlan);
+   const checked=truncated?{error:'Odpowiedź została ucięta. Użyj krótkiego opisu i parametrów room, cross lub outline. Nie wyliczaj kafli obrysu.'}:checkArchitectureAnswer(answer,prompt,normalizeProposedFloorPlan,previous?input.previousPlan:null);
    if(!checked.error){
     if(historyEntry)historyEntry.summary=checked.message;
     return json(checked);
