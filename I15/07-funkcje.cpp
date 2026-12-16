@@ -1,0 +1,77 @@
+#include <iostream>
+
+double srednia(int oceny[], int n) {
+    int suma = 0;
+    for (int i = 0; i < n; ++i) {
+        suma += oceny[i];
+    }
+    return static_cast<double>(suma) / n;
+}
+
+int maxOcena(int oceny[], int n) {
+    int maksimum = oceny[0];
+    for (int i = 1; i < n; ++i) {
+        if (oceny[i] > maksimum) {
+            maksimum = oceny[i];
+        }
+    }
+    return maksimum;
+}
+
+bool czyZdal(double srednia) {
+    return srednia >= 2.0;
+}
+
+void podniesPrzezWartosc(int ocena) {
+    // Zmieniamy kopię. Oryginał w main pozostaje bez zmian.
+    if (ocena < 6) {
+        ++ocena;
+    }
+    std::cout << "Wewnątrz funkcji (kopia): " << ocena << '\n';
+}
+
+void podniesPrzezReferencje(int& ocena) {
+    // Referencja wskazuje na oryginał. Zmiana zostaje po wywołaniu.
+    if (ocena < 6) {
+        ++ocena;
+    }
+}
+
+int main() {
+    const int limit = 100;
+    int oceny[limit];
+    int n;
+
+    std::cout << "Ile ocen (1–100)? ";
+    if (!(std::cin >> n) || n < 1 || n > limit) {
+        std::cerr << "Niepoprawna liczba ocen.\n";
+        return 1;
+    }
+
+    std::cout << "Podaj " << n << " ocen od 1 do 6: ";
+    for (int i = 0; i < n; ++i) {
+        if (!(std::cin >> oceny[i]) || oceny[i] < 1 || oceny[i] > 6) {
+            std::cerr << "Niepoprawna ocena nr " << i + 1 << ".\n";
+            return 1;
+        }
+    }
+
+    double wynik = srednia(oceny, n);
+    std::cout << "Średnia: " << wynik << '\n';
+    std::cout << "Max: " << maxOcena(oceny, n) << '\n';
+    std::cout << "Zdał: " << (czyZdal(wynik) ? "TAK" : "NIE") << '\n';
+
+    std::cout << "Pierwsza ocena przed zmianą: " << oceny[0] << '\n';
+    podniesPrzezWartosc(oceny[0]);
+    std::cout << "Po przekazaniu przez wartość: " << oceny[0] << '\n';
+    podniesPrzezReferencje(oceny[0]);
+    std::cout << "Po przekazaniu przez referencję: " << oceny[0] << '\n';
+
+    // AI Review: int tworzy kopię, a int& pozwala zmienić oryginał.
+    // static_cast<double> przed dzieleniem zachowuje część ułamkową.
+    return 0;
+}
+
+// Testy: 3 5 4 3 -> średnia 4, max 5, zdał TAK, 5 po wartości, 6 po referencji.
+//        2 5 4   -> średnia 4.5.
+// WSL: g++ -std=c++17 07-funkcje.cpp -o 07-funkcje && ./07-funkcje
