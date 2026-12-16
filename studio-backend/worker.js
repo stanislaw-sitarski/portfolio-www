@@ -1,4 +1,4 @@
-import {architectureInstructions,rectangleTiles,crossTiles,specifiedCross} from './architecture-chat.js';
+import {architectureInstructions,rectangleTiles,crossTiles,specifiedCross,parseArchitectureReply} from './architecture-chat.js';
 import {ownerNotesEndpoint} from './owner-notes.js';
 import {privateBlueprintEndpoint} from './private-blueprints.js';
 import {guestInviteAction,guestSecretPattern,guestSessionSeconds} from './guest-invites.js';
@@ -257,7 +257,7 @@ function serveArchitecture(){
  if(req.method!=='GET'&&req.method!=='HEAD')return new Response(null,{status:405,headers:{Allow:'GET, HEAD','Cache-Control':'no-store'}});
  const code=p.endsWith('.mjs');
  return new Response(req.method==='HEAD'?null:code?floorPlanSource:JSON.stringify(architecture),{
-  headers:{'Cache-Control':'private, no-store','Content-Type':(code?'text/javascript':'application/json')+'; charset=utf-8','X-Content-Type-Options':'nosniff'},
+  headers:{'Cache-Control':'private, no-store','Content-Type':(code?'text/javascript':'application/json')+'; charset=utf-8','X-Content-Type-Options':'nosniff','X-Studio-Revision':'arch-cross-v2'},
  });
 }
 if(p==='/api/studio-architecture-access'&&req.method==='GET')return json({public:architectureIsPublic()});
@@ -381,7 +381,7 @@ const context=turns.flatMap(t=>[{role:'user',content:t.question},{role:'assistan
 if(typeof prompt!=='string'||!prompt.trim()||prompt.length>4000||(!arch&&(cpp?typeof code!=='string':typeof html!=='string'||typeof css!=='string')))return json({error:'Nieprawidłowe dane'},400);
 if(arch){
  const exact=specifiedCross(prompt);
- if(exact)return json({message:exact.caption+' Schody: górne i lewe ramię. Okno panoramiczne: prawe ramię. Dwuskrzydłowe drzwi: dolne ramię.',plan:normalizeProposedFloorPlan(exact)});
+ if(exact)return json({message:exact.caption+' '+exact.note,plan:normalizeProposedFloorPlan(exact)});
 }
 if(guest){
  const budget=await guestInviteAction(env,{action:'qwen-call',secret:guestCookie});if(!budget.ok)return budget;
@@ -396,7 +396,7 @@ try{const result=await env.AI.run(model,{messages:[{role:'system',content:(arch?
  if(historyEntry)historyEntry.summary=reply;
  return json({message:reply});
 }
-let d;if(answer&&typeof answer==='object')d=answer;else if(typeof answer==='string'){answer=answer.replace(/<think>[\s\S]*?<\/think>/gi,'').trim();if(answer.includes('</think>'))answer=answer.split('</think>').pop().trim();const first=answer.indexOf('{'),last=answer.lastIndexOf('}');if(first<0||last<first)throw Error('Brak JSON w odpowiedzi modelu');try{d=JSON.parse(answer.slice(first,last+1))}catch{throw Error('Niekompletny lub niepoprawny JSON modelu; spróbuj krótszego polecenia')}}else throw Error('Nieznany format odpowiedzi modelu');if(!d||typeof d!=='object')throw Error('Brak obiektu w odpowiedzi modelu');if(arch){
+let d;if(arch){d=parseArchitectureReply(answer);if(!d)return json({error:'Nie udało mi się przygotować poprawnego rzutu. Poprzedni projekt pozostaje bez zmian.'},502);}else if(answer&&typeof answer==='object')d=answer;else if(typeof answer==='string'){answer=answer.replace(/<think>[\s\S]*?<\/think>/gi,'').trim();if(answer.includes('</think>'))answer=answer.split('</think>').pop().trim();const first=answer.indexOf('{'),last=answer.lastIndexOf('}');if(first<0||last<first)throw Error('Brak JSON w odpowiedzi modelu');try{d=JSON.parse(answer.slice(first,last+1))}catch{throw Error('Niekompletny lub niepoprawny JSON modelu; spróbuj krótszego polecenia')}}else throw Error('Nieznany format odpowiedzi modelu');if(!d||typeof d!=='object')throw Error('Brak obiektu w odpowiedzi modelu');if(arch){
  const reply=typeof d.message==='string'?d.message.trim().slice(0,2000):'';
  const rect=crossTiles(d.cross)||rectangleTiles(d.room), plan=normalizeProposedFloorPlan(rect||d.plan);
  if(d.room&&!plan&&(d.room.width>79||d.room.depth>79))return json({message:'Ten rzut jest za duży na jedną propozycję Qwena. Którą część projektu mam narysować najpierw?'});

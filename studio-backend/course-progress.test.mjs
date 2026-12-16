@@ -622,7 +622,16 @@ test('architectural project mode is available to the owner and only enabled gues
  assert.equal(cross.plan.cells.filter(x=>x?.type==='window').length,3);
  assert.equal(cross.plan.cells.filter(x=>x?.type==='doorDouble').length,1);
  assert.match(cross.message,/8 × 8 m/);
+ const noDoor=await ask(on,{prompt:'A teraz pokój w kształcie plusa, każde ramie 2x4 metry, środek 4x4 metry. W górnym ramieniu schody, w prawym okno panoramiczne, a lewym schody'});
+ assert.equal(noDoor.status,200);
+ const plainCross=await noDoor.json();
+ assert.equal(plainCross.plan.cells.filter(x=>['door','doorDouble'].includes(x?.type)).length,0);
+ assert.equal(plainCross.plan.cells.filter(x=>x?.type==='stairs').length,2);
+ assert.match(plainCross.message,/Drzwi nie zostały/);
  assert.equal(seen.length,2);
+ e.AI={async run(){return {response:'Wynik {nie-JSON}\n```json\n{"message":"Opis z nawiasem } i {","plan":{"title":"Daleki","tiles":[[13,18,"wall",0]]}}\n```'};}};
+ const recover=await ask(on,{prompt:'Przygotuj inny rzut'});
+ assert.match((await recover.json()).message,/Opis z nawiasem/);
  e.AI={async run(){return {response:{message:'Daleki rzut',plan:{title:'Daleki',tiles:[[13,18,'wall',0]]}}};}};
  const far=await ask(on);assert.equal(far.status,200);
  assert.deepEqual((await far.json()).plan.tiles,[[13,18,{type:'wall',rotation:0}]]);

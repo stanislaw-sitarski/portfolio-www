@@ -62,7 +62,36 @@ export function specifiedCross(prompt){
  const arms=p.match(/kazde ramie\s+(\d+)\s*[x×]\s*(\d+)/),center=p.match(/srodek\s+(\d+)\s*[x×]\s*(\d+)/);
  if(!arms||!center||center[1]!==center[2]||!arms.slice(1).includes(center[1]))return null;
  if(!/gornym ramieniu schody/.test(p)||!/prawym okno panoramiczne/.test(p)||!/lewym schody/.test(p))return null;
- if(!/drzwi na dolnym ramieniu.{0,12}dwuskrzydlowe/.test(p))return null;
+ const doorBottom=/drzwi na dolnym ramieniu/.test(p),doubleDoor=/drzwi na dolnym ramieniu.{0,12}dwuskrzydlowe/.test(p);
+ if(/\bdrzwi\b/.test(p)&&!doorBottom)return null;
  if(/\b(stol|stoly|meble|mebli|kuchnia|okna|dodatkowo)\b/.test(p))return null;
- return crossTiles({center:Number(center[1]),arm:Number(arms[1]===center[1]?arms[2]:arms[1]),stairsTop:true,stairsLeft:true,windowRight:true,doorBottom:true,doubleDoor:true});
+ const plan=crossTiles({center:Number(center[1]),arm:Number(arms[1]===center[1]?arms[2]:arms[1]),stairsTop:true,stairsLeft:true,windowRight:true,doorBottom,doubleDoor});
+ if(!plan)return null;
+ return {...plan,note:'Schody: górne i lewe ramię. Okno panoramiczne: prawe ramię.'+(doorBottom?(doubleDoor?' Drzwi dwuskrzydłowe: dolne ramię.':' Drzwi: dolne ramię.'):' Drzwi nie zostały dodane, bo nie było ich w poleceniu.')};
+}
+
+export function parseArchitectureReply(raw){
+ if(raw&&typeof raw==='object'&&!Array.isArray(raw))return raw;
+ if(typeof raw!=='string')return null;
+ const source=raw.replace(/<think>[\s\S]*?<\/think>/gi,'').split(/<\/think>/i).pop().trim();
+ let start=-1,depth=0,quote=false,escaped=false;
+ for(let i=0;i<source.length;i++){
+  const c=source[i];
+  if(start<0){if(c==='{'){start=i;depth=1;}continue;}
+  if(quote){
+   if(escaped){escaped=false;continue;}
+   if(c==='\\'){escaped=true;continue;}
+   if(c==='"')quote=false;
+   continue;
+  }
+  if(c==='"'){quote=true;continue;}
+  if(c==='{'){depth++;continue;}
+  if(c!=='}'||--depth!==0)continue;
+  try{
+   const obj=JSON.parse(source.slice(start,i+1));
+   if(typeof obj?.message==='string'||obj?.plan||obj?.room||obj?.cross)return obj;
+  }catch{}
+  start=-1;
+ }
+ return null;
 }
