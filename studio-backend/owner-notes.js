@@ -15,6 +15,17 @@ const html=`<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta nam
 <button type="button" id="more" hidden>Wczytaj starsze notatki</button></body></html>`;
 const script=`const el=id=>document.getElementById(id);
 const form=el('new-note'), title=el('title'), body=el('body'), upload=el('source-file'), status=el('status'), list=el('notes'), more=el('more');
+if(location.hash.startsWith('#szkic=')){
+ const raw=location.hash.slice(7);
+ history.replaceState(null,'',location.pathname);
+ try{
+  if(raw.length>64000)throw Error();
+  const draft=JSON.parse(decodeURIComponent(raw));
+  if(typeof draft.title!=='string'||!draft.title.trim()||draft.title.length>100||typeof draft.body!=='string'||!draft.body.trim()||draft.body.length>16000)throw Error();
+  title.value=draft.title;body.value=draft.body;
+  status.textContent='Projekt gotowy do zapisania na Twoim koncie.';
+ }catch{status.textContent='Nie można otworzyć tego szkicu.';}
+}
 let cursor='';
 async function request(path='',options={}){
  const r=await fetch('/api/studio-owner-notes'+path,options), d=await r.json();
@@ -23,7 +34,18 @@ async function request(path='',options={}){
 }
 function show(note,prepend=false){
  const a=document.createElement('article'), details=document.createElement('details'), summary=document.createElement('summary'), pre=document.createElement('pre');
- summary.textContent=note.title;pre.textContent=note.body;details.append(summary,pre);a.append(details);
+ summary.textContent=note.title;pre.textContent=note.body;details.append(summary);
+ if(note.title.toLowerCase().endsWith('.cpp')){
+  const download=document.createElement('button');download.type='button';download.textContent='Pobierz projekt C++';
+  download.addEventListener('click',()=>{
+   const address=URL.createObjectURL(new Blob([note.body],{type:'text/plain;charset=utf-8'}));
+   const link=document.createElement('a');link.href=address;
+   link.download=Array.from(note.title,c=>'/\\:*?"<>|'.includes(c)?'_':c).join('');
+   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(address),30000);
+  });
+  details.append(download);
+ }
+ details.append(pre);a.append(details);
  if(prepend){details.open=true;list.prepend(a);}else list.append(a);
 }
 async function load(reset=false){

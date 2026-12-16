@@ -262,7 +262,7 @@ if(p==='/api/session'&&req.method==='GET'&&!sessionCookie(c.studio_session)&&!gu
 if(!env.SESSIONS)return json({error:'Logowanie Studio nie jest skonfigurowane.'},503);
 const githubSession=await getStudioSession(env,c);
 if(notesPage||p==='/api/studio-owner-notes'){
- if(notesPage&&!p.endsWith('.mjs')&&!githubSession&&req.method==='GET')return new Response(null,{status:302,headers:{Location:'/auth/login','Cache-Control':'private, no-store','Referrer-Policy':'no-referrer'}});
+ if(notesPage&&!p.endsWith('.mjs')&&!githubSession&&req.method==='GET')return new Response(null,{status:302,headers:{Location:'/auth/login#','Cache-Control':'private, no-store','Referrer-Policy':'no-referrer'}});
  return ownerNotesEndpoint(req,env,u,isOwner(githubSession)&&githubSession.id===ownerId,ownerId);
 }
 if(p==='/api/private-blueprints'||p==='/studio/prywatne-plansze'||p==='/studio/private-blueprints.mjs'){
