@@ -166,7 +166,7 @@ test('script marketplace checks the approved account on each request',async()=>{
 test('both theme assets are public via the Studio Worker', async t => {
  const e=env();
  t.mock.method(globalThis,'fetch',async url=>{
-  assert.match(String(url),/^https:\/\/stanislaw-sitarski\.github\.io\/assets\/theme-market\.(css|js)\?rev=aircraft-backgrounds-v1$/);
+  assert.match(String(url),/^https:\/\/stanislaw-sitarski\.github\.io\/assets\/theme-market\.(css|js)\?rev=aircraft-backgrounds-v2$/);
   return new Response('asset');
  });
  for(const [file,mime] of [['theme-market.css','text/css'],['theme-market.js','text/javascript']]){
@@ -214,7 +214,7 @@ test('public Studio shells remain accessible and use the fresh release URLs',asy
   const r=await call(e,path);assert.equal(r.status,200);
   assert.equal(r.headers.get('Content-Type'),(path.endsWith('.mjs')?'text/javascript':'text/html')+'; charset=utf-8');
  }
- assert.ok(calls.slice(0,2).every(url=>url.endsWith('?rev=studio-aircraft-themes-v1')));
+ assert.ok(calls.slice(0,2).every(url=>url.endsWith('?rev=studio-aircraft-themes-v2')));
  assert.ok(calls[2].endsWith('?rev=studio-owner-labels-v1'));
 });
 
