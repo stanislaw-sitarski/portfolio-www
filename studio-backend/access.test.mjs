@@ -52,7 +52,7 @@ test('owner approves a verified GitHub user by stable account ID',async t=>{
  t.mock.method(globalThis,'fetch',async (url,options)=>{
   assert.equal(String(url),'https://api.github.com/users/Visitor');
   assert.equal(options.headers.Authorization,'Basic '+btoa('test-app:fixture-not-secret'));
-  assert.equal(options.redirect,'error');
+  assert.equal(options.redirect,'manual');
   return Response.json({id:otherId,login:'visitor',type:'User'});
  });
  const result=await call(e,'/api/access',{user:'scopeLessOwner',method:'POST',body:{action:'approve',login:'Visitor'}});
@@ -67,7 +67,10 @@ test('owner approves a verified GitHub user by stable account ID',async t=>{
 test('GitHub lookup failures never grant access and distinguish a rate limit from a missing account',async t=>{
  const e=env();await seed(e);
  let makeResponse=()=>new Response(null,{status:403,headers:{'x-ratelimit-remaining':'0'}});
- t.mock.method(globalThis,'fetch',async ()=>makeResponse());
+ const requests=t.mock.method(globalThis,'fetch',async (url,options)=>{
+  assert.equal(new URL(url).hostname,'api.github.com');assert.equal(options.redirect,'manual');
+  return makeResponse();
+ });
  const approve=()=>call(e,'/api/access',{user:'scopeLessOwner',method:'POST',body:{action:'approve',login:'visitor'}});
  let response=await approve();
  assert.equal(response.status,503);assert.match((await response.json()).error,/liczbę zapytań/);
@@ -75,6 +78,10 @@ test('GitHub lookup failures never grant access and distinguish a rate limit fro
  response=await approve();assert.equal(response.status,404);
  makeResponse=()=>new Response(null,{status:401});
  response=await approve();assert.equal(response.status,502);
+ makeResponse=()=>new Response(null,{status:302,headers:{location:'https://example.com/'}});
+ const beforeRedirect=requests.mock.callCount();
+ response=await approve();assert.equal(response.status,502);
+ assert.equal(requests.mock.callCount(),beforeRedirect+1);
  makeResponse=()=>Response.json({id:otherId,login:'visitor',type:'Organization'});
  response=await approve();assert.equal(response.status,400);
  makeResponse=()=>Response.json({id:otherId,login:'renamed',type:'User'});

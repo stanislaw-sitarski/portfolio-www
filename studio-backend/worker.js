@@ -66,7 +66,9 @@ async function manageStudioMembers(req,env,session,origin){
  let r,profile;
  try{
   r=await gh('/users/'+encodeURIComponent(data.login),null,{
-   redirect:'error',
+   // This Worker's compatibility date predates redirect:'error'. Manual
+   // mode still prevents sending Authorization to a redirect destination.
+   redirect:'manual',
    headers:{Authorization:'Basic '+btoa(env.GITHUB_CLIENT_ID+':'+env.GITHUB_CLIENT_SECRET)}
   });
   if(r.ok)profile=await r.json();
