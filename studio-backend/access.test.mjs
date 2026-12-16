@@ -215,7 +215,7 @@ test('public Studio shells remain accessible and use the fresh release URLs',asy
   assert.equal(r.headers.get('Content-Type'),(path.endsWith('.mjs')?'text/javascript':path.endsWith('.css')?'text/css':'text/html')+'; charset=utf-8');
  }
  assert.ok(calls[0].endsWith('?rev=studio-more-invites-v1'));
- assert.ok(calls.slice(1,4).every(url=>url.endsWith('?rev=cpp-functions-v1')));
+ assert.ok(calls.slice(1,4).every(url=>url.endsWith('?rev=cpp-functions-v2')));
  assert.ok(calls[4].endsWith('?rev=studio-owner-labels-v1'));
 });
 

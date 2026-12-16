@@ -5,10 +5,10 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {catalog,presets,generate} from './cpp-modules.mjs';
-function compileRun(blocks,functions) {
+function compileRun(blocks,functions,advanced) {
  const temp=mkdtempSync(join(tmpdir(),'studio-cpp-'));
  try{
-   const {code,stdin}=generate(blocks,functions), exe=join(temp,'app');
+   const {code,stdin}=generate(blocks,functions,advanced), exe=join(temp,'app');
    const compiled=spawnSync('g++',['-std=c++17','-Wall','-Wextra','-Werror','-pedantic','-x','c++','-','-o',exe],{input:code,encoding:'utf8',timeout:12000});
    assert.equal(compiled.status,0,compiled.stderr||compiled.error?.message);
    const result=spawnSync(exe,[],{input:stdin,encoding:'utf8',timeout:3000});
@@ -47,4 +47,21 @@ test('rejects invalid identifiers, duplicate parameters and missing arguments',(
  assert.throws(()=>generate([],[fn,fn]),/nazwę funkcji/);
  assert.throws(()=>generate([],[{...fn,params:[...fn.params,...fn.params]}]),/parametrów/);
  assert.throws(()=>generate([],[{...fn,params:[{...fn.params[0],arg:''}]}]),/argument/);
+});
+
+test('preserves arbitrary C++ syntax, including templates, overloads and default arguments',()=>{
+ const advanced={
+  beforeMain:`#include <iostream>
+#include <vector>
+template<class T>
+T podwoj(const T& x) { return x+x; }
+int policz(const std::vector<int>& v, int dodatek=1) { return v.at(0)+dodatek; }
+double policz(double n) { return n/2; }`,
+  insideMain:`const std::vector<int> v{2};
+std::cout << podwoj(policz(v)) << " " << policz(7.0) << '\\n';`
+ };
+ const {code}=generate([],[],advanced);
+ assert.ok(code.includes(advanced.beforeMain));
+ assert.ok(code.includes(advanced.insideMain));
+ assert.equal(compileRun([],[],advanced),'6 3.5\n');
 });

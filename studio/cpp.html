@@ -6,7 +6,7 @@
   <title>S8t1a3 Studio C++</title>
   <link rel="icon" href="https://stanislaw-sitarski.github.io/assets/logo.png">
   <link rel="stylesheet" href="./cpp.css?rev=studio-owner-labels-v1">
-  <script type="module" src="./cpp-ui.mjs?rev=cpp-functions-v1"></script>
+  <script type="module" src="./cpp-ui.mjs?rev=cpp-functions-v2"></script>
 <link rel="stylesheet" href="./studio-ai-data.css"><script type="module" src="./studio-ai-data.mjs"></script><link rel="stylesheet" href="https://stanislaw-sitarski.github.io/assets/theme-market.css?rev=private-blueprints-v1"><script defer src="https://stanislaw-sitarski.github.io/assets/theme-market.js?rev=private-blueprints-v1"></script><link rel="stylesheet" href="./workshop.css?rev=studio-workshop-v2"></head>
 <body>
 <header><a href="https://stanislaw-sitarski.github.io/">← Portfolio</a><h1>S8t1a3 Studio <span>C++</span></h1><div class="studio-lang-tabs" role="navigation" aria-label="Wybór narzędzia"><a href="./?lang=html">HTML</a><a href="./cpp.html" aria-current="page">C++</a><a href="./?lang=html#architektura" class="studio-arch-link" data-studio-architecture-link hidden>Architektura</a></div><button type="button" data-theme-market aria-haspopup="dialog" hidden>Motywy</button></header>
@@ -37,6 +37,14 @@
         <p>Dodaj parametry (typ i nazwa), wpisz kod funkcji, a następnie podaj argumenty do przykładowego wywołania w main. Tekst jako argument wpisuj w cudzysłowie, np. <code>"Ola"</code>.</p>
         <button type="button" id="addFunction">Dodaj funkcję</button>
         <div id="functionList"></div>
+        <details id="advancedFunctions">
+          <summary>Dowolna sygnatura i wywołania (kod C++)</summary>
+          <p>Wpisz pełne definicje, własne typy i potrzebne <code>#include</code>. Możesz używać np. referencji, przeciążeń, szablonów i argumentów domyślnych. Generator nie zmienia wpisanego tu kodu.</p>
+          <label for="cppBeforeMain">Kod przed main</label>
+          <textarea id="cppBeforeMain" rows="8" maxlength="40000" spellcheck="false" placeholder="int podwoj(const int&amp; x) { return x * 2; }"></textarea>
+          <label for="cppInsideMain">Kod i wywołania w main</label>
+          <textarea id="cppInsideMain" rows="5" maxlength="16000" spellcheck="false" placeholder="return podwoj(4) == 8 ? 0 : 1;"></textarea>
+        </details>
       </details>
       <p>Dodaj moduły z Marketplace’u, ustaw ich parametry i kolejność. Studio połączy je w jeden program C++17.</p>
       <div class="actions"><button id="toMarket">+ Dodaj moduły</button><button id="generate" class="primary">Wygeneruj C++</button></div>

@@ -64,7 +64,7 @@ function customCode(input) {
   }
   return {prefix:[declarations.join('\n'),...definitions].filter(Boolean).join('\n\n'),calls};
 }
-export function generate(blocks, functions=[]) {
+export function generate(blocks, functions=[], advanced={}) {
   const custom=customCode(functions);
   const headers = new Set(), body = [], stdin = [];
   for (const {id,args=[]} of blocks) {
@@ -77,5 +77,7 @@ export function generate(blocks, functions=[]) {
   }
   if(custom.prefix){headers.add('iostream');headers.add('string');}
   const include = [...headers].sort().map(h=>'#include <'+h+'>').join('\n');
-  return {code:(include ? include+'\n\n' : '')+(custom.prefix?custom.prefix+'\n\n':'')+'int main() {\n'+[...body,...custom.calls,'    return 0;','}',''].join('\n'), stdin:stdin.length ? stdin.join('\n')+'\n' : ''};
+  const beforeMain=field(advanced?.beforeMain,40000), insideMain=field(advanced?.insideMain,16000);
+  const prefix=[include,beforeMain,custom.prefix].filter(text=>text.trim()).join('\n\n');
+  return {code:(prefix?prefix+'\n\n':'')+'int main() {\n'+[...body,...custom.calls,...(insideMain.trim()?[insideMain]:[]),'    return 0;','}',''].join('\n'), stdin:stdin.length ? stdin.join('\n')+'\n' : ''};
 }
