@@ -1,0 +1,29 @@
+:root{color-scheme:dark;--bg:#0b1528;--panel:#112540;--ink:#eef7ff;--muted:#bbcfe3;--line:#52799b;--accent:#94dcff}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:1rem/1.5 system-ui,sans-serif;background:linear-gradient(#85b5e013 1px,transparent 1px),linear-gradient(90deg,#85b5e013 1px,transparent 1px),var(--bg);background-size:28px 28px}
+main,nav{max-width:1120px;margin:auto;padding-inline:clamp(16px,4vw,36px)}
+header{border-bottom:1px solid var(--line);background:#0b1528}
+nav{display:flex;flex-wrap:wrap;gap:22px;padding-block:12px}
+a{color:var(--accent);text-underline-offset:.2em}
+.intro{padding:clamp(22px,6vw,51px) 0 24px}
+.eyebrow{letter-spacing:.15em;text-transform:uppercase;color:var(--accent);font-size:.77rem;font-weight:700}
+h1{font-size:clamp(1.9rem,5vw,3.2rem);line-height:1.04;margin:.25em 0}
+h2{font-size:1.18rem;margin:0 0 10px}
+.work{display:grid;grid-template-columns:minmax(0, .8fr) minmax(0,1.2fr);gap:18px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(14px,2.4vw,25px);min-width:0}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.wide{grid-column:1/-1}
+label{display:grid;align-content:space-between;gap:6px;color:var(--muted);font-size:.89rem}
+input,select,button{color:var(--ink);background:#09182e;border:1px solid #6f9abd;border-radius:8px;font:inherit;min-height:44px;padding:6px 10px;width:100%}
+button{width:auto;margin-top:14px;cursor:pointer}
+:focus-visible{outline:2px solid #f9d57d;outline-offset:3px}
+.formula,.note{font-size:.86rem;color:var(--muted)}
+.result{margin:0 0 12px;color:#a6f1d8;min-height:3em;font-weight:650;font-variant-numeric:tabular-nums}
+.result.bad{color:#ffd39e}
+.sheet{min-height:200px;display:grid;place-items:center}
+.sheet svg{display:block;width:100%;height:auto;max-height:430px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.81rem;color:var(--accent)}
+footer{padding:22px 0 38px}
+[hidden]{display:none!important}
+@media(max-width:680px){.work{grid-template-columns:1fr}}
+@media(max-width:360px){.fields{gap:8px}input,select{padding-inline:6px}}

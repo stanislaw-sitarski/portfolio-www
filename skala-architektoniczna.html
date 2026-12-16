@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalkulator skali architektonicznej · S8t1a3</title>
+<meta name="description" content="Przelicz rzeczywiste wymiary na skalę rysunku i zobacz, czy rzut mieści się na arkuszu A4 lub A3.">
+<link rel="stylesheet" href="assets/skala-architektoniczna.css">
+<script type="module" src="assets/skala-architektoniczna.mjs"></script>
+</head>
+<body>
+<header><nav aria-label="Powrót"><a href="./">← Portfolio</a><a href="nauka.html">Na lekcję</a></nav></header>
+<main>
+<div class="intro"><p class="eyebrow">Pracownia rysunku · 01</p><h1>Kalkulator skali architektonicznej</h1><p>Wpisz wymiary pomieszczenia i sprawdź, ile miejsca zajmie jego rzut na kartce.</p></div>
+<div class="work">
+<section aria-labelledby="data-title" class="card controls">
+<h2 id="data-title">Wymiary i arkusz</h2>
+<form id="settings">
+<div class="fields">
+<label>Szerokość rzeczywista (m)<input id="w" value="6" type="text" inputmode="decimal" maxlength="10" required></label>
+<label>Długość rzeczywista (m)<input id="h" value="4,5" type="text" inputmode="decimal" maxlength="10" required></label>
+<label>Skala<select id="scale"><option value="20">1:20</option><option value="25">1:25</option><option value="50" selected>1:50</option><option value="100">1:100</option><option value="200">1:200</option></select></label>
+<label>Format papieru<select id="size"><option>A4</option><option>A3</option></select></label>
+<label class="wide">Układ arkusza<select id="orientation"><option value="landscape">Poziomy</option><option value="portrait">Pionowy</option></select></label>
+</div>
+<button type="reset">Przywróć przykład 6 × 4,5 m</button>
+</form>
+<p class="formula"><strong>Wzór:</strong> wymiar na papierze [mm] = wymiar rzeczywisty [m] × 1000 ÷ mianownik skali.</p>
+<noscript><p>Podgląd na żywo wymaga JavaScriptu. Przykład: 6 × 4,5 m w skali 1:50 daje 120 × 90 mm.</p></noscript>
+</section>
+<section aria-labelledby="preview-title" class="card preview">
+<h2 id="preview-title">Podgląd arkusza</h2>
+<p id="result" class="result" role="status" aria-live="polite" aria-atomic="true"></p>
+<div class="sheet"><svg id="drawing" role="img" aria-labelledby="drawing-title"></svg></div>
+<p class="legend"><span>┄ margines 10 mm z każdej strony</span><span>■ obrys rzutu</span></p>
+<p class="note">Podgląd zachowuje proporcje, ale nie jest wydrukiem w skali. Sprawdzamy sam obrys, bez miejsca na opisy i wymiarowanie.</p>
+</section></div>
+<footer><a href="rysunek-architektoniczny.html">Zobacz lekcję: rzut, przekrój, elewacja →</a></footer>
+</main>
+</body>
+</html>
