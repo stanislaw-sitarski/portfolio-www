@@ -61,6 +61,12 @@ html.lesson-embed main{display:block;padding:8px}html.lesson-embed main>section{
 #architecture .fp-cell:is(:hover,:focus-visible){background:#d6edff}
 #architecture .fp-cell:focus-visible{outline:2px solid #07588c;outline-offset:-2px;z-index:1}
 .fp-cell svg{display:block;width:100%;height:auto;pointer-events:none}
+#architecture .fp-occupied,#architecture [data-floor-tool]:not([data-floor-tool=erase]){touch-action:none;cursor:grab;user-select:none}
+#architecture [data-floor-tool] svg{width:24px;height:24px;flex:none;margin-right:5px;background:#f8fbff;border-radius:4px;pointer-events:none}
+#architecture .fp-cell.fp-drop-target{background:#c9e8ff;outline:2px solid #07588c;outline-offset:-2px;z-index:1}
+.fp-drag-ghost{position:fixed;z-index:50;pointer-events:none;width:38px;height:38px;transform:translate(-50%,-50%);background:#f9fcff;border:2px solid #07588c;border-radius:5px;box-shadow:0 6px 20px #0005}
+.fp-drag-ghost svg{width:100%;height:100%}
+.fp-drag-ghost.fp-drop-outside{border-color:#b0193e;background:#ffe8eb}
 .fp-print-sheet{display:none}
 @media print{
  html:has(body.fp-printing),body.fp-printing{background:white!important;color-scheme:light}
@@ -106,7 +112,7 @@ html.lesson-embed main{display:block;padding:8px}html.lesson-embed main>section{
   <p>Ucz się na przykładzie jednego pawilonu, a potem opracuj własną planszę w HTML i CSS.</p>
 <div class="card fp-panel" id="floorPlan" aria-labelledby="floorPlanHeading">
   <h3 id="floorPlanHeading">Układacz rzutu</h3>
-  <p>Wybierz klocek i dotknij pola siatki. Drzwi i okno wstaw zamiast ściany. Na klawiaturze użyj strzałek i Enter. Układ jest zapisywany w tej przeglądarce.</p>
+  <p>Przeciągnij klocek z palety na siatkę. Klocek na siatce możesz przenieść albo przeciągnąć poza jej obrys, żeby go usunąć. Możesz też wybrać klocek i użyć strzałek oraz Enter. Układ zapisuje się w tej przeglądarce.</p>
   <label for="floorPlanTitle">Tytuł wydruku <input id="floorPlanTitle" maxlength="80" placeholder="Np. Mój pokój"></label>
   <div class="toolbar fp-tools" role="group" aria-label="Klocki">
     <button type="button" data-floor-tool="wall">Ściana</button>
@@ -567,7 +573,7 @@ if(lessonView==='code'||lessonView==='visual'){
   page('architecture');$('architectureTitle').focus();
  });
 
- import('./floor-plan.mjs?rev=studio-architecture-v2').then(({mountFloorPlan})=>{
+ import('./floor-plan.mjs?rev=studio-public-drag-v1').then(({mountFloorPlan})=>{
   mountFloorPlan($('floorPlan'),{insert:html=>{insert(['Architektura','rzut z klocków',html,'']);page('code');$('html').focus();}});
  }).catch(()=>{$('floorPlan').querySelector('.fp-status').textContent='Nie udało się załadować układacza. Odśwież stronę.';});
 

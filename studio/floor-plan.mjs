@@ -61,7 +61,7 @@ export function mountFloorPlan(root,{insert}){
  const build=(tag,className)=>{
   const el=doc.createElement(tag);el.className=className;return el;
  };
- const buttons=[];
+ const buttons=[];let drag=null,suppressUntil=0;
  function setFocus(pos){
   buttons[last].tabIndex=-1;last=pos;buttons[pos].tabIndex=0;buttons[pos].focus();
  }
@@ -70,9 +70,9 @@ export function mountFloorPlan(root,{insert}){
   for(let x=0;x<cols;x++){
    const index=y*cols+x;
    const cell=build('button','fp-cell');cell.type='button';cell.tabIndex=index===0?0:-1;
-   cell.setAttribute('role','gridcell');
+   cell.setAttribute('role','gridcell');cell.dataset.floorCell=String(index);
    cell.addEventListener('focus',()=>{buttons[last].tabIndex=-1;last=index;cell.tabIndex=0;});
-   cell.addEventListener('click',()=>place(index));
+   cell.addEventListener('click',e=>{if(!e.detail||win.performance.now()>=suppressUntil)place(index);});
    cell.addEventListener('keydown',e=>{
     const pos={ArrowLeft:x>0?index-1:index,ArrowRight:x+1<cols?index+1:index,ArrowUp:y>0?index-cols:index,ArrowDown:y+1<rows?index+cols:index,Home:y*cols,End:y*cols+cols-1}[e.key];
     if(typeof pos==='number'){e.preventDefault();setFocus(pos);}
@@ -84,7 +84,7 @@ export function mountFloorPlan(root,{insert}){
  const position=i=>'Wiersz '+(Math.floor(i/cols)+1)+', kolumna '+(i%cols+1);
  function render(i){
   const cell=cells[i],button=buttons[i];
-  button.replaceChildren();
+  button.replaceChildren();button.classList.toggle('fp-occupied',Boolean(cell));
   if(cell){
    const svg=doc.createElementNS(svgNS,'svg');
    svg.setAttribute('viewBox','0 0 32 32');svg.setAttribute('focusable','false');svg.setAttribute('aria-hidden','true');
@@ -102,7 +102,7 @@ export function mountFloorPlan(root,{insert}){
   swatch.textContent=name(tool)+(tool==='erase'?'':' · '+rotation*90+'°');
  }
  function checkpoint(){
-  history.push(cells.slice());
+  history.push({cells:cells.slice(),title:title.value});
   if(history.length>35)history.shift();
  }
  function place(i){
@@ -114,11 +114,71 @@ export function mountFloorPlan(root,{insert}){
  function replace(value,text){
   checkpoint();cells=value;buttons.forEach((_,i)=>render(i));controls();note(text);
  }
- tools.forEach(btn=>btn.addEventListener('click',()=>{tool=btn.dataset.floorTool;controls();}));
+ function shapeIcon(cell){
+  const svg=doc.createElementNS(svgNS,'svg');svg.setAttribute('viewBox','0 0 32 32');
+  svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');svg.innerHTML=tileMarkup(cell);return svg;
+ }
+ for(const btn of tools){
+  const type=btn.dataset.floorTool;
+  if(Object.hasOwn(parts,type))btn.prepend(shapeIcon({type,rotation:0}));
+  btn.addEventListener('click',e=>{if(e.detail&&win.performance.now()<suppressUntil)return;tool=type;controls();});
+ }
+ function targetAt(e){
+  const el=doc.elementFromPoint(e.clientX,e.clientY)?.closest('[data-floor-cell]');
+  return el&&board.contains(el)?Number(el.dataset.floorCell):null;
+ }
+ function outsideBoard(e){
+  const r=board.getBoundingClientRect();
+  return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom;
+ }
+ root.addEventListener('pointerdown',e=>{
+  if(drag||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0))return;
+  const from=e.target.closest('[data-floor-cell]'),palette=e.target.closest('[data-floor-tool]');
+  const source=from?Number(from.dataset.floorCell):null,type=palette?.dataset.floorTool;
+  const cell=source!==null?cells[source]:Object.hasOwn(parts,type)?{type,rotation}:null;
+  const control=from||palette;
+  if(!cell||!control||!root.contains(control))return;
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,source,cell,ghost:null,over:null};
+  try{control.setPointerCapture(e.pointerId);}catch{}
+ });
+ root.addEventListener('pointermove',e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  if(!drag.ghost&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
+  if(!drag.ghost){
+   drag.ghost=build('span','fp-drag-ghost');drag.ghost.setAttribute('aria-hidden','true');
+   drag.ghost.append(shapeIcon(drag.cell));root.append(drag.ghost);
+  }
+  drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';
+  drag.ghost.classList.toggle('fp-drop-outside',drag.source!==null&&outsideBoard(e));
+  if(drag.over!==null)buttons[drag.over].classList.remove('fp-drop-target');
+  drag.over=targetAt(e);
+  if(drag.over!==null)buttons[drag.over].classList.add('fp-drop-target');
+ });
+ function finishDrag(e,cancel=false){
+  if(!drag||drag.id!==e.pointerId)return;
+  const {source,cell,ghost,over}=drag;drag=null;
+  if(over!==null)buttons[over].classList.remove('fp-drop-target');
+  if(!ghost)return;
+  ghost.remove();suppressUntil=win.performance.now()+260;
+  if(cancel)return;
+  const dest=targetAt(e);
+  if(dest!==null&&dest!==source){
+   checkpoint();
+   if(source!==null){cells[source]=cells[dest];render(source);}
+   cells[dest]=cell;render(dest);controls();
+   note((source===null?'Wstawiono: ':'Przeniesiono: ')+name(cell.type)+'. '+position(dest)+'.');
+  }else if(dest===null&&source!==null&&outsideBoard(e)){
+   checkpoint();cells[source]=null;render(source);controls();note('Usunięto: '+name(cell.type)+'.');
+  }
+ }
+ root.addEventListener('pointerup',e=>finishDrag(e));
+ root.addEventListener('pointercancel',e=>finishDrag(e,true));
+ root.addEventListener('lostpointercapture',e=>finishDrag(e,true));
+
  get('[data-floor-rotate]').addEventListener('click',()=>{rotation=(rotation+1)%4;controls();});
  undo.addEventListener('click',()=>{
   if(!history.length)return;
-  cells=history.pop();buttons.forEach((_,i)=>render(i));controls();note('Cofnięto zmianę.');
+  const before=history.pop();cells=before.cells;title.value=before.title;buttons.forEach((_,i)=>render(i));controls();note('Cofnięto zmianę.');
  });
  get('[data-floor-clear]').addEventListener('click',()=>{if(cells.some(Boolean)&&win.confirm('Wyczyścić siatkę? Zmianę można cofnąć.'))replace(blank(),'Siatka wyczyszczona.');});
  get('[data-floor-sample]').addEventListener('click',()=>{if(!cells.some(Boolean)||win.confirm('Zastąpić bieżący schemat przykładem? Zmianę można cofnąć.'))replace(sample(),'Wczytano przykładowy pokój.');});
