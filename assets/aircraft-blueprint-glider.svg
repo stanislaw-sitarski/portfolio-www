@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+<title>Szybowiec — ilustracja dekoracyjna</title>
+<desc>Xfigpower / Wikimedia Commons / CC BY-SA 3.0. wykorzystanie zewnętrznego konturu i zmiana kolorystyki. https://commons.wikimedia.org/wiki/File:Gliding.svg. https://creativecommons.org/licenses/by-sa/3.0/</desc>
+<defs><pattern id="localgrid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#a8e7ea" stroke-opacity=".11"/></pattern></defs>
+<rect x="34" y="35" width="732" height="422" rx="4" fill="url(#localgrid)" stroke="#a8e7ea" stroke-opacity=".28"/>
+<g fill="none" stroke="#a8e7ea" stroke-opacity=".58" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+<path d="M109 139L435 224Q411 207 399 188Q393 175 411 174Q457 175 492 216L693 256 711 269 509 243Q543 280 579 326L622 307 639 360 610 378 538 331 471 272 448 244 403 225 299 202 157 160Z"/><path d="M424 182Q458 193 480 218M465 243L521 289" class="soft"/>
+</g>
+<g fill="#a8e7ea" opacity=".72" font-family="monospace">
+<text x="54" y="66" font-size="12" letter-spacing="3">ARCHIWUM LOTNICTWA / 06</text>
+<text x="54" y="433" font-size="22" letter-spacing="2">SZYBOWIEC</text>
+<text x="527" y="433" font-size="12" letter-spacing="2">ILUSTRACJA, NIE W SKALI</text>
+</g>
+<style>.soft{stroke-opacity:.30;stroke-width:1.75}</style>
+</svg>

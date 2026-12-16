@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+<title>Concorde — ilustracja dekoracyjna</title>
+<desc>Julien.scavini / Wikimedia Commons / CC BY-SA 3.0. obrys sylwetki bez detali i miar. https://commons.wikimedia.org/wiki/File:Concorde_v1.0.png. https://creativecommons.org/licenses/by-sa/3.0/</desc>
+<defs><pattern id="localgrid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#c3d3ff" stroke-opacity=".11"/></pattern></defs>
+<rect x="34" y="35" width="732" height="422" rx="4" fill="url(#localgrid)" stroke="#c3d3ff" stroke-opacity=".28"/>
+<g fill="none" stroke="#c3d3ff" stroke-opacity=".58" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+<path d="M75 251Q121 238 174 237L276 232Q357 220 430 168Q502 119 536 109Q550 109 555 125L566 229 636 233Q694 241 723 252Q692 264 639 270L566 274 555 383Q550 395 536 394Q506 385 430 332Q355 282 276 271L170 267Q116 265 75 251Z"/><path d="M155 253H674M539 150V219M539 280V351" class="soft"/>
+</g>
+<g fill="#c3d3ff" opacity=".72" font-family="monospace">
+<text x="54" y="66" font-size="12" letter-spacing="3">ARCHIWUM LOTNICTWA / 05</text>
+<text x="54" y="433" font-size="22" letter-spacing="2">CONCORDE</text>
+<text x="527" y="433" font-size="12" letter-spacing="2">ILUSTRACJA, NIE W SKALI</text>
+</g>
+<style>.soft{stroke-opacity:.30;stroke-width:1.75}</style>
+</svg>

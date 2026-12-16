@@ -134,9 +134,16 @@
   accountBar.hidden=!supported;
   accountBar.innerHTML='<p class="theme-account-state" role="status"></p><button type="button" class="theme-disconnect" hidden>Odłącz motywy konta</button>';
   dialog.querySelector('fieldset').before(accountBar);
+  const credits=document.createElement('a');
+  credits.href=portfolio+'/motywy-zrodla.html';
+  credits.textContent='Źródła ilustracji lotniczych';
+  credits.target='_blank';credits.rel='noopener';credits.hidden=true;
+  accountBar.after(credits);
+
   const disconnect=accountBar.querySelector('.theme-disconnect');
   const accountState=accountBar.querySelector('.theme-account-state');
   function refreshUi(message){
+   credits.hidden=!account||!themes.some(([id])=>id==='owner-bluef15');
    for(const trigger of triggers)trigger.hidden=!account;
    if(entry)entry.hidden=!!account||!supported;
    if(entryStatus)entryStatus.textContent=account?'':(message||'');

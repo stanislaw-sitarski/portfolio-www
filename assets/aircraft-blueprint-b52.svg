@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+<title>B-52 Stratofortress — ilustracja dekoracyjna</title>
+<desc>Clker-Free-Vector-Images / Wikimedia Commons / CC0 1.0. obrys kadłuba z ilustracji, bez drobnych elementów. https://commons.wikimedia.org/wiki/File:Airplane-33534.svg. https://creativecommons.org/publicdomain/zero/1.0/</desc>
+<defs><pattern id="localgrid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#94e8ff" stroke-opacity=".11"/></pattern></defs>
+<rect x="34" y="35" width="732" height="422" rx="4" fill="url(#localgrid)" stroke="#94e8ff" stroke-opacity=".28"/>
+<g fill="none" stroke="#94e8ff" stroke-opacity=".58" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+<path d="M95 267Q110 250 145 242H590L691 111H718L688 242H726L732 249V272L602 288H464V296H414L372 317H324L330 291H150Q119 290 96 277Z"/><path d="M208 246H370M577 285L645 273M143 260Q167 247 195 246" class="soft"/>
+</g>
+<g fill="#94e8ff" opacity=".72" font-family="monospace">
+<text x="54" y="66" font-size="12" letter-spacing="3">ARCHIWUM LOTNICTWA / 02</text>
+<text x="54" y="433" font-size="22" letter-spacing="2">B-52 STRATOFORTRESS</text>
+<text x="527" y="433" font-size="12" letter-spacing="2">ILUSTRACJA, NIE W SKALI</text>
+</g>
+<style>.soft{stroke-opacity:.30;stroke-width:1.75}</style>
+</svg>
