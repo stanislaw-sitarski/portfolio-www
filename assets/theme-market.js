@@ -104,13 +104,31 @@
   }catch{return 'Nie udało się połączyć konta. Spróbuj jeszcze raz.';}
  }
 
+ const privateThemeIds=new Set(['owner-bluef15','owner-blueb52','owner-blue747','owner-bluef14','owner-blueconcorde','owner-bluerally','owner-bluepikes','owner-bluewheel','owner-bluerunway']);
+ let blueprintRun=0, blueprintObjectUrl=null;
+ async function usePrivateBlueprint(theme,revision){
+  try{
+   const url=worker+'/api/private-blueprints?id='+encodeURIComponent(theme.id);
+   const r=method==='studio'?await fetch(url,{cache:'no-store'}):await themeCall('blueprint',method,{themeId:theme.id});
+   if(!r.ok||r.headers.get('Content-Type')!=='image/webp')return;
+   const picture=await r.blob();
+   if(revision!==blueprintRun||root.dataset.theme!==theme.id||!account)return;
+   blueprintObjectUrl=URL.createObjectURL(picture);
+   root.style.setProperty('--theme-motif','url("'+blueprintObjectUrl+'")');
+  }catch{}
+ }
  const show = theme => {
+  const revision=++blueprintRun;
+  root.style.removeProperty('--theme-motif');
+  if(blueprintObjectUrl){URL.revokeObjectURL(blueprintObjectUrl);blueprintObjectUrl=null;}
+
   for(const name of variables)root.style.removeProperty('--theme-'+name);
   root.style.removeProperty('color-scheme');
   root.style.removeProperty('--theme-wallpaper');
   delete root.dataset.themeWallpaper;
   if(theme.id==='default'){delete root.dataset.theme;return;}
   root.dataset.theme=theme.id;
+  if(account&&method&&privateThemeIds.has(theme.id))void usePrivateBlueprint(theme,revision);
   if(theme.palette){
    variables.forEach((v,i)=>root.style.setProperty('--theme-'+v,theme.palette[i]));
    root.style.colorScheme=theme.scheme;
@@ -141,10 +159,11 @@
   const full=document.createElement('a');
   const plateAnchors=Object.freeze({
    'owner-bluef15':'f15','owner-blueb52':'b52','owner-blue747':'747',
-   'owner-bluef14':'f14','owner-blueconcorde':'concorde'
+   'owner-bluef14':'f14','owner-blueconcorde':'concorde',
+   'owner-bluerally':'rally','owner-bluepikes':'pikes','owner-bluewheel':'wheel','owner-bluerunway':'runway'
   });
   full.className='theme-full-blueprint';
-  full.textContent='Pokaż cały blueprint';
+  full.textContent='Pokaż prywatną planszę';
   full.target='_blank';full.rel='noopener';full.hidden=true;
   accountBar.after(credits,' ',full);
 
@@ -290,7 +309,7 @@
   function updateCopy(theme){
    const anchor=plateAnchors[theme.id];
    full.hidden=!account||!anchor;
-   if(anchor)full.href=portfolio+'/blueprint-podglad.html#'+anchor;else full.removeAttribute('href');
+   if(anchor)full.href=worker+'/studio/prywatne-plansze#'+anchor;else full.removeAttribute('href');
    copyButton.disabled=theme.exclusive===true;
    manual.hidden=true;
    copyState.textContent=theme.exclusive?'Motyw tylko dla tego konta. Nie ma linku do udostępnienia.':'';

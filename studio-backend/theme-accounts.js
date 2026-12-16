@@ -1,3 +1,4 @@
+import {readPrivateBlueprint} from './private-blueprints.js';
 const ownerCatalog = [
  [
   "owner-pitstop",
@@ -51,18 +52,18 @@ const ownerCatalog = [
  ],
  [
   "owner-bluerally",
-  "Blueprint · Rajdówka",
-  "Rysunkowa sylwetka auta na granatowej siatce."
+  "Blueprint · Audi Sport quattro S1 E2",
+  "Rzuty rajdówki i opisane wymiary ogólne."
  ],
  [
   "owner-bluepikes",
   "Blueprint · Pikes Peak",
-  "Stylizowana górska serpentyna; wzór, nie mapa trasy."
+  "Przebieg trasy wyścigu i profil wysokości."
  ],
  [
   "owner-bluewheel",
   "Blueprint · Simracing",
-  "Symbol kierownicy z błękitnymi ścieżkami."
+  "Baza z obudową i niedużym przekrojem."
  ],
  [
   "owner-bluerunway",
@@ -167,7 +168,7 @@ export async function portfolioThemeEndpoint(req,env,canUse){
   if(!(await canUse(id)))return cors(fail('To konto nie ma dostępu.',403));
   return cors(await actor(env,'redeem',{id,code:input.code,verifier:input.verifier}));
  }
- if(!['get','select','disconnect'].includes(action))return cors(fail('Nieznane żądanie.',400));
+ if(!['get','select','disconnect','blueprint'].includes(action))return cors(fail('Nieznane żądanie.',400));
  const token=(req.headers.get('Authorization')||'').replace(/^Bearer /,'');
  if(!themeChallenge(token))return cors(fail('Konto nie jest połączone.',401));
  const device=input.device===true;
@@ -175,6 +176,7 @@ export async function portfolioThemeEndpoint(req,env,canUse){
  if(!checked.ok)return cors(checked);
  const {id}=await checked.json();
  if(!(await canUse(id)))return cors(fail('To konto nie ma dostępu.',403));
+ if(action==='blueprint')return cors(id===verifiedOwner?await readPrivateBlueprint(env,input.themeId):fail('Plansze są dostępne tylko dla właściciela.',403));
  if(action==='disconnect')return device?cors(fail('Odłącz urządzenie w „Na lekcję”.',403)):cors(await actor(env,'disconnect',{id,token}));
  return cors(await actor(env,action,{id,token:action==='select'?input.token:undefined}));
 }

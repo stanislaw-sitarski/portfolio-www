@@ -1,3 +1,4 @@
+import {privateBlueprintEndpoint} from './private-blueprints.js';
 import {guestInviteAction,guestSecretPattern,guestSessionSeconds} from './guest-invites.js';
 import {architecture,floorPlanSource} from '../_studio-private/architecture-content.js';
 import {workshopEndpoint} from './private-workshop.js';
@@ -174,7 +175,7 @@ const studioFiles = {
 if(Object.hasOwn(studioFiles,p)){
  if(req.method!=='GET'&&req.method!=='HEAD')return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
  // Version the public origin cache key so new theme code and CSS arrive together.
- const rev=p==='/studio/'||p==='/studio/cpp.html'?'?rev=studio-original-blueprints-v6':p==='/studio/cpp-ui.mjs'||p==='/studio/cpp.css'?'?rev=studio-owner-labels-v1':p==='/assets/theme-market.js'||p==='/assets/theme-market.css'?'?rev=original-blueprints-v6':p==='/studio/workshop.mjs'||p==='/studio/project-review.mjs'||p==='/studio/workshop.css'?'?rev=studio-workshop-v2':'';
+ const rev=p==='/studio/'||p==='/studio/cpp.html'?'?rev=studio-private-blueprints-v1':p==='/studio/cpp-ui.mjs'||p==='/studio/cpp.css'?'?rev=studio-owner-labels-v1':p==='/assets/theme-market.js'||p==='/assets/theme-market.css'?'?rev=private-blueprints-v1':p==='/studio/workshop.mjs'||p==='/studio/project-review.mjs'||p==='/studio/workshop.css'?'?rev=studio-workshop-v2':'';
  const r=await fetch('https://stanislaw-sitarski.github.io'+p+rev,{method:req.method});
  return new Response(req.method==='HEAD'?null:r.body,{status:r.status,headers:{'Content-Type':studioFiles[p]+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 }
@@ -243,7 +244,7 @@ if(p==='/auth/callback'&&req.method==='GET'){
  headers.append('Set-Cookie',cookie('studio_session',sid,3600));headers.append('Set-Cookie',cookie('oauth_state','',0));
  return new Response(null,{status:302,headers});
 }
-if(!p.startsWith('/api/'))return json({error:'Nie znaleziono'},404);
+if(!p.startsWith('/api/')&&p!=='/studio/prywatne-plansze'&&p!=='/studio/private-blueprints.mjs')return json({error:'Nie znaleziono'},404);
 const architecturePath=p==='/api/studio-architecture'||p==='/api/studio-architecture/floor-plan.mjs';
 function serveArchitecture(){
  if(req.method!=='GET'&&req.method!=='HEAD')return new Response(null,{status:405,headers:{Allow:'GET, HEAD','Cache-Control':'no-store'}});
@@ -258,6 +259,23 @@ const guestCookie=c.studio_guest;
 if(p==='/api/session'&&req.method==='GET'&&!sessionCookie(c.studio_session)&&!guestSecretPattern.test(guestCookie))return json({login:null,capabilities:{ai:false,publish:false,manage:false,bridge:false,usage:false}});
 if(!env.SESSIONS)return json({error:'Logowanie Studio nie jest skonfigurowane.'},503);
 const githubSession=await getStudioSession(env,c);
+if(p==='/api/private-blueprints'||p==='/studio/prywatne-plansze'||p==='/studio/private-blueprints.mjs'){
+ const ownerOnly=isOwner(githubSession)&&githubSession.id===ownerId;
+ if(p==='/api/private-blueprints')return privateBlueprintEndpoint(req,env,ownerOnly,u);
+ if(!ownerOnly){
+  if(p==='/studio/prywatne-plansze'&&!githubSession&&req.method==='GET')return Response.redirect(u.origin+'/auth/login',302);
+  return json({error:'Plansze są dostępne tylko dla właściciela.'},403);
+ }
+ if(req.method!=='GET'&&req.method!=='HEAD')return new Response(null,{status:405,headers:{Allow:'GET, HEAD','Cache-Control':'private, no-store'}});
+ const script=p.endsWith('.mjs'),file=script?'private-blueprints.mjs':'private-blueprints.html';
+ const upstream=await fetch('https://stanislaw-sitarski.github.io/studio/'+file+'?rev=private-blueprints-v1',{method:req.method});
+ return new Response(req.method==='HEAD'?null:upstream.body,{status:upstream.status,headers:{
+  'Content-Type':script?'text/javascript; charset=utf-8':'text/html; charset=utf-8','Cache-Control':'private, no-store',
+  'X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, noarchive',
+  'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"
+ }});
+}
+
 async function inviteBody(){
  if(!/^application\/json(?:;|$)/i.test(req.headers.get('Content-Type')||'')||!req.body)return null;
  const reader=req.body.getReader(),dec=new TextDecoder();let size=0,text='';

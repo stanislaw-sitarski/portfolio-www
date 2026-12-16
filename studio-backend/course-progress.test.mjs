@@ -464,3 +464,45 @@ test('two accountless invitations give distinct limited access and a one-time cl
  assert.equal((await read('/api/studio-architecture',b)).status,200);
  assert.equal((await (await issue(ownerOpts)).json()).items.length,1);
 });
+
+test('private blueprint gallery, upload and image bytes are visible only to the same owner across paired devices',async t=>{
+ const e=env();await seed(e);
+ const ownerOpts={origin:workerOrigin,cookie:cookie(owner)};
+ const memberOpts={origin:workerOrigin,cookie:cookie(member)};
+ t.mock.method(globalThis,'fetch',async url=>{
+  assert.match(String(url),/^https:\/\/stanislaw-sitarski\.github\.io\/studio\/private-blueprints\.html\?rev=private-blueprints-v1$/);
+  return new Response('private gallery fixture');
+ });
+ const page='/studio/prywatne-plansze', path='/api/private-blueprints?id=owner-bluepikes';
+ assert.equal((await call(e,page,{method:'GET'})).status,302);
+ assert.equal((await call(e,page,{...memberOpts,method:'GET'})).status,403);
+ assert.equal((await call(e,'/studio/private-blueprints.mjs',{...memberOpts,method:'GET'})).status,403);
+ const gallery=await call(e,page,{...ownerOpts,method:'GET'});
+ assert.equal(gallery.status,200);assert.equal(gallery.headers.get('Cache-Control'),'private, no-store');
+ assert.match(gallery.headers.get('Content-Security-Policy'),/frame-ancestors 'none'/);
+ assert.equal((await call(e,path,{method:'GET'})).status,403);
+ assert.equal((await call(e,path,{...ownerOpts,method:'GET'})).status,404);
+ const webp=Buffer.alloc(32);webp.write('RIFF',0);webp.writeUInt32LE(24,4);webp.write('WEBPVP8 ',8);
+ const opts={method:'PUT',body:webp,contentType:'image/webp'};
+ assert.equal((await call(e,path,{...memberOpts,...opts})).status,403);
+ assert.equal((await call(e,path,{...ownerOpts,...opts,origin:pages})).status,403);
+ assert.equal((await call(e,'/api/private-blueprints?id=not-allowed',{...ownerOpts,...opts})).status,400);
+ assert.equal((await call(e,path,{...ownerOpts,...opts,body:Buffer.from('<svg></svg>')})).status,400);
+ assert.equal((await call(e,path,{...ownerOpts,...opts,body:Buffer.alloc(700001)})).status,413);
+ assert.equal((await call(e,path,{...ownerOpts,...opts})).status,200);
+ const picture=await call(e,path,{...ownerOpts,method:'GET'});
+ assert.equal(picture.headers.get('Content-Type'),'image/webp');
+ assert.equal(picture.headers.get('Cache-Control'),'private, no-store');assert.deepEqual(Buffer.from(await picture.arrayBuffer()),webp);
+ assert.equal((await call(e,path,{...memberOpts,method:'GET'})).status,403);
+ assert.equal((await pt(e,{action:'blueprint',themeId:'owner-bluepikes'})).status,401);
+ const ownerCode=(await (await call(e,'/api/course-owner-pair',ownerOpts)).json()).code;
+ const memberCode=(await (await call(e,'/api/course-trusted-pair',memberOpts)).json()).code;
+ const ownerDevice=(await (await course(e,'redeem',{body:{code:ownerCode,label:'Tablet'}})).json()).token;
+ const memberDevice=(await (await course(e,'redeem',{body:{code:memberCode,label:'Telefon'}})).json()).token;
+ const view={action:'blueprint',device:true,themeId:'owner-bluepikes'};
+ assert.equal((await pt(e,view,memberDevice)).status,403);
+ const fromPortfolio=await pt(e,view,ownerDevice);
+ assert.equal(fromPortfolio.headers.get('Access-Control-Allow-Origin'),pages);
+ assert.equal(fromPortfolio.headers.get('Cache-Control'),'no-store');
+ assert.deepEqual(Buffer.from(await fromPortfolio.arrayBuffer()),webp);
+});

@@ -1,0 +1,14 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, noarchive"><title>Prywatne plansze · Studio</title>
+<style>html{color-scheme:dark;background:#0b1524;color:#edf6ff;font:16px/1.5 system-ui,sans-serif}body{max-width:1100px;margin:0 auto;padding:18px}a{color:#b4dcff}form,article{background:#10233b;border:1px solid #547395;border-radius:10px;padding:14px;margin:14px 0}label{display:block}button,input{font:inherit;margin:8px 0;max-width:100%}button{padding:9px 13px}h2{font-size:1.25rem}.blueprints img{width:100%;height:auto;max-height:76vh;object-fit:contain;display:block;background:repeating-linear-gradient(90deg,transparent 0 29px,#8cbdf126 30px 31px),repeating-linear-gradient(transparent 0 29px,#8cbdf126 30px 31px),#10254c}a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #b4dcff;outline-offset:3px}[hidden]{display:none!important}</style>
+<script type="module" src="/studio/private-blueprints.mjs"></script></head><body>
+<a href="/studio/">← S8t1a3 Studio</a>
+<h1>Prywatne plansze właściciela</h1>
+<p>Rysunki są wczytywane dopiero po zalogowaniu na konto właściciela. Tu możesz wgrać pakiet i obejrzeć pełne plansze.</p>
+<form id="import">
+ <label for="package">Pakiet prywatnych motywów (.json)</label>
+ <input id="package" type="file" accept=".json,application/json" required>
+ <button type="submit">Wgraj prywatny pakiet</button>
+ <p id="status" role="status" aria-live="polite"></p>
+</form>
+<section class="blueprints" aria-label="Twoje prywatne plansze" id="gallery"></section>
+</body></html>
