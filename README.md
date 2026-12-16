@@ -19,3 +19,5 @@ W Studiu HTML/CSS i C++ przycisk **Prywatny warsztat** pojawia się po zweryfiko
 **Przegląd przed oddaniem** to lokalna lista kontrolna HTML/CSS i C++. Bez kompilacji, bez uruchamiania kodu i bez przesyłania treści do zewnętrznych usług. Szkice lokalne i publiczne edytory pozostają bez zmian.
 
 Katalog właściciela zawiera dodatkową ciemną serię Blueprint i motywy nocne. Pozycje `owner-*` zwraca i zapisuje tylko zweryfikowany profil właściciela. Nie mają linku do udostępniania. Wzory lotnicze i pozostałe są dekoracją, nie dokumentacją techniczną.
+
+W Studio można porównać zapisaną wersję z bieżącą przed przywróceniem. Porównanie jest lokalnym podglądem tekstowym; nie uruchamia kodu ani nie zmienia edytora.

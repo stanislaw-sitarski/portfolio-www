@@ -29,3 +29,10 @@
 .private-workshop .pw-row[data-state=warn] strong{color:#ffdc91}
 .private-workshop .pw-row[data-state=ok] strong{color:#a7e9c8}
 @media(max-width:620px){.private-workshop .pw-grid{grid-template-columns:1fr}}
+
+.private-workshop .pw-comparison h4{margin:12px 0 4px}
+.private-workshop .pw-code-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 10px}
+.private-workshop .pw-code-card{min-width:0}
+.private-workshop .pw-code-preview{border:1px solid #576781;border-radius:8px;background:#0d1421;color:#f4f7ff;margin:4px 0 0;padding:8px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:230px;overflow:auto;tab-size:2}
+.private-workshop .pw-code-preview mark{background:#ffdf92;color:#201807;white-space:inherit}
+@media(max-width:620px){.private-workshop .pw-code-pair{grid-template-columns:1fr}}

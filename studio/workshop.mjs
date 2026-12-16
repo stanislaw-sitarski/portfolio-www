@@ -6,6 +6,33 @@ const button=(text,handler)=>{
  const el=make('button',text);el.type='button';el.addEventListener('click',handler);return el;
 };
 function emptyPayload(lang){return lang==='html'?{html:'',css:''}:{code:''};}
+// Display a bounded excerpt around the changed region. This is not a patch and never renders code.
+export function compareCode(current,saved){
+ if(current===saved)return null;
+ let start=0,end=0,common=Math.min(current.length,saved.length);
+ while(start<common&&current[start]===saved[start])start++;
+ while(end<common-start&&current[current.length-1-end]===saved[saved.length-1-end])end++;
+ const context=120,limit=1200;
+ const excerpt=text=>{
+  const changedEnd=text.length-end;
+  const truncated=changedEnd-start>limit;
+  return {before:text.slice(Math.max(0,start-context),start), omittedBefore:start>context,
+   changed:text.slice(start,Math.min(changedEnd,start+limit)),truncated,
+   after:truncated?'':text.slice(changedEnd,changedEnd+context),omittedAfter:!truncated&&end>context};
+ };
+ return {line:current.slice(0,start).split('\n').length,current:excerpt(current),saved:excerpt(saved)};
+}
+function codeCard(label,part){
+ const card=make('div',undefined,'pw-code-card'),pre=make('pre',undefined,'pw-code-preview');
+ pre.tabIndex=0;
+ pre.setAttribute('aria-label',label);
+ // User-supplied values are all passed to textContent / createTextNode.
+ if(part.omittedBefore)pre.append(document.createTextNode('…\n'));
+ pre.append(document.createTextNode(part.before),make('mark',part.changed||'⟨brak tekstu⟩'));
+ if(part.truncated)pre.append(document.createTextNode('\n… (wielkość podglądu ograniczona)'));
+ pre.append(document.createTextNode(part.after+(part.omittedAfter?'\n…':'')));
+ card.append(make('strong',label),pre);return card;
+}
 export function mountWorkshop({lang,trigger,project,selection,restore,insert}){
  if(location.origin!==officialOrigin||!trigger||!window.HTMLDialogElement||!['html','cpp'].includes(lang))return;
  const view=make('dialog',undefined,'private-workshop');
@@ -45,13 +72,20 @@ export function mountWorkshop({lang,trigger,project,selection,restore,insert}){
  const review=make('div',undefined,'pw-review'),reviewList=make('ul',undefined,'pw-list');
  const reviewRun=button('Sprawdź aktualny kod',runReview);reviewRun.classList.add('pw-primary');
  review.append(make('p','Szybka lista kontrolna. Sprawdzenie działa w tej przeglądarce, bez uruchamiania kodu i bez wysyłania go do AI. Nie zastępuje testu ani kompilacji.'),reviewRun,reviewList);
- view.append(review); document.body.append(view);
+ const comparison=make('section',undefined,'pw-review pw-comparison');
+ comparison.hidden=true;
+ const comparisonTitle=make('h3');
+ comparisonTitle.tabIndex=-1;
+ const comparisonBody=make('div',undefined,'pw-comparison-body');
+ const comparisonActions=make('div',undefined,'pw-buttons');
+ comparison.append(comparisonTitle,comparisonBody,comparisonActions);
+ view.append(review,comparison);document.body.append(view);
 
- let tab='version',items=[],quota=null,allowed=false,busy=false,listPending=null;
+ let tab='version',items=[],quota=null,allowed=false,busy=false,listPending=null,comparedId=null,viewEpoch=0;
  const setStatus=text=>{status.textContent=text;};
  function lockOut(){
   allowed=false;trigger.hidden=true;items=[];quota=null;list.replaceChildren();reviewList.replaceChildren();
-  form.reset();filter.value='';
+  form.reset();filter.value='';clearComparison();
   if(view.open)view.close();
  }
  async function request(action,extra={}){
@@ -68,13 +102,22 @@ export function mountWorkshop({lang,trigger,project,selection,restore,insert}){
    try{
     const data=await request('list');
     if(!Array.isArray(data.items)||!Number.isInteger(data.usage?.count)||!Number.isInteger(data.limits?.count))throw Error();
-    items=data.items;quota=data;allowed=true;trigger.hidden=false;if(view.open)draw();return true;
+    items=data.items;quota=data;allowed=true;trigger.hidden=false;
+    if(view.open){
+     if(comparedId&&!items.some(item=>item.id===comparedId)){showTab('version');versionTab.focus();}
+     else if(!comparedId)draw();
+    }
+    return true;
    }catch{return false;}
   })();
   try{return await listPending;}finally{listPending=null;}
  }
+ function clearComparison(){
+  comparedId=null;comparison.hidden=true;comparisonTitle.textContent='';
+  comparisonBody.replaceChildren();comparisonActions.replaceChildren();
+ }
  function showTab(next,clear=true){
-  tab=next;
+  ++viewEpoch;clearComparison();tab=next;
   for(const [name,b] of [['version',versionTab],['snippet',snippetTab],['review',reviewTab]])b.setAttribute('aria-pressed',String(tab===name));
   const snippets=tab==='snippet';
   content.hidden=tab==='review';review.hidden=tab!=='review';
@@ -83,6 +126,38 @@ export function mountWorkshop({lang,trigger,project,selection,restore,insert}){
   note.textContent=snippets?'Wpisz fragment lub użyj zaznaczenia.':'Zapis obejmuje kod i nazwę pliku, bez bloków generatora i wejścia konsoli.';
   if(clear)setStatus('');
   draw();
+ }
+ async function restoreVersion(row){
+  const epoch=viewEpoch;
+  const {item}=await request('read',{id:row.id});
+  if(!view.open||viewEpoch!==epoch||!item?.payload||item.kind!=='version')return;
+  if(!confirm('Przywrócić „'+row.title+'” i zastąpić bieżący kod?'))return;
+  restore(item);view.close();
+ }
+ async function showComparison(row){
+  const epoch=viewEpoch;
+  const {item}=await request('read',{id:row.id});
+  if(!view.open||viewEpoch!==epoch||tab!=='version'||!allowed||item?.kind!=='version'||!item.payload)return;
+  const source=project();
+  if(!Object.keys(emptyPayload(lang)).every(key=>typeof item.payload[key]==='string'&&typeof source.payload[key]==='string'))throw Error('Nie można odczytać obu wersji.');
+  comparisonTitle.textContent='Porównanie: '+row.title;
+  comparisonBody.replaceChildren(make('p','Wynik nie zmienia kodu. Przy dłuższych zmianach pokazujemy fragment od pierwszej różnicy.'));
+  for(const key of Object.keys(emptyPayload(lang))){
+   const label={html:'HTML',css:'CSS',code:'C++'}[key];
+   const diff=compareCode(source.payload[key],item.payload[key]);
+   comparisonBody.append(make('h4',label));
+   if(!diff){comparisonBody.append(make('p','Kod jest taki sam.'));continue;}
+   comparisonBody.append(make('p','Pierwsza różnica w wierszu '+diff.line+' (podświetlony obszar).'));
+   const pair=make('div',undefined,'pw-code-pair');
+   pair.append(codeCard('Bieżący kod · '+label,diff.current),codeCard('Zapisana wersja · '+label,diff.saved));
+   comparisonBody.append(pair);
+  }
+  if(source.filename!==item.filename)comparisonBody.append(make('p','Nazwa pliku: '+source.filename+' → '+item.filename+'.'));
+  const back=button('Wróć do wersji',()=>{showTab('version');versionTab.focus();});
+  const apply=button('Przywróć wersję',()=>run(()=>restoreVersion(row)));
+  apply.classList.add('pw-primary');comparisonActions.replaceChildren(back,apply);
+  comparedId=row.id;content.hidden=true;review.hidden=true;comparison.hidden=false;
+  comparisonTitle.focus();
  }
  function draw(){
   if(quota)usage.textContent='Wersje i fragmenty, oba języki: '+quota.usage.count+' / '+quota.limits.count+
@@ -95,15 +170,19 @@ export function mountWorkshop({lang,trigger,project,selection,restore,insert}){
    const li=make('li',undefined,'pw-row'), head=make('strong',row.title);
    const detail=make('small',row.filename+' · '+new Intl.DateTimeFormat('pl',{dateStyle:'short',timeStyle:'short'}).format(row.created));
    const bar=make('div',undefined,'pw-buttons');
-   const use=button(row.kind==='version'?'Przywróć wersję':'Wstaw do edytora',()=>run(async()=>{
+   const version=row.kind==='version';
+   const use=button(version?'Przywróć wersję':'Wstaw do edytora',()=>run(async()=>{
+    if(version)return restoreVersion(row);
+    const epoch=viewEpoch;
     const {item}=await request('read',{id:row.id});
-    if(!view.open||!item?.payload)return;
-    if(row.kind==='version'){
-     if(!confirm('Przywrócić „'+row.title+'” i zastąpić bieżący kod?'))return;
-     restore(item);
-    }else insert(item.payload);
-    view.close();
+    if(!view.open||viewEpoch!==epoch||!item?.payload||item.kind!=='snippet')return;
+    insert(item.payload);view.close();
    }));
+   if(version){
+    const compare=button('Porównaj z bieżącym kodem',()=>run(()=>showComparison(row)));
+    compare.setAttribute('aria-label','Porównaj z bieżącym kodem: '+row.title);
+    bar.append(compare);
+   }
    const del=button('Usuń',()=>run(async()=>{
     if(!confirm('Usunąć z warsztatu „'+row.title+'”?'))return;
     await request('delete',{id:row.id});
@@ -154,7 +233,7 @@ export function mountWorkshop({lang,trigger,project,selection,restore,insert}){
   });
  });
  filter.addEventListener('input',draw);
- view.addEventListener('close',()=>{reviewList.replaceChildren();if(!trigger.hidden)trigger.focus();});
+ view.addEventListener('close',()=>{++viewEpoch;clearComparison();reviewList.replaceChildren();if(!trigger.hidden)trigger.focus();});
  trigger.addEventListener('click',async()=>{
   if(view.open||!allowed)return;
   await sync();if(!allowed||view.open)return;

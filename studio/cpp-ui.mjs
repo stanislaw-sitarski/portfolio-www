@@ -165,7 +165,7 @@ $('rejectAi').onclick=()=>{hideProposal();$('aiStatus').textContent='Odrzucono p
 $('undo').onclick=()=>{if(!undo||($('code').value!==undo.after&&!confirm('Cofnięcie zastąpi także późniejsze zmiany w edytorze. Kontynuować?')))return;$('code').value=undo.before;undo=null;$('undo').disabled=true;persist();go('editor');status('Cofnięto propozycję Qwen.');};
 setProject(current);renderMarket();drawSaved();showPage();if(!lessonView)checkAi();
 
-if(!lessonView&&location.origin===origin)import('./workshop.mjs?rev=studio-workshop-v1').then(({mountWorkshop})=>{
+if(!lessonView&&location.origin===origin)import('./workshop.mjs?rev=studio-workshop-v2').then(({mountWorkshop})=>{
  mountWorkshop({
   lang:'cpp',trigger:document.querySelector('[data-workshop]'),
   project:()=>({filename:$('filename').value,payload:{code:$('code').value}}),
