@@ -136,12 +136,12 @@
   dialog.querySelector('fieldset').before(accountBar);
   const credits=document.createElement('a');
   credits.href=portfolio+'/motywy-zrodla.html';
-  credits.textContent='Źródła ilustracji lotniczych';
+  credits.textContent='Źródła ilustracji';
   credits.target='_blank';credits.rel='noopener';credits.hidden=true;
   const full=document.createElement('a');
   const plateAnchors=Object.freeze({
    'owner-bluef15':'f15','owner-blueb52':'b52','owner-blue747':'747',
-   'owner-bluef14':'f14','owner-blueconcorde':'concorde'
+   'owner-bluef14':'f14','owner-blueconcorde':'concorde','owner-bluepikes':'pikes'
   });
   full.className='theme-full-blueprint';
   full.textContent='Pokaż cały blueprint';

@@ -57,7 +57,7 @@ const ownerCatalog = [
  [
   "owner-bluepikes",
   "Blueprint · Pikes Peak",
-  "Stylizowana górska serpentyna; wzór, nie mapa trasy."
+  "Mapa rzeczywistej trasy i obliczony z danych terenu profil wysokości."
  ],
  [
   "owner-bluewheel",
