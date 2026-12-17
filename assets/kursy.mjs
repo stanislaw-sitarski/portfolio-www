@@ -1,0 +1,227 @@
+const courses=Object.freeze({
+  html:{name:'HTML i CSS',blurb:'Od otwarcia pierwszego pliku HTML do czytelnej, dostępnej strony na telefon i komputer.',load:()=>import('./kurs-html.mjs?v=1'),links:[['Studio HTML','./studio/']]},
+  cpp:{name:'C++',blurb:'Od pierwszego tekstu w konsoli do programów, które korzystają z funkcji, danych i testów.',load:()=>import('./kurs-cpp.mjs?v=1'),links:[['Studio C++','./studio/cpp.html']]},
+  sql:{name:'Bazy i SQL',blurb:'Od pierwszej tabeli do pytań o dane, relacji i raportów na przykładowych bazach.',load:()=>import('./kurs-sql.mjs?v=1'),links:[['Database Studio · tryb ćwiczenia','./access.html?lesson=code']]},
+  mixed:{name:'Technik programista',blurb:'Łącz stronę, kod i bazę na wspólnych danych. Ćwicz też sprawdzanie i opisywanie własnego projektu.',load:()=>import('./kurs-mixed.mjs?v=1'),links:[['Studio HTML','./studio/'],['Studio C++','./studio/cpp.html'],['Database Studio · tryb ćwiczenia','./access.html?lesson=code']]}
+});
+const $=id=>document.getElementById(id);
+const storageKey='s8-nauka-pelne-kursy-v1';
+const partial={};
+const cache=new Map();
+let readOnly=false,view=null,rendering=0,passed=false;
+const validNumber=n=>Number.isInteger(n)&&n>=1&&n<=100;
+function element(tag,text,cls){
+  const node=document.createElement(tag);
+  if(text!==undefined)node.textContent=text;
+  if(cls)node.className=cls;
+  return node;
+}
+function link(text,href,cls){
+  const node=element('a',text,cls);
+  node.href=href;
+  return node;
+}
+function readProgress(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(storageKey)||'{}');
+    if(!saved||typeof saved!=='object'||Array.isArray(saved))return;
+    for(const id of Object.keys(courses)){
+      const item=saved[id];
+      if(!item||typeof item!=='object')continue;
+      const out={done:Array.isArray(item.done)?Array.from(new Set(item.done.filter(validNumber))):[],last:validNumber(item.last)?item.last:null,drafts:{}};
+      if(item.drafts&&typeof item.drafts==='object')for(const [n,value] of Object.entries(item.drafts)){
+        if(/^([1-9][0-9]?|100)$/.test(n)&&typeof value==='string')out.drafts[n]=value.slice(0,8000);
+      }
+      partial[id]=out;
+    }
+  }catch{readOnly=true;}
+}
+function progress(id){
+  return partial[id]??(partial[id]={done:[],drafts:{},last:null});
+}
+function save(){
+  try{
+    localStorage.setItem(storageKey,JSON.stringify(partial));
+    readOnly=false;
+  }catch{readOnly=true;}
+}
+function show(scene){
+  for(const id of ['home','course','lesson'])$(id).hidden=id!==scene;
+  $('loading').hidden=true;
+}
+function focusTop(id){
+  window.scrollTo(0,0);
+  $(id).focus({preventScroll:true});
+}
+function makeCards(){
+  const cards=Object.entries(courses).map(([id,c])=>{
+    const p=progress(id),item=element('article',undefined,'course-card');
+    const heading=element('h2',c.name);
+    const blurb=element('p',c.blurb,'muted');
+    const sub=element('p',p.done.length?p.done.length+' / 100 ukończonych':'10 modułów · 100 lekcji','small');
+    item.append(heading,blurb,sub,link('Zobacz kurs: '+c.name,'#'+id,'button primary'));
+    return item;
+  });
+  $('courseCards').replaceChildren(...cards);
+}
+async function load(id){
+  if(cache.has(id))return cache.get(id);
+  const items=(await courses[id].load()).default;
+  if(!Array.isArray(items)||items.length!==10||!items.every(unit=>typeof unit?.title==='string'&&unit.lessons?.length===10))throw Error('Invalid syllabus');
+  cache.set(id,items);
+  return items;
+}
+function renderCourse(id,items){
+  const c=courses[id],p=progress(id);
+  $('courseTitle').textContent=c.name;
+  $('courseBlurb').textContent=c.blurb;
+  $('courseProgress').value=p.done.length;
+  $('courseCount').textContent=p.done.length+' / 100 ukończonych lekcji';
+  const first=Array.from({length:100},(_,i)=>i+1).find(n=>!p.done.includes(n));
+  const pending=p.last&&!p.done.includes(p.last)?p.last:first;
+  const resume=$('courseResume');
+  resume.href='#'+id+'/'+(pending??100);
+  resume.textContent=pending===undefined?'Powtórz ostatnią lekcję →':pending===1&&!p.last?'Zacznij od podstaw →':'Otwórz lekcję '+pending+' →';
+  $('modules').replaceChildren(...items.map((unit,u)=>{
+    const section=element('details'),count=unit.lessons.filter((_,i)=>p.done.includes(u*10+i+1)).length;
+    section.open=Boolean(pending&&Math.floor((pending-1)/10)===u);
+    section.append(element('summary',(u+1)+'. '+unit.title+' · '+count+'/10'));
+    const list=element('ol');
+    unit.lessons.forEach((lesson,i)=>{
+      const n=u*10+i+1,done=p.done.includes(n),row=element('li'),a=link(undefined,'#'+id+'/'+n);
+      a.append(element('span',String(n)),element('span',lesson.title));
+      if(done)a.append(element('span','Ukończona','done'));
+      row.append(a);
+      list.append(row);
+    });
+    section.append(list);
+    return section;
+  }));
+  show('course');focusTop('courseTitle');
+}
+function setNote(message){
+  $('savedNote').textContent=message+(readOnly?' Zapis w przeglądarce jest niedostępny.':'');
+}
+function setOptional(box,label,value){
+  $(box).open=false;
+  $(label).textContent=value||'';
+  $(box).hidden=!value;
+}
+function updateComplete(){
+  if(!view)return;
+  const done=progress(view.id).done.includes(view.n);
+  $('complete').disabled=done||!passed||!$('selfCheck').checked;
+  $('complete').textContent=done?'Lekcja ukończona':'Zakończ lekcję';
+  $('lessonDone').hidden=!done;
+}
+function renderLesson(id,items,n){
+  const data=items[Math.floor((n-1)/10)].lessons[(n-1)%10],p=progress(id),c=courses[id];
+  view={id,n,data};p.last=n;save();
+  passed=false;
+  $('lessonIndex').textContent='LEKCJA '+n+' Z 100';
+  $('courseBack').href='#'+id;
+  $('courseBack').textContent=c.name;
+  $('lessonTitle').textContent=data.title;
+  $('lessonUnit').textContent=items[Math.floor((n-1)/10)].title;
+  $('theory').textContent=data.theory;
+  const separator='\n\n-- Przykład\n',position=data.example.startsWith('-- Dane')?data.example.indexOf(separator):-1;
+  $('fixtureBox').hidden=position<0;
+  $('fixtureBox').open=false;
+  $('fixture').textContent=position<0?'':data.example.slice(0,position);
+  $('example').textContent=position<0?data.example:data.example.slice(position+separator.length);
+  $('copyExample').textContent=position<0?'Kopiuj przykład':'Kopiuj przykład z danymi';
+  $('copyStatus').textContent='';
+  $('prompt').textContent=data.question;
+  $('choices').replaceChildren(...data.choices.map((choice,i)=>{
+    const label=element('label',undefined,'choice'),input=element('input');
+    input.type='radio';input.name='answer';input.value=String(i);
+    label.append(input,element('span',choice));
+    return label;
+  }));
+  $('check').disabled=true;
+  $('feedback').hidden=true;
+  $('feedback').textContent='';
+  $('practice').textContent=data.practice;
+  $('draft').value=p.drafts[n]??'';
+  $('draftNote').textContent=readOnly?'Zapis w przeglądarce jest niedostępny. Skopiuj szkic przed zamknięciem strony.':'Szkic zapisuje się tutaj. Kurs nie uruchamia ani nie ocenia Twojego kodu.';
+  $('draft').setAttribute('aria-describedby','draftNote');
+  $('solution').textContent=data.solution;
+  $('solutionBox').open=false;
+  setOptional('hintBox','hint',data.hint);
+  setOptional('challengeBox','challenge',data.challenge);
+  $('practiceLinks').replaceChildren(...c.links.map(([label,href])=>link(label,href,'button quiet')));
+  $('selfCheck').checked=p.done.includes(n);
+  $('prev').href=n>1?'#'+id+'/'+(n-1):'#'+id;
+  $('prev').textContent=n>1?'← Poprzednia':'← Plan kursu';
+  $('next').href=n<100?'#'+id+'/'+(n+1):'#'+id;
+  $('next').textContent=n<100?'Następna →':'Plan kursu →';
+  setNote(p.done.includes(n)?'Ta lekcja jest już ukończona. Możesz do niej wrócić i poćwiczyć.':'Odpowiedz poprawnie na pytanie i sprawdź samodzielne zadanie.');
+  updateComplete();
+  show('lesson');focusTop('lessonTitle');
+}
+async function route(){
+  const ticket=++rendering;
+  const match=location.hash.match(/^#([a-z]+)(?:\/([1-9][0-9]?|100))?$/);
+  view=null;
+  if(!match||!Object.hasOwn(courses,match[1])){
+    makeCards();show('home');
+    if(location.hash!=='#main')focusTop('homeTitle');
+    return;
+  }
+  const id=match[1];
+  $('loading').hidden=false;
+  $('loading').textContent='Wczytywanie kursu…';
+  for(const scene of ['home','course','lesson'])$(scene).hidden=true;
+  try{
+    const items=await load(id);
+    if(ticket!==rendering)return;
+    if(match[2])renderLesson(id,items,Number(match[2]));else renderCourse(id,items);
+  }catch{
+    if(ticket!==rendering)return;
+    makeCards();show('home');
+    $('loading').textContent='Nie udało się teraz wczytać tej ścieżki. Spróbuj odświeżyć stronę.';
+    $('loading').hidden=false;
+  }
+}
+$('copyExample').addEventListener('click',async()=>{
+  if(!view)return;
+  const snapshot=view;
+  try{
+    await navigator.clipboard.writeText(snapshot.data.example);
+    if(view===snapshot)$('copyStatus').textContent='Przykład skopiowany.';
+  }catch{
+    if(view===snapshot)$('copyStatus').textContent='Nie można skopiować automatycznie. Zaznacz kod i skopiuj go ręcznie.';
+  }
+});
+$('choices').addEventListener('change',()=>{$('check').disabled=false;});
+$('quizForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const choice=$('choices').querySelector('input:checked');
+  if(!view||!choice)return;
+  passed=Number(choice.value)===view.data.correct;
+  const out=$('feedback');
+  out.classList.toggle('retry',!passed);
+  out.textContent=passed?'Dobrze. '+view.data.feedback:'Jeszcze nie. Wróć do przykładu i spróbuj ponownie.';
+  out.hidden=false;
+  updateComplete();
+});
+$('selfCheck').addEventListener('change',updateComplete);
+$('draft').addEventListener('input',()=>{
+  if(!view)return;
+  const p=progress(view.id),value=$('draft').value.slice(0,8000);
+  if(value)p.drafts[view.n]=value;else delete p.drafts[view.n];
+  save();
+  $('draftNote').textContent=readOnly?'Nie można zapisać szkicu w tej przeglądarce. Skopiuj go przed zamknięciem strony.':'Szkic zapisuje się tutaj. Kurs nie uruchamia ani nie ocenia Twojego kodu.';
+});
+$('complete').addEventListener('click',()=>{
+  if(!view||!passed||!$('selfCheck').checked)return;
+  const p=progress(view.id);
+  if(!p.done.includes(view.n))p.done.push(view.n);
+  save();
+  updateComplete();
+  setNote(readOnly?'Lekcja ukończona w tej karcie.':'Lekcja ukończona. Postęp zapisany tutaj.');
+  $('next').focus({preventScroll:true});
+});
+document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();$('main').focus();});
+window.addEventListener('hashchange',route);
+readProgress();route();

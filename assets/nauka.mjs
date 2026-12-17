@@ -1,4 +1,4 @@
-import {tracks} from './nauka-data.mjs';
+import {tracks} from './nauka-data.mjs?rev=classroom-start-v1';
 import {availableAt,isAvailable,grade} from './nauka-grade.mjs';
 import {keyFor as key,empty,normalize,merge,backup,parseBackup,forSync} from './nauka-progress.mjs';
 
@@ -47,9 +47,12 @@ function save() {
 }
 function show(id) {
   for (const part of ['map','quiz','finish']) $(part).hidden=part!==id;
+  for (const part of ['courseIntro','quickStart','tracks','courseArchitecture']) $(part).hidden=id!=='map';
 }
 function renderMap({focus=false}={}) {
   attempt = null; resetEditor(); show('map'); updateScore();
+  const firstHtml=drafts['html:struktura'];
+  $('quickLesson').textContent=firstHtml?'Wznów pierwszą lekcję →':done.has('html:struktura')?'Powtórz pierwszą lekcję →':'Zacznij pierwszą lekcję →';
   $('lessonLinkStatus').hidden=true;$('lessonLinkStatus').textContent='';
   for (const b of $('tracks').querySelectorAll('button')) b.setAttribute('aria-pressed',String(b.dataset.track===track.id));
   $('trackTitle').textContent=track.name;
@@ -117,6 +120,18 @@ for(const t of tracks){
   $('tracks').append(b);
 }
 window.addEventListener('hashchange',fromHash);
+$('quickLesson').addEventListener('click',e=>{
+  if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+  e.preventDefault();changeTrack('html');start(0);
+});
+for(const button of $('starterTags').querySelectorAll('button')){
+  button.addEventListener('click',()=>{
+    if(!attempt||attempt.correct||!currentQuestion().starterPreview)return;
+    const field=$('codeAnswer');
+    field.setRangeText(button.dataset.tag,field.selectionStart,field.selectionEnd,'end');
+    field.focus();field.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+}
 function start(i){
   if(!step(i)||(!done.has(key(track,i))&&!unlocked(i)))return;
   if(started===null){started=Date.now();save();}
@@ -175,6 +190,7 @@ function renderQuestion(draft) {
   const lvl=step(attempt.i),q=currentQuestion();
   attempt.correct=false;attempt.syntaxErrors=0;resetEditor();
   $('lessonTag').textContent=track.name+' · Tydzień '+(attempt.i+1)+(q.subject?' · '+labels[q.subject]:'');
+  $('starterTags').hidden=!q.starterPreview;$('starterPreview').hidden=true;
   $('choiceField').hidden=!!q.accepted;$('codeField').hidden=!q.accepted;$('tools').hidden=!q.accepted;
   $('codeAnswer').value='';$('codeAnswer').readOnly=false;
   if(q.accepted)$('codeTool').textContent='Otwórz edytor kodu: '+editors[subject(q)][1];
@@ -207,6 +223,7 @@ function renderQuestion(draft) {
 }
 function markCorrect(q,focus=true){
   attempt.correct=true;$('codeAnswer').readOnly=true;
+  $('starterTags').hidden=true;$('starterPreview').hidden=!q.starterPreview;
   $('feedback').className='good';$('feedback').textContent='Dobrze! '+q.why;
   for(const input of $('options').querySelectorAll('input'))input.disabled=true;
   $('lessonProgress').value=attempt.n+1;

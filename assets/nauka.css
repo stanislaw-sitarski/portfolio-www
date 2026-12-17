@@ -41,3 +41,19 @@ body .s8-tour-dialog :focus-visible,body .s8-tour-trigger:focus-visible,summary:
 .arch-picks a:hover{background:var(--soft);border-color:var(--green)}
 .arch-picks a>span{color:var(--muted);font-size:.875rem}
 @media(max-width:600px){.arch-picks{grid-template-columns:1fr}}
+
+/* Quick classroom entry and focused first practice. */
+.quick-start{display:flex;align-items:center;justify-content:space-between;gap:14px 28px;padding:clamp(16px,3vw,26px);margin:0 0 24px;border:1px solid #46867b;border-radius:20px;background:linear-gradient(125deg,#152b32,#18232f)}
+.quick-start h2{margin:.25rem 0 .4rem;font-size:clamp(1.3rem,3vw,1.8rem)}
+.quick-start p:not(.eyebrow){margin:0;color:#d4dde7}
+.quick-start a.primary{display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:48px;flex-shrink:0;text-decoration:none}
+#quiz,#finish{margin-top:clamp(16px,3vw,36px)}
+#quiz .option{min-height:48px}
+#lessonShare{margin-top:16px}
+.starter-tags{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.starter-tags button{font-family:monospace;min-height:44px}
+.starter-preview{padding:14px 16px;margin:0 0 14px;border:1px solid #46867b;border-radius:14px;background:#14292e}
+.starter-preview .starter-result{font-size:clamp(1.4rem,4vw,2rem);line-height:1.2;font-weight:800;margin:8px 0 0}
+#courseArchitecture{margin-top:28px}
+@media(max-width:680px){.quick-start{display:grid;grid-template-columns:minmax(0,1fr)}.quick-start a.primary{width:100%;margin:0;box-sizing:border-box}}
+.full-courses-link{display:inline-flex;align-items:center;min-height:48px;padding:8px 16px;background:var(--green);color:var(--on-accent);border:1px solid var(--green);border-radius:11px;text-decoration:none;font-weight:800}.full-courses-link:hover{background:var(--strong)}

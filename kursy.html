@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0e151d">
+  <meta name="description" content="Kursy HTML i CSS, C++, SQL i Technik programista. Od pierwszych kroków do projektów, po polsku i bez logowania.">
+  <title>Pełne kursy · Na lekcję</title>
+  <link rel="icon" href="assets/logo.png">
+  <link rel="stylesheet" href="assets/kursy.css?v=1">
+  <script type="module" src="assets/kursy.mjs?v=1"></script>
+</head>
+<body>
+<a href="#main" class="skip" data-keep-route>Przejdź do treści</a>
+<header><div class="wrap top">
+  <a href="./nauka.html" class="back">← Na lekcję</a>
+  <a href="./kursy.html" class="brand">Pełne kursy</a>
+</div></header>
+<main id="main" class="wrap" tabindex="-1">
+  <p id="loading" role="status" hidden></p>
+  <section id="home" aria-labelledby="homeTitle">
+    <div class="hero">
+      <p class="eyebrow">NA LEKCJĘ · OD PODSTAW</p>
+      <h1 id="homeTitle" tabindex="-1">Od pierwszej linijki<br>do własnego projektu.</h1>
+      <p>Wybierz ścieżkę. W każdej lekcji najpierw obejrzysz przykład, potem sprawdzisz, czy rozumiesz zasadę, a na końcu samodzielnie zrobisz zadanie.</p>
+      <ul class="facts"><li>4 ścieżki</li><li>100 lekcji w każdej</li><li>Bez konta</li></ul>
+    </div>
+    <div id="courseCards" class="cards"></div>
+    <p class="muted footnote">Postęp i szkice pełnych kursów zostają w tej przeglądarce. Krótkie poziomy, architektura i ich dotychczasowe zapisy są nadal dostępne na stronie „Na lekcję”.</p>
+  </section>
+  <section id="course" aria-labelledby="courseTitle" hidden>
+    <nav class="crumb" aria-label="Ścieżka"><a href="./kursy.html">Wszystkie kursy</a></nav>
+    <div class="hero compact">
+      <p class="eyebrow">PLAN KURSU</p>
+      <h1 id="courseTitle" tabindex="-1"></h1>
+      <p id="courseBlurb"></p>
+      <progress id="courseProgress" max="100" value="0" aria-label="Ukończone lekcje"></progress>
+      <p id="courseCount" class="small"></p>
+      <a id="courseResume" class="button primary" href="#html/1">Zacznij od podstaw →</a>
+    </div>
+    <div id="modules" class="module-list"></div>
+  </section>
+  <section id="lesson" aria-labelledby="lessonTitle" hidden>
+    <nav class="crumb" aria-label="Miejsce w kursie"><a href="./kursy.html">Kursy</a><span aria-hidden="true">/</span><a id="courseBack" href="#html"></a></nav>
+    <div class="hero compact">
+      <p class="eyebrow" id="lessonIndex"></p>
+      <h1 id="lessonTitle" tabindex="-1"></h1>
+      <p id="lessonUnit" class="small"></p>
+      <p id="lessonDone" class="badge" hidden>Ukończona na tym urządzeniu</p>
+    </div>
+    <section class="lesson-card" aria-labelledby="exampleTitle">
+      <h2 id="exampleTitle"><span>1</span> Zrozum na przykładzie</h2>
+      <p id="theory" class="prose"></p>
+      <details id="fixtureBox" hidden><summary>Dane testowe do pustej bazy</summary><pre tabindex="0" aria-label="Dane testowe"><code id="fixture"></code></pre></details>
+      <pre tabindex="0" aria-label="Przykład"><code id="example"></code></pre>
+      <button id="copyExample" type="button" class="button quiet">Kopiuj przykład</button>
+      <p id="copyStatus" class="small" role="status"></p>
+    </section>
+    <section class="lesson-card" aria-labelledby="quizTitle">
+      <h2 id="quizTitle"><span>2</span> Sprawdź, czy rozumiesz</h2>
+      <form id="quizForm">
+        <fieldset><legend id="prompt"></legend><div id="choices" class="choices"></div></fieldset>
+        <button id="check" type="submit" class="button quiet" disabled>Sprawdź odpowiedź</button>
+      </form>
+      <p id="feedback" role="status" class="feedback" hidden></p>
+    </section>
+    <section class="lesson-card" aria-labelledby="practiceTitle">
+      <h2 id="practiceTitle"><span>3</span> Zrób samodzielnie</h2>
+      <p id="practice" class="prose"></p>
+      <details id="hintBox" hidden><summary>Pokaż podpowiedź</summary><p id="hint" class="prose"></p></details>
+      <label for="draft">Twój szkic <span class="muted">(opcjonalnie)</span></label>
+      <textarea id="draft" rows="6" maxlength="8000" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <p id="draftNote" class="small muted">Szkic zapisuje się tutaj. Kurs nie uruchamia ani nie ocenia Twojego kodu.</p>
+      <div id="practiceLinks" class="actions"></div>
+      <details id="solutionBox"><summary>Porównaj z przykładowym rozwiązaniem</summary><pre tabindex="0" aria-label="Przykładowe rozwiązanie"><code id="solution"></code></pre></details>
+      <details id="challengeBox" hidden><summary>Chcę trudniejsze wyzwanie</summary><p id="challenge" class="prose"></p></details>
+      <div class="completion">
+        <label class="choice"><input id="selfCheck" type="checkbox"> <span>Zrobiłem zadanie i sprawdziłem wymagania.</span></label>
+        <button id="complete" type="button" class="button primary" disabled>Zakończ lekcję</button>
+        <p id="savedNote" role="status" class="small">Najpierw odpowiedz poprawnie na pytanie i sprawdź swoje zadanie.</p>
+      </div>
+    </section>
+    <nav class="actions paged" aria-label="Zmień lekcję">
+      <a id="prev" class="button quiet" href="#html/1">← Poprzednia</a>
+      <a id="next" class="button quiet" href="#html/2">Następna →</a>
+    </nav>
+  </section>
+  <noscript><p>Pełne kursy wymagają JavaScriptu. Możesz wrócić do <a href="./nauka.html">Na lekcję</a>.</p></noscript>
+</main>
+<footer class="wrap"><a href="./">Portfolio S8t1a3</a><span>Ucz się po polsku, we własnym tempie.</span></footer>
+</body>
+</html>

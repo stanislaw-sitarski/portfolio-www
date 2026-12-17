@@ -4,7 +4,8 @@ const tracks = [
  {id:'html',name:'HTML i CSS',hint:'Zbuduj strukturę strony, dodaj styl i pomyśl o osobach, które korzystają z klawiatury lub czytnika ekranu.',practice:['Zobacz projekty HTML','./#html','Zadanie: zrób wizytówkę z nagłówkiem, linkiem i opisem zdjęcia.'],levels:[
   level('struktura','Znaczniki i treść','Nagłówki, akapity i linki',[
    q('Który znacznik najlepiej pasuje do głównego tytułu strony?',null,['<p>','<h1>','<title>'],1,'<h1> jest głównym nagłówkiem w treści. <title> nazywa dokument, np. na karcie przeglądarki.'),
-   q('Gdzie przeniesie ten link?','<a href="projekty.html">Moje prace</a>',['Do projekty.html','Do moje-prace.html','Do sekcji o identyfikatorze projekty'],0,'Adres docelowy jest w atrybucie href. „Moje prace” to tekst linku.')
+   q('Gdzie przeniesie ten link?','<a href="projekty.html">Moje prace</a>',['Do projekty.html','Do moje-prace.html','Do sekcji o identyfikatorze projekty'],0,'Adres docelowy jest w atrybucie href. „Moje prace” to tekst linku.'),
+   {prompt:'Napisz główny nagłówek z tekstem Moje portfolio. Możesz wpisać kod samodzielnie albo wstawić znaczniki przyciskami.',code:'<h1>Mój pierwszy projekt</h1>',accepted:['<h1>Moje portfolio</h1>','<H1>Moje portfolio</H1>'],why:'Tekst między <h1> a </h1> przeglądarka pokazuje jako główny nagłówek.',starterPreview:true}
   ]),
   level('style','Pierwsze style','Klasy, kolory i odstępy',[
    q('Który selektor wybiera wszystkie elementy o klasie karta?','<article class="karta">Projekt</article>',['#karta','article#karta','.karta'],2,'Kropka oznacza klasę. Znak # oznacza identyfikator id.'),

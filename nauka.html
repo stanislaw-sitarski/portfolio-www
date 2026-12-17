@@ -8,8 +8,8 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0e151d">
   <link rel="icon" href="assets/logo.png">
-  <link rel="stylesheet" href="assets/nauka.css?rev=architektura-v1">
-  <script type="module" src="assets/nauka.mjs?rev=direct-lesson-v1"></script>
+  <link rel="stylesheet" href="assets/nauka.css?rev=full-courses-entry-v1">
+  <script type="module" src="assets/nauka.mjs?rev=classroom-start-v1"></script>
 <link rel="stylesheet" href="assets/portfolio-tour.css"><script type="module" src="assets/portfolio-tour.mjs?rev=direct-lesson-v1"></script></head>
 <body>
 <a class="skip" href="#main">Przejdź do treści</a>
@@ -18,17 +18,14 @@
   <span data-portfolio-tour></span><div class="score" aria-label="Zdobyte punkty"><span aria-hidden="true">✦</span> <strong id="xp">0</strong> XP</div>
 </div></header>
 <main id="main" class="wrap">
-  <section class="intro">
-    <div><p class="eyebrow">NA LEKCJĘ</p><h1>Małe lekcje.<br>Dużo praktyki.</h1><p>Cztery ścieżki programowania na osiem tygodni i dział architektury. Ucz się po polsku, porównuj wyniki i rozwiązuj zadania we własnym tempie.</p></div>
+  <section class="intro" id="courseIntro">
+    <div><p class="eyebrow">NA LEKCJĘ</p><h1>Małe lekcje.<br>Dużo praktyki.</h1><p>W pełnych kursach ćwicz od zera, we własnym tempie. Krótkie poziomy i dział architektury nadal są tutaj.</p><p><a class="full-courses-link" href="./kursy.html">Otwórz pełne kursy →</a></p></div>
     <div class="terminal" aria-hidden="true"><div class="dots"><i></i><i></i><i></i></div><code><span>01</span> napisz();<br><span>02</span> sprawdź();<br><span>03</span> <b>spróbuj_jeszcze_raz();</b></code></div>
   </section>
-  <section class="arch-paths" aria-labelledby="arch-path-title">
-    <div><p class="eyebrow">DLA TECHNIKUM</p><h2 id="arch-path-title">Architektura i budownictwo</h2></div>
-    <div class="arch-picks">
-      <a href="./skala-architektoniczna.html"><strong>Kalkulator skali architektonicznej <span aria-hidden="true">→</span></strong><span>Sprawdź, ile miejsca rzut zajmie na kartce A4 lub A3.</span></a>
-      <a href="./rysunek-architektoniczny.html"><strong>Rysunek architektoniczny <span aria-hidden="true">→</span></strong><span>Rzut, przekrój, elewacja i skala 1:50.</span></a>
-      <a href="./historia-architektury.html"><strong>Historia architektury <span aria-hidden="true">→</span></strong><span>8 poziomów z przykładami, quizami i osią czasu.</span></a>
-    </div>
+  <section class="quick-start" id="quickStart" aria-labelledby="quickTitle">
+    <div><p class="eyebrow">KRÓTKIE DEMO HTML</p><h2 id="quickTitle">Zrób swój pierwszy nagłówek</h2>
+      <p>Trzy krótkie zadania HTML: rozpoznaj znacznik, odczytaj link i napisz nagłówek. Bez logowania i instalacji.</p></div>
+    <a class="primary" id="quickLesson" href="#lekcja-html:struktura">Zacznij pierwszą lekcję →</a>
   </section>
   <div class="trackbar" role="group" aria-label="Wybierz ścieżkę" id="tracks"></div>
   <section id="map" aria-labelledby="trackTitle">
@@ -74,9 +71,16 @@
       </aside>
     </div>
   </section>
+  <section class="arch-paths" id="courseArchitecture" aria-labelledby="arch-path-title">
+    <div><p class="eyebrow">DLA TECHNIKUM</p><h2 id="arch-path-title">Architektura i budownictwo</h2></div>
+    <div class="arch-picks">
+      <a href="./skala-architektoniczna.html"><strong>Kalkulator skali architektonicznej <span aria-hidden="true">→</span></strong><span>Sprawdź, ile miejsca rzut zajmie na kartce A4 lub A3.</span></a>
+      <a href="./rysunek-architektoniczny.html"><strong>Rysunek architektoniczny <span aria-hidden="true">→</span></strong><span>Rzut, przekrój, elewacja i skala 1:50.</span></a>
+      <a href="./historia-architektury.html"><strong>Historia architektury <span aria-hidden="true">→</span></strong><span>8 poziomów z przykładami, quizami i osią czasu.</span></a>
+    </div>
+  </section>
   <section id="quiz" aria-labelledby="lessonTitle" hidden>
     <div class="quiz-top"><button type="button" class="quiet" id="leave">← Mapa poziomów</button><span id="questionCount"></span></div>
-    <details class="progress-backup" id="lessonShare"><summary>Link do tego ćwiczenia</summary><label>Adres ćwiczenia <input id="lessonShareUrl" type="url" readonly></label><button id="copyLessonLink" type="button" class="quiet">Kopiuj link</button><p id="lessonShareStatus" class="small" role="status"></p></details>
     <progress id="lessonProgress"></progress>
     <div class="question">
       <p class="eyebrow" id="lessonTag"></p><h2 id="lessonTitle" tabindex="-1"></h2>
@@ -84,9 +88,17 @@
       <form id="answerForm">
         <fieldset id="choiceField"><legend class="sr">Wybierz jedną odpowiedź</legend><div class="options" id="options"></div></fieldset>
         <div id="codeField" hidden><label for="codeAnswer">Twoja odpowiedź w kodzie</label><textarea id="codeAnswer" rows="4" maxlength="1200" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
+        <div id="starterTags" class="starter-tags" hidden aria-label="Wstaw fragment kodu">
+          <button type="button" class="quiet" data-tag="&lt;h1&gt;">&lt;h1&gt;</button>
+          <button type="button" class="quiet" data-tag="&lt;/h1&gt;">&lt;/h1&gt;</button>
+        </div>
         <button class="primary" id="check" type="submit" disabled>Sprawdź</button>
       </form>
       <div id="feedback" aria-live="polite" aria-atomic="true"></div>
+      <section id="starterPreview" class="starter-preview" aria-label="Podgląd wyniku HTML" hidden>
+        <p class="eyebrow">TAK WYGLĄDA NA STRONIE</p>
+        <p class="starter-result">Moje portfolio</p>
+      </section>
       <button class="primary" type="button" id="advance" hidden>Dalej →</button>
       <div id="tools" class="lesson-tools" hidden>
         <button type="button" class="quiet" id="codeTool" aria-expanded="false" aria-controls="editorPanel">Otwórz edytor kodu pod zadaniem</button>
@@ -100,6 +112,7 @@
         </div>
       </div>
     </div>
+    <details class="progress-backup" id="lessonShare"><summary>Link do tego ćwiczenia</summary><label>Adres ćwiczenia <input id="lessonShareUrl" type="url" readonly></label><button id="copyLessonLink" type="button" class="quiet">Kopiuj link</button><p id="lessonShareStatus" class="small" role="status"></p></details>
   </section>
   <section class="complete" id="finish" aria-labelledby="finishTitle" hidden>
     <span class="star" aria-hidden="true">✦</span>
