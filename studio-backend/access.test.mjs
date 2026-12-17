@@ -215,8 +215,8 @@ test('public Studio shells remain accessible and use the fresh release URLs',asy
   const r=await call(e,path);assert.equal(r.status,200);
   assert.equal(r.headers.get('Content-Type'),((/\.m?js$/.test(path))?'text/javascript':path.endsWith('.css')?'text/css':'text/html')+'; charset=utf-8');
  }
- assert.ok(calls[0].endsWith('?rev=qwen-profile-history-v1'));
- assert.ok(calls.slice(1,3).every(url=>url.endsWith('?rev=qwen-profile-history-v1')));
+ assert.ok(calls[0].endsWith('?rev=github-member-permissions-v1'));
+ assert.ok(calls.slice(1,3).every(url=>url.endsWith('?rev=github-member-permissions-v1')));
  assert.ok(calls[3].endsWith('?rev=cpp-functions-v2'));
  assert.ok(calls[5].endsWith('?rev=qwen-profile-history-v1'));
  assert.ok(calls[4].endsWith('?rev=studio-owner-labels-v1'));
@@ -254,4 +254,38 @@ test('the deployed architecture policy recognizes the fixed invite only; coach f
   assert.equal((await call(e,'/api/studio-architecture',opts)).status,allowed?200:403);
   assert.equal((await call(e,'/api/studio-architecture/floor-plan.mjs',opts)).status,allowed?200:403);
  }
+});
+
+test('owner can change each GitHub account feature separately while preserving trust',async t=>{
+ const e=env();await seed(e);
+ const settings=async()=>await (await call(e,'/api/access',{user:'owner'})).json();
+ const initial=(await settings()).members[0];
+ assert.deepEqual(initial.permissions,{qwen:true,scripts:true,themes:true,workshop:true});
+ const change=(p,user='owner',extra={})=>call(e,'/api/access',{user,method:'POST',body:{action:'permissions',id:memberId,version:initial.version,permissions:p},...extra});
+ const path={qwen:'/api/ai',scripts:'/api/studio-script-modules',themes:'/api/studio-theme',workshop:'/api/studio-workshop'};
+ const check=(key)=>call(e,path[key],key==='qwen'?{user:'member',method:'POST',body:{prompt:'test'}}:{user:'member',...(key==='workshop'?{method:'POST',body:{action:'list',language:'html'}}:{})});
+ assert.equal((await change(initial.permissions,'member')).status,403);
+ assert.equal((await change(initial.permissions,'owner',{originHeader:'https://example.test'})).status,403);
+ assert.equal((await change({...initial.permissions,architecture:true})).status,400);
+ for(const key of Object.keys(path)){
+  const permissions={...initial.permissions,[key]:false};
+  assert.equal((await change(permissions)).status,200);
+  assert.deepEqual((await settings()).members[0].permissions,permissions);
+  const s=await (await call(e,'/api/session',{user:'member'})).json();
+  assert.equal(s.login,'approved');assert.equal(s.capabilities.ai,key!=='qwen');
+  assert.equal(s.architectureAvailable,false);assert.equal(s.capabilities.manage,false);
+  assert.equal((await check(key)).status,403);
+  if(key!=='scripts')assert.equal((await check('scripts')).status,200);
+ }
+ const none=Object.fromEntries(Object.keys(path).map(key=>[key,false]));
+ assert.equal((await change(none)).status,200);
+ for(const key of Object.keys(path))assert.equal((await check(key)).status,403);
+ assert.equal((await change(initial.permissions)).status,200);
+ assert.equal((await check('scripts')).status,200);
+ assert.equal((await call(e,'/api/studio-architecture',{user:'member'})).status,403);
+ assert.equal((await call(e,'/api/access',{method:'POST',user:'owner',body:{action:'revoke',id:memberId}})).status,200);
+ assert.equal((await change(none)).status,409);
+ await e.SESSIONS.put('studio:ai-member:'+memberId,JSON.stringify({id:memberId,login:'approved',generation:'new'}));
+ assert.equal((await change(none)).status,409);
+ assert.equal((await check('scripts')).status,200);
 });

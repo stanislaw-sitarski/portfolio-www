@@ -32,6 +32,7 @@ body{background:var(--base);font-size:13px;color:rgb(226,229,235)}header{backgro
 @media(max-width:320px){.quota-layout{grid-template-columns:minmax(0,1fr);justify-items:center}.quota-layout>div:nth-child(2){width:100%;text-align:center}}
 .quota-stats{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;font-size:13px}.quota-stats span{color:rgb(148,163,184)}.quota-stats strong{font-size:13px!important;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}#aiUsage{margin:8px 0 12px} @media(max-width:480px){.quota-stats,.quota-stats strong{font-size:11px!important}.quota-stats{gap:6px}}
 [hidden]{display:none!important}.access-manager form{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:12px 0}.access-manager form label{flex:1 1 200px}.access-manager .member-row{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.access-manager .member-row button{flex:none}
+.member-permissions{min-width:0}.member-permissions form{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.member-permissions legend{overflow-wrap:anywhere;max-width:100%}
 .guest-permissions{margin:12px 0;padding:12px;border:1px solid var(--theme-border,var(--line));border-radius:8px}
 .account-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .account-tabs button{min-height:44px;white-space:normal;text-align:left}
@@ -142,7 +143,7 @@ html.lesson-embed main{display:block;padding:8px}html.lesson-embed main>section{
     <p id="ownerEditorStatus" role="status"></p>
   </fieldset>
 </div>
-<div id="accessManager" class="access-manager" role="tabpanel" aria-labelledby="accountTabAccess" tabindex="0" hidden><h3>Zarządzanie dostępem do AI</h3><p>Zaakceptowane konta GitHub mogą używać Qwen AI i modułów JavaScript w Marketplace. Publikowanie, prywatny most ChatGPT i statystyki konta pozostają tylko dla właściciela.</p><form id="approveMember"><label>Login GitHub <input id="memberLogin" type="text" maxlength="39" required autocomplete="off" placeholder="np. nazwa-konta"></label><button type="submit">Zaakceptuj konto</button></form><form id="newInvite"><label>Login GitHub do jednorazowego zaproszenia <input id="inviteLogin" type="text" maxlength="39" required autocomplete="off"></label><button type="submit">Utwórz link</button></form>
+<div id="accessManager" class="access-manager" role="tabpanel" aria-labelledby="accountTabAccess" tabindex="0" hidden><h3>Zarządzanie dostępem do AI</h3><p>Dla każdego zaakceptowanego konta GitHub możesz osobno ustawić Qwen, moduły JavaScript, motywy i warsztat. Architektura nadal ma odrębne zasady dostępu. Publikowanie, prywatny most ChatGPT i statystyki konta pozostają tylko dla właściciela.</p><form id="approveMember"><label>Login GitHub <input id="memberLogin" type="text" maxlength="39" required autocomplete="off" placeholder="np. nazwa-konta"></label><button type="submit">Zaakceptuj konto</button></form><form id="newInvite"><label>Login GitHub do jednorazowego zaproszenia <input id="inviteLogin" type="text" maxlength="39" required autocomplete="off"></label><button type="submit">Utwórz link</button></form>
 <div id="inviteLinkBox" hidden><label>Link dla tej osoby <input id="inviteLinkUrl" type="url" readonly></label><button type="button" id="copyInviteLink">Kopiuj link</button></div>
 <p id="membersStatus" role="status"></p><div id="memberList" aria-label="Zaakceptowane konta"></div>
 <h3>Motywy indywidualne</h3>
@@ -234,7 +235,7 @@ $('selected').onchange=loadProps;$('apply').onclick=()=>edit(el=>{if($('content'
 $('html').oninput=$('css').oninput=refresh;
 const studioOrigin='https://portfolio-www.stachu-sitarski.workers.dev';
 const hosted=location.origin===studioOrigin&&location.pathname==='/studio/';
-let capabilities={ai:false,publish:false,manage:false,bridge:false,usage:false}, studioLogin=null;
+let capabilities={ai:false,publish:false,manage:false,bridge:false,usage:false}, studioLogin=null, scriptModulesEnabled=false;
 let scriptsPending=false;
 function resetScriptMarket(){
  const panel=$('scriptMarket');
@@ -243,7 +244,7 @@ function resetScriptMarket(){
  $('retryScripts').hidden=true;
 }
 async function loadScriptMarket(){
- if(!hosted||!capabilities.ai||!$('scriptMarket').open||scriptsPending)return;
+ if(!hosted||!scriptModulesEnabled||!$('scriptMarket').open||scriptsPending)return;
  scriptsPending=true;$('retryScripts').hidden=true;$('scriptCatalog').replaceChildren();
  $('scriptMarketStatus').textContent='Pobieranie modułów…';
  try{
@@ -252,7 +253,7 @@ async function loadScriptMarket(){
   if(!response.ok)throw Error();
   const data=await response.json();
   if(!Array.isArray(data.modules)||!data.modules.length)throw Error();
-  if(!capabilities.ai||!$('scriptMarket').open)return;
+  if(!scriptModulesEnabled||!$('scriptMarket').open)return;
   for(const entry of data.modules){
    const card=document.createElement('article');card.className='card';
    const title=document.createElement('h3');title.textContent=entry.name;
@@ -260,7 +261,7 @@ async function loadScriptMarket(){
    const button=document.createElement('button');button.type='button';button.textContent='Wstaw do HTML';
    button.setAttribute('aria-label','Wstaw do HTML: '+entry.name);
    button.onclick=()=>{
-    if(!capabilities.ai||$('scriptMarket').hidden)return;
+    if(!scriptModulesEnabled||$('scriptMarket').hidden)return;
     const field=$('html');
     field.value+='\n'+entry.html+'\n';
     refresh();syncElements();page('code');field.focus();
@@ -270,7 +271,7 @@ async function loadScriptMarket(){
   }
   $('scriptMarketStatus').textContent='';
  }catch{
-  if(capabilities.ai&&$('scriptMarket').open){$('scriptMarketStatus').textContent='Nie udało się pobrać modułów.';$('retryScripts').hidden=false;}
+  if(scriptModulesEnabled&&$('scriptMarket').open){$('scriptMarketStatus').textContent='Nie udało się pobrać modułów.';$('retryScripts').hidden=false;}
  }finally{scriptsPending=false;}
 }
 $('scriptMarket').addEventListener('toggle',()=>{
@@ -408,7 +409,8 @@ $('ownerEditorReset').addEventListener('click',()=>saveOwnerEditor(true));
 function applyStudioAccess(d){
  const invited=d?.guest===true;const raw=d?.capabilities;const oldOwner=d?.login==='stanislaw-sitarski'&&!raw;
  for(const key of Object.keys(capabilities))capabilities[key]=raw?.[key]===true||oldOwner;
- studioLogin=(invited||capabilities.ai)&&typeof d?.login==='string'?d.login:null;
+ studioLogin=typeof d?.login==='string'?d.login:null;
+ scriptModulesEnabled=Boolean(studioLogin&&!invited&&(capabilities.manage||(d.memberPermissions?d.memberPermissions.scripts===true:capabilities.ai)));
  const canOpenArchitecture=d?.architectureAvailable===true;
  const htmlMode=new URLSearchParams(location.search).get('lang')==='html';
  architectureElements().forEach(el=>{el.hidden=htmlMode||!hosted||!(canOpenArchitecture||architecturePublic);});
@@ -419,7 +421,7 @@ function applyStudioAccess(d){
  $('publish').hidden=!capabilities.publish;$('publish').disabled=!capabilities.publish;
  $('enablePublish').hidden=!capabilities.manage||capabilities.publish;
  $('privateAi').hidden=!capabilities.ai;$('aiLocked').hidden=capabilities.ai;
- if(hosted&&studioLogin&&!invited)$('scriptMarket').hidden=false;else resetScriptMarket();
+ if(hosted&&scriptModulesEnabled)$('scriptMarket').hidden=false;else resetScriptMarket();
  $('ownerQuota').hidden=!capabilities.usage;$('ownerBridge').hidden=!capabilities.bridge;
  $('accountSettingsButton').hidden=!capabilities.manage;
  $('accountLogin').textContent=capabilities.manage?studioLogin:'';
@@ -430,7 +432,7 @@ function applyStudioAccess(d){
   else $('status').textContent='Zarządzanie dostępem jest dostępne tylko po zalogowaniu na konto właściciela.';
  }
  $('ownerHubActions').hidden=!capabilities.manage;$('ownerDevicePanel').hidden=!capabilities.manage;
- $('memberProfileLink').hidden=!capabilities.ai||capabilities.manage||invited;
+ $('memberProfileLink').hidden=!studioLogin||capabilities.manage||invited;
  $('architectureCoach').hidden=!capabilities.ai||d?.architectureProject!==true;
  $('archNavQwen').hidden=!architectureWorkspace||$('architectureCoach').hidden;
  qwenConversation();
@@ -466,7 +468,29 @@ async function viewMembers(){
    const row=document.createElement('div'),label=document.createElement('span'),remove=document.createElement('button');
    row.className='member-row';label.textContent=member.login;remove.type='button';remove.textContent='Odbierz dostęp';remove.setAttribute('aria-label','Odbierz dostęp: '+member.login);
    remove.onclick=async()=>{if(!confirm('Odebrać dostęp do AI kontu '+member.login+'?'))return;remove.disabled=true;try{await editMembers({action:'revoke',id:member.id});messageMembers('Odebrano dostęp: '+member.login);await viewMembers()}catch(e){messageMembers(e.message);remove.disabled=false}};
-   row.append(label,remove);list.append(row)
+    row.append(label,remove);
+    if(!member.permissions){list.append(row);continue;}
+    const panel=document.createElement('fieldset'),legend=document.createElement('legend'),form=document.createElement('form');
+    panel.className='guest-permissions member-permissions';
+    legend.textContent='Uprawnienia: '+member.login;
+    panel.append(legend,row,form);
+    const fields={};
+    for(const [key,name] of [['qwen','Qwen'],['scripts','Moduły JavaScript'],['themes','Motywy'],['workshop','Prywatny warsztat']]){
+      const label=document.createElement('label'),input=document.createElement('input');
+      input.type='checkbox';input.checked=member.permissions[key]===true;fields[key]=input;
+      label.append(input,document.createTextNode(' '+name));form.append(label);
+    }
+    const save=document.createElement('button');save.type='submit';save.textContent='Zapisz uprawnienia';form.append(save);
+    form.onsubmit=async e=>{
+      e.preventDefault();save.disabled=true;remove.disabled=true;for(const field of Object.values(fields))field.disabled=true;
+      try{
+       const permissions=Object.fromEntries(Object.entries(fields).map(([key,v])=>[key,v.checked]));
+       await editMembers({action:'permissions',id:member.id,version:member.version,permissions});
+       messageMembers('Zapisano uprawnienia: '+member.login);
+      }catch(err){messageMembers(err.message);}
+      finally{save.disabled=false;remove.disabled=false;for(const field of Object.values(fields))field.disabled=false;}
+    };
+    list.append(panel);
   }
   if(d.hasMore)messageMembers('Widoczna jest pierwsza setka zatwierdzonych kont.');
  }catch(e){messageMembers(e.message)}
@@ -556,7 +580,7 @@ async function viewOwnerDevices(removed=false){
 $('refreshOwnerDevices').onclick=()=>viewOwnerDevices();
 let memberPairTimer;
 $('memberPairCode').onclick=async()=>{
- if(!hosted||!capabilities.ai||capabilities.manage)return;
+ if(!hosted||!studioLogin||capabilities.manage)return;
  const b=$('memberPairCode');b.disabled=true;clearTimeout(memberPairTimer);
  $('memberPairOutput').hidden=true;$('openMemberCourse').hidden=true;
  try{
@@ -723,7 +747,7 @@ function studioLanding(){
  if(state||location.hash==='#moj-profil'){
   history.replaceState(null,'','/studio/');
   const messages={accepted:'Dostęp do Qwen jest aktywny. Na drugim urządzeniu zaloguj się tym samym kontem GitHub.',invalid:'Link nie pasuje do tego konta, wygasł albo został już użyty. Jeśli nie masz dostępu, poproś o nowy link.','wrong-account':'To zaproszenie nie jest dla konta właściciela.',full:'Lista kont zaufanych jest pełna.',unavailable:'Nie udało się sprawdzić zaproszenia. Spróbuj później.'};
-  if(!state){$('studioInviteStatus').textContent='Profil zaufany · zaloguj się na zaakceptowane konto, aby zobaczyć opcje synchronizacji.';$('invitePairNext').hidden=!capabilities.ai||capabilities.manage;page('studioInvite');return;}
+  if(!state){$('studioInviteStatus').textContent='Profil zaufany · zaloguj się na zaakceptowane konto, aby zobaczyć opcje synchronizacji.';$('invitePairNext').hidden=!studioLogin||capabilities.manage;page('studioInvite');return;}
   const known=Object.hasOwn(messages,state);if(!known)return;
   $('studioInviteStatus').textContent=messages[state];$('invitePairNext').hidden=state!=='accepted';
   page('studioInvite');return;

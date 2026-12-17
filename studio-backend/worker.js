@@ -43,15 +43,46 @@ const loginPattern=/^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/i;
 const isGitHubId=id=>Number.isSafeInteger(id)&&id>0;
 const isOwner=s=>Boolean(s&&s.login===owner&&(s.id===ownerId||s.id===undefined));
 const memberKey=id=>'studio:ai-member:'+id;
-const themeMember=async(env,id)=>isGitHubId(id)&&(id===ownerId||(await env.SESSIONS.get(memberKey(id),{type:'json'}))?.id===id);
+const memberDefaults=Object.freeze({qwen:true,scripts:true,themes:true,workshop:true});
+const memberFields=Object.keys(memberDefaults);
+const readMember=async(env,id)=>{
+ if(!isGitHubId(id)||id===ownerId)return null;
+ const row=await env.SESSIONS.get(memberKey(id),{type:'json'});
+ return row?.id===id&&typeof row.login==='string'?row:null;
+};
+const membershipVersion=row=>row.generation||'legacy';
+const memberPermissionKey=row=>'studio:github-permissions:'+row.id+':'+membershipVersion(row);
+function validMemberPermissions(value){
+ return value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length===memberFields.length
+  &&memberFields.every(key=>Object.hasOwn(value,key)&&typeof value[key]==='boolean');
+}
+async function memberPermissions(env,row){
+ const val=await env.SESSIONS.get(memberPermissionKey(row),{type:'json'});
+ if(val===null)return memberDefaults;
+ if(!validMemberPermissions(val))throw Error('Invalid Studio member permissions');
+ return val;
+}
+async function saveApprovedMember(env,profile){
+ const current=await readMember(env,profile.id);
+ if(current?.login===profile.login)return {id:current.id,login:current.login};
+ const member={id:profile.id,login:profile.login,generation:current?membershipVersion(current):crypto.randomUUID()};
+ await env.SESSIONS.put(memberKey(profile.id),JSON.stringify(member));
+ return {id:member.id,login:member.login};
+}
+const themeMember=async(env,id)=>{
+ if(id===ownerId)return true;
+ const row=await readMember(env,id);
+ return Boolean(row&&(await memberPermissions(env,row)).themes);
+};
 const themeRedirect=(location)=>new Response(null,{status:303,headers:{Location:location,'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
 
 function sessionCookie(sid){return typeof sid==='string'&&/^[a-f0-9-]{72}$/i.test(sid)}
 async function getStudioSession(env,c){return sessionCookie(c.studio_session)?await env.SESSIONS.get('session:'+c.studio_session,{type:'json'}):null}
 async function resolveStudioAccess(env,session){
  const ownerAccess=isOwner(session);
- const member=ownerAccess||!isGitHubId(session?.id)?null:await env.SESSIONS.get(memberKey(session.id),{type:'json'});
- return {ai:ownerAccess||member?.id===session?.id&&isGitHubId(session?.id),publish:ownerAccess&&typeof session.token==='string'&&Boolean(session.token),manage:ownerAccess,bridge:ownerAccess,usage:ownerAccess};
+ const member=ownerAccess?null:await readMember(env,session?.id);
+ const permissions=member?await memberPermissions(env,member):null;
+ return {trusted:ownerAccess||Boolean(member),permissions,ai:ownerAccess||permissions?.qwen===true,publish:ownerAccess&&typeof session.token==='string'&&Boolean(session.token),manage:ownerAccess,bridge:ownerAccess,usage:ownerAccess};
 }
 function loginError(){return new Response(null,{status:303,headers:{Location:'/studio/?auth=denied','Cache-Control':'no-store','Set-Cookie':cookie('oauth_state','',0)}})}
 async function manageStudioMembers(req,env,session,origin){
@@ -59,11 +90,21 @@ async function manageStudioMembers(req,env,session,origin){
  if(req.method==='GET'){
   const page=await env.SESSIONS.list({prefix:'studio:ai-member:',limit:100});
   const rows=(await Promise.all(page.keys.map(x=>env.SESSIONS.get(x.name,{type:'json'})))).filter(x=>isGitHubId(x?.id)&&typeof x.login==='string');
-  rows.sort((a,b)=>a.login.localeCompare(b.login));return json({members:rows,hasMore:!page.list_complete});
+  rows.sort((a,b)=>a.login.localeCompare(b.login));
+   const members=await Promise.all(rows.map(async row=>({id:row.id,login:row.login,version:membershipVersion(row),permissions:await memberPermissions(env,row)})));
+   return json({members,hasMore:!page.list_complete});
  }
  if(req.method!=='POST'||req.headers.get('Origin')!==origin)return json({error:'Niedozwolone żądanie'},403);
  let data;try{const raw=await req.text();if(raw.length>1024)throw Error();data=JSON.parse(raw)}catch{return json({error:'Niepoprawne dane'},400)}
- if(data?.action==='revoke'){
+ if(data?.action==='permissions'){
+   if(session.id!==ownerId)return json({error:'Zaloguj się ponownie jako właściciel.'},403);
+   if(!isGitHubId(data.id)||data.id===ownerId||!validMemberPermissions(data.permissions))return json({error:'Nieprawidłowe konto lub uprawnienia.'},400);
+   const member=await readMember(env,data.id);
+   if(!member||data.version!==membershipVersion(member))return json({error:'Lista kont się zmieniła. Otwórz ponownie Zarządzanie dostępem.'},409);
+   await env.SESSIONS.put(memberPermissionKey(member),JSON.stringify(data.permissions));
+   return json({ok:true});
+  }
+  if(data?.action==='revoke'){
   if(!isGitHubId(data.id)||data.id===ownerId)return json({error:'Nieprawidłowe konto'},400);
   await env.SESSIONS.delete(memberKey(data.id));
   if(env.PROGRESS_SYNC){
@@ -100,7 +141,7 @@ async function manageStudioMembers(req,env,session,origin){
   const url=new URL('/studio/',origin);url.hash='invite='+d.token;
   return json({inviteUrl:url.href,expires:d.expires},201);
  }
- const member={id:profile.id,login:profile.login};await env.SESSIONS.put(memberKey(profile.id),JSON.stringify(member));
+ const member=await saveApprovedMember(env,profile);
  return json({member},201);
 }
 
@@ -187,7 +228,7 @@ const studioFiles = {
 if(Object.hasOwn(studioFiles,p)){
  if(req.method!=='GET'&&req.method!=='HEAD')return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
  // Version the public origin cache key so new theme code and CSS arrive together.
- const rev=p==='/studio/'?'?rev=owner-editor-view-v1':p==='/studio/qwen-chat.js'?'?rev=qwen-profile-history-v1':['/studio/cpp.html','/studio/cpp-ui.mjs'].includes(p)?'?rev=qwen-profile-history-v1':p==='/studio/cpp-modules.mjs'?'?rev=cpp-functions-v2':p==='/studio/cpp.css'?'?rev=studio-owner-labels-v1':p==='/assets/theme-market.js'||p==='/assets/theme-market.css'?'?rev=private-blueprint-bg-v2':p==='/studio/workshop.mjs'||p==='/studio/project-review.mjs'||p==='/studio/workshop.css'?'?rev=studio-workshop-v2':'';
+ const rev=p==='/studio/'?'?rev=github-member-permissions-v1':p==='/studio/qwen-chat.js'?'?rev=qwen-profile-history-v1':['/studio/cpp.html','/studio/cpp-ui.mjs'].includes(p)?'?rev=github-member-permissions-v1':p==='/studio/cpp-modules.mjs'?'?rev=cpp-functions-v2':p==='/studio/cpp.css'?'?rev=studio-owner-labels-v1':p==='/assets/theme-market.js'||p==='/assets/theme-market.css'?'?rev=private-blueprint-bg-v2':p==='/studio/workshop.mjs'||p==='/studio/project-review.mjs'||p==='/studio/workshop.css'?'?rev=studio-workshop-v2':'';
  const r=await fetch('https://stanislaw-sitarski.github.io'+p+rev,{method:req.method});
  return new Response(req.method==='HEAD'?null:r.body,{status:r.status,headers:{'Content-Type':studioFiles[p]+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 }
@@ -240,8 +281,8 @@ if(p==='/auth/callback'&&req.method==='GET'){
    if(members.keys.length>=100&&!members.keys.some(x=>x.name===memberKey(profile.id)))return inviteResult('full');
    const claim=await studioProgressAction(env,'invite',{action:'consume',target:profile.id,token:flow.invite});
    if(!claim.ok)return inviteResult(claim.status===404?'invalid':'unavailable');
-   await env.SESSIONS.put(memberKey(profile.id),JSON.stringify({id:profile.id,login:profile.login}));
- }else if(!ownerLogin&&!((await resolveStudioAccess(env,profile)).ai)){
+   await saveApprovedMember(env,profile);
+ }else if(!ownerLogin&&!(flow.theme?await themeMember(env,profile.id):await readMember(env,profile.id))){
   if(flow.theme)return new Response(null,{status:303,headers:{Location:'https://stanislaw-sitarski.github.io/#theme-connect=error','Cache-Control':'no-store','Referrer-Policy':'no-referrer','Set-Cookie':cookie('oauth_state','',0)}});
   return loginError();
  }
@@ -331,12 +372,12 @@ const guestArchitecture=isArchitectureInvite(env,guest);
 if(guest)guest.architectureCoach=guestArchitecture&&guest.permissions?.coach===true&&guest.permissions?.qwen===true;
 const archProjectAllowed=ownerArchitecture||guest?.architectureCoach===true;
 const session=githubSession||guest;
-const caps=guest?{ai:guest.permissions?.qwen===true,architecture:guestArchitecture,publish:false,manage:false,bridge:false,usage:false}:await resolveStudioAccess(env,session);
+const {trusted,permissions,...caps}=guest?{ai:guest.permissions?.qwen===true,architecture:guestArchitecture,publish:false,manage:false,bridge:false,usage:false}:await resolveStudioAccess(env,session);
 const qwenHistoryPrincipal=caps.ai===true&&isGitHubId(session?.id)
  ? githubSession?'github:'+session.id:guest?.historyProfile?'invite:'+session.id:null
  :null;
 if(p==='/api/qwen-history')return qwenHistoryEndpoint(req,env,qwenHistoryPrincipal,u.origin,archProjectAllowed);
-if(p==='/api/session'&&req.method==='GET')return json({login:(caps.ai||guest)?session.login:null,capabilities:caps,architectureAvailable:ownerArchitecture||guestArchitecture,architectureProject:archProjectAllowed,...(guest?{guest:true,architectureCoach:guest.architectureCoach}: {})});
+if(p==='/api/session'&&req.method==='GET')return json({login:(trusted||guest)?session.login:null,capabilities:caps,...(permissions?{memberPermissions:permissions}:{}),architectureAvailable:ownerArchitecture||guestArchitecture,architectureProject:archProjectAllowed,...(guest?{guest:true,architectureCoach:guest.architectureCoach}: {})});
 if(p==='/api/logout'&&req.method==='POST'&&req.headers.get('Origin')===u.origin){
  if(githubSession)await env.SESSIONS.delete('session:'+c.studio_session);
  if(guest){const out=await guestInviteAction(env,{action:'logout',secret:guestCookie});if(!out.ok)return out;}
@@ -348,7 +389,10 @@ const guestRouteScopes=new Map([['/api/studio-architecture','architecture'],['/a
  ['/api/studio-workshop','workshop'],['/api/studio-theme','themes'],['/api/ai','qwen']]);
 if(guest&&guest.permissions?.[guestRouteScopes.get(p)]!==true)return json({error:'Zaproszenie nie daje dostępu do tej funkcji.'},403);
 if(!session)return json({error:'Zaloguj się przez GitHub.'},401);
-if(!guest&&!caps.ai)return json({error:'To konto nie ma dostępu do funkcji prywatnych Studio.'},403);
+if(!guest&&!trusted)return json({error:'To konto nie ma dostępu do funkcji prywatnych Studio.'},403);
+const memberRouteScopes=new Map([['/api/studio-script-modules','scripts'],['/api/studio-workshop','workshop'],['/api/studio-theme','themes'],['/api/ai','qwen']]);
+const memberScope=memberRouteScopes.get(p);
+if(permissions&&memberScope&&permissions[memberScope]!==true)return json({error:'Właściciel nie udostępnia tej funkcji temu kontu.'},403);
 if(architecturePath)return ownerArchitecture||guestArchitecture?serveArchitecture():json({error:'Ten profil nie ma dostępu do Architektury.'},403);
 if(p==='/api/studio-script-modules'){
  if(req.method!=='GET')return new Response(null,{status:405,headers:{Allow:'GET','Cache-Control':'no-store'}});

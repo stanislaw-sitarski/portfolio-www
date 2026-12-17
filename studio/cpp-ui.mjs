@@ -191,7 +191,7 @@ async function checkAi(){
   get('/api/studio-architecture-access',{signal:AbortSignal.timeout(6000)}).then(v=>{
    if(v.public===true)document.querySelector('[data-studio-architecture-link]').hidden=false;
   }).catch(()=>{});
-  try{const s=await get('/api/session',{signal:AbortSignal.timeout(8000)});if(s.guest?s.capabilities?.architecture:s.capabilities?.ai)document.querySelector('[data-studio-architecture-link]').hidden=false;if(s.capabilities?.ai){$('locked').hidden=true;$('loginLink').hidden=true;$('aiControls').hidden=false;}}catch{}
+  try{const s=await get('/api/session',{signal:AbortSignal.timeout(8000)});if(s.architectureAvailable===true)document.querySelector('[data-studio-architecture-link]').hidden=false;if(s.capabilities?.ai){$('locked').hidden=true;$('loginLink').hidden=true;$('aiControls').hidden=false;}}catch{}
 }
 let qwenChat=null;
 function qwenConversation(){
