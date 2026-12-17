@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pl"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>Pikes Peak 2D · S8t1a3</title>
 <style>
@@ -26,8 +26,9 @@ button{color:var(--text);background:#253d54;border:1px solid #536e88;border-radi
 button:disabled{opacity:.55;cursor:not-allowed}
 button:focus-visible,a:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
 #start{color:#102b26;background:var(--accent);border-color:var(--accent)}
-.drive{touch-action:none;user-select:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
-.drive button{padding:9px 3px;font-size:clamp(.78rem,3.8vw,1rem);touch-action:none}
+.drive{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.drive-group{display:contents}
+.drive button{-webkit-tap-highlight-color:transparent;padding:9px 3px;font-size:clamp(.78rem,3.8vw,1rem);touch-action:none}
 .drive button[aria-pressed=true]{color:#102b26;background:var(--accent);border-color:var(--accent)}
 kbd{font:inherit;font-weight:750;color:var(--text)}
 small{color:var(--muted);display:block}
@@ -38,6 +39,18 @@ small{color:var(--muted);display:block}
 .drive-feedback[data-warning=true]{color:#ffdc94;font-weight:650}
 .sources{margin-top:12px;line-height:1.55}.sources a{color:var(--accent)}
 @media(max-width:440px){.hud{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (pointer:coarse) {
+ .drive{grid-template-columns:1fr 1fr;column-gap:clamp(18px,7vw,72px)}
+ .drive-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .drive button{min-height:60px;font-size:clamp(.78rem,3.8vw,1.08rem)}
+ body[data-drive-docked=true] main{padding-bottom:calc(94px + env(safe-area-inset-bottom))}
+ body[data-drive-docked=true] .drive{
+  position:fixed;inset:auto 0 0;z-index:20;margin:0;
+  padding:8px max(12px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  background:#0b1521f0;border-top:1px solid var(--edge);
+ }
+ body[data-drive-docked=true] canvas{max-height:min(58svh,calc(100svh - 176px))}
+}
 </style>
 <meta name="robots" content="noindex"><script defer src="../../assets/arcade-discovery.js"></script>
 </head><body data-arcade-game="true">
@@ -58,12 +71,12 @@ small{color:var(--muted);display:block}
 <button id="start" type="button">Start</button><button id="pause" type="button" disabled>Pauza</button><button id="reset" type="button">Od nowa</button>
 </div>
 <div class="drive" aria-label="Sterowanie jazdą">
- <button data-drive="left" type="button" aria-pressed="false">← Lewo</button>
- <button data-drive="right" type="button" aria-pressed="false">Prawo →</button>
- <button data-drive="up" type="button" aria-pressed="false">↑ Gaz</button>
- <button data-drive="down" type="button" aria-pressed="false">↓ Hamulec</button>
+ <div class="drive-group" role="group" aria-label="Kierownica"><button data-drive="left" type="button" aria-pressed="false">← Lewo</button>
+ <button data-drive="right" type="button" aria-pressed="false">Prawo →</button></div>
+ <div class="drive-group" role="group" aria-label="Pedały"><button data-drive="down" type="button" aria-pressed="false">↓ Hamulec</button>
+ <button data-drive="up" type="button" aria-pressed="false">↑ Gaz</button></div>
 </div>
-<small><kbd>Strzałki</kbd> lub <kbd>WASD</kbd> sterują autem. Na ekranie przytrzymaj przyciski. <kbd>Esc</kbd> włącza lub wyłącza pauzę.</small>
+<small><kbd>Strzałki</kbd> lub <kbd>WASD</kbd> sterują autem. Na telefonie przytrzymaj gaz po prawej i skręcaj drugim palcem po lewej. <kbd>Esc</kbd> włącza lub wyłącza pauzę.</small>
 <small class="sources">Przebieg drogi: <a href="https://www.openstreetmap.org/relation/21180239">© OpenStreetMap contributors</a> (<a href="https://www.openstreetmap.org/copyright">ODbL</a>). Wysokości: <a href="https://www.usgs.gov/3d-elevation-program/about-3dep-products-services">USGS 3DEP</a>. Długość: <a href="https://ppihc.org/about/">PPIHC</a>. Długość dopasowana do danych wyścigu; szerokość drogi i fizyka uproszczone do gry.</small>
 <noscript><p>Włącz JavaScript, aby uruchomić grę.</p></noscript>
 </main>
@@ -85,7 +98,7 @@ const recordKey=()=> 's8-pikes-osm-record-v2-'+mode.value;
 const fmtInt=new Intl.NumberFormat('pl-PL',{maximumFractionDigits:0});
 const fmtTime=new Intl.NumberFormat('pl-PL',{minimumFractionDigits:1,maximumFractionDigits:1});
 const formatTime=t=>fmtTime.format(t)+' s';
-const controls=[...document.querySelectorAll('[data-drive]')], keyboard=new Set(), pointers=new Map();
+const controls=[...document.querySelectorAll('[data-drive]')], keyboard=new Set(), pointers=new Map(), touches=new Map();
 const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};
 let progress=0, offset=0, speed=0, turns=0, direction=0, recovery=0, strikes=0, elapsed=0, state='ready', last=0, raf=0, renderedAt=-1, lastAnnouncement=-1;
 let record=Infinity;
@@ -127,7 +140,7 @@ function loseRoad(){
  const rewind=Math.max(startAt(),progress-9);
  reposition(rewind);
  strikes++;elapsed+=3;recovery=1.1;
- clearControls();setStatus('Wypadłeś z drogi. +3 s. Zwolnij przed zakrętem.');
+ keyboard.clear();pointers.clear();showControl();setStatus('Wypadłeś z drogi. +3 s. Zwolnij przed zakrętem.');
 }
 function physics(dt,steer,accelerating,braking){
  if(recovery>0){recovery=Math.max(0,recovery-dt);return;}
@@ -153,13 +166,14 @@ function physics(dt,steer,accelerating,braking){
  if(Math.abs(offset)>half+9 || (Math.abs(diff)>2.35&&speed>3))loseRoad();
 }
 
-function held(k){return keyboard.has(k)||[...pointers.values()].includes(k)}
+function held(k){return keyboard.has(k)||[...pointers.values(),...touches.values()].includes(k)}
 function showControl(){
  for(const b of controls)b.setAttribute('aria-pressed',String(held(b.dataset.drive)));
 }
-function clearControls(){keyboard.clear();pointers.clear();showControl()}
+function clearControls(){keyboard.clear();pointers.clear();touches.clear();showControl()}
 function setStatus(text){byId('status').textContent=text}
 function updateButtons(){
+ document.body.dataset.driveDocked=String(state==='racing'||state==='paused');
  byId('start').disabled=state==='racing'||state==='paused';
  mode.disabled=byId('start').disabled;
  byId('start').textContent=state==='finished'?'Jedź ponownie':'Start';
@@ -176,7 +190,9 @@ function reset(){
 function start(){
  if(state==='racing'||state==='paused')return;
  if(state==='finished')reset();
- state='racing';last=0;setStatus('Przejazd trwa.');updateButtons();raf=requestAnimationFrame(frame);
+ state='racing';last=0;setStatus('Przejazd trwa.');updateButtons();
+ if(window.matchMedia?.('(pointer:coarse)').matches)view.scrollIntoView({block:'center',behavior:'instant'});
+ raf=requestAnimationFrame(frame);
 }
 function togglePause(){
  if(state==='racing'){
@@ -288,13 +304,39 @@ function draw(){
   ctx.fillText(state==='paused'?'PAUZA':'META · '+formatTime(elapsed),W/2,H/2+11);
  }
 }
+const drive=controls[0]?.closest('.drive');
+if(drive){
+ drive.addEventListener('touchstart',e=>{
+  if(state!=='racing')return;
+  let handled=false;
+  for(const finger of e.changedTouches){
+   const b=finger.target.closest?.('[data-drive]');
+   if(!b||!drive.contains(b))continue;
+   touches.set(finger.identifier,b.dataset.drive);handled=true;
+  }
+  if(handled){if(e.cancelable)e.preventDefault();showControl();}
+ },{passive:false});
+ drive.addEventListener('touchmove',e=>{
+  if(touches.size&&e.cancelable)e.preventDefault();
+ },{passive:false});
+ const finishTouches=e=>{
+  let changed=false;
+  for(const t of e.changedTouches)changed=touches.delete(t.identifier)||changed;
+  if(changed)showControl();
+ };
+ for(const name of ['touchend','touchcancel'])window.addEventListener(name,finishTouches,{capture:true,passive:true});
+ drive.addEventListener('contextmenu',e=>e.preventDefault());
+}
+const touchEvents='ontouchstart' in window || typeof window.TouchEvent==='function';
+function releasePointer(e){if(pointers.delete(e.pointerId))showControl();}
+for(const name of ['pointerup','pointercancel'])window.addEventListener(name,releasePointer,true);
 for(const b of controls){
  b.addEventListener('pointerdown',e=>{
-  if(e.button!==0||state!=='racing')return;
-  e.preventDefault();b.setPointerCapture(e.pointerId);pointers.set(e.pointerId,b.dataset.drive);showControl();
+  if((e.pointerType==='touch'&&touchEvents)||e.button!==0||state!=='racing')return;
+  e.preventDefault();pointers.set(e.pointerId,b.dataset.drive);showControl();
+  try{b.setPointerCapture(e.pointerId);}catch{}
  });
- function release(e){pointers.delete(e.pointerId);showControl()}
- for(const type of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(type,release);
+ b.addEventListener('lostpointercapture',releasePointer);
  // Keyboard activation of an on-screen button should also drive.
  b.addEventListener('keydown',e=>{if(state==='racing'&&(e.key===' '||e.key==='Enter')){e.preventDefault();keyboard.add(b.dataset.drive);showControl();}});
  b.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();keyboard.delete(b.dataset.drive);showControl();}});
