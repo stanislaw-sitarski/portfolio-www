@@ -8,8 +8,10 @@
     return;
   }
   const W = c.width, H = c.height;
-  const ortho=new Image();ortho.decoding='async';ortho.src='./epwa-geoportal.webp';
-  const overview=new Image();overview.decoding='async';overview.src='./epwa-overview.webp';
+  const ortho=new Image();ortho.decoding='async';ortho.src='./epwa-geoportal-hd.webp';
+  ortho.addEventListener('error',()=>{if(!ortho.src.endsWith('/epwa-geoportal.webp'))ortho.src='./epwa-geoportal.webp';});
+  const overview=new Image();overview.decoding='async';overview.src='./epwa-overview-hd.webp';
+  overview.addEventListener('error',()=>{if(!overview.src.endsWith('/epwa-overview.webp'))overview.src='./epwa-overview.webp';});
   for(const image of [ortho,overview])image.addEventListener('load',()=>{if(mode!=='running') draw();});
 
   const keys = new Map([['ArrowLeft','left'],['a','left'],['ArrowRight','right'],['d','right'],['ArrowUp','slow'],['w','slow']]);
