@@ -42,7 +42,7 @@ small{color:var(--muted);display:block}
  <div><span>Prędkość</span><strong id="speed">0 km/h</strong></div>
  <div><span>Do mety</span><strong id="distance">1 800 m</strong></div>
 </div>
-<canvas id="road" width="700" height="440" role="img" aria-label="Widok z góry na krętą trasę i pomarańczowy samochód. Cel: dojedź do mety.">Widok na krętą trasę Pikes Peak.</canvas>
+<canvas id="road" width="700" height="440" role="img" aria-label="Kamera pionowo z góry podąża za autem. Cel: dojedź krętą trasą do mety.">Widok na krętą trasę Pikes Peak.</canvas>
 <p id="status" class="status" role="status">Gotowy do startu. Próba ma 1,8 km.</p>
 <div class="toolbar" aria-label="Zarządzanie przejazdem">
 <button id="start" type="button">Start</button><button id="pause" type="button" disabled>Pauza</button><button id="reset" type="button">Od nowa</button>
@@ -60,7 +60,7 @@ small{color:var(--muted);display:block}
 'use strict';
 const byId=id=>document.getElementById(id);
 const view=byId('road'), ctx=view.getContext('2d');
-const W=view.width,H=view.height, carY=332, raceEnd=1800, scale=1.86, half=70;
+const W=view.width,H=view.height, carY=H*.55, raceEnd=1800, scale=1.86, half=70;
 const fmtInt=new Intl.NumberFormat('pl-PL',{maximumFractionDigits:0});
 const fmtTime=new Intl.NumberFormat('pl-PL',{minimumFractionDigits:1,maximumFractionDigits:1});
 const formatTime=t=>fmtTime.format(t)+' s';
@@ -139,14 +139,17 @@ function frame(now){
 }
 function draw(){
  if(!ctx)return;
- const camera=route(progress);
- const zAt=y=>progress+(carY-y)/scale;
- const xAt=z=>W/2+(route(z)-camera);
+ // Fixed north-up camera, centred on the car instead of the road.
+ // Pull back a little at speed to show the next bend without rotating the map.
+ const zoom=1-.19*(speed/66), yScale=scale*zoom;
+ const zAt=y=>progress+(carY-y)/yScale;
+ const yAt=z=>carY-(z-progress)*yScale;
+ const xAt=z=>W/2+(route(z)-carX)*zoom;
  const ground=ctx.createLinearGradient(0,0,W,H);ground.addColorStop(0,'#2f4760');ground.addColorStop(.52,'#233c42');ground.addColorStop(1,'#36545f');
  ctx.fillStyle=ground;ctx.fillRect(0,0,W,H);
  // Shift the landscape with the course rather than the viewport.
  for(let i=Math.floor(zAt(H)/29);i<=Math.ceil(zAt(0)/29);i++){
-  const z=i*29,y=carY-(z-progress)*scale,x=xAt(z),j=Math.sin(i*12.33);
+  const z=i*29,y=yAt(z),x=xAt(z),j=Math.sin(i*12.33);
   for(const sign of [-1,1]){
    const gx=x+sign*(126+Math.abs(j)*93),gy=y+j*13;
    ctx.fillStyle=i%4===0?'#99bbc2':'#172f35';
@@ -157,29 +160,29 @@ function draw(){
  }
  function strip(l,r,color){
   ctx.fillStyle=color;ctx.beginPath();
-  for(let y=-10;y<=H+10;y+=5){const x=xAt(zAt(y))+l;if(y===-10)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
-  for(let y=H+10;y>=-10;y-=5)ctx.lineTo(xAt(zAt(y))+r,y);
+  for(let y=-10;y<=H+10;y+=5){const x=xAt(zAt(y))+l*zoom;if(y===-10)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+  for(let y=H+10;y>=-10;y-=5)ctx.lineTo(xAt(zAt(y))+r*zoom,y);
   ctx.closePath();ctx.fill();
  }
  strip(-half-10,half+10,'#83979c');strip(-half,half,'#25323c');
  strip(-half+4,-half+6,'#e1e9e9');strip(half-6,half-4,'#e1e9e9');
  ctx.strokeStyle='#edcc83';ctx.lineWidth=2;
  for(let i=Math.floor(zAt(H)/19);i<=Math.ceil(zAt(0)/19);i++){
-  const z=i*19,y=carY-(z-progress)*scale;
-  ctx.beginPath();ctx.moveTo(xAt(z),y);ctx.lineTo(xAt(z+8),y-8*scale);ctx.stroke();
+  const z=i*19,y=yAt(z);
+  ctx.beginPath();ctx.moveTo(xAt(z),y);ctx.lineTo(xAt(z+8),yAt(z+8));ctx.stroke();
  }
  for(const z of [0,450,900,1350,raceEnd]){
-  const y=carY-(z-progress)*scale;
+  const y=yAt(z);
   if(y<-24||y>H+24)continue;
   const x=xAt(z);
   for(let col=0;col<14;col++)for(let row=0;row<2;row++){
    ctx.fillStyle=(col+row)%2?'#25313d':'#f1faf3';
-   ctx.fillRect(x-half+col*10,y+row*6,10,6);
+   ctx.fillRect(x+(-half+col*10)*zoom,y+row*6*zoom,10*zoom,6*zoom);
   }
   ctx.fillStyle='#ffdc8a';ctx.font='700 18px system-ui';ctx.textAlign='center';
   ctx.fillText(z===0?'START':z===raceEnd?'META':'PUNKT '+(z/450),x,y-8);
  }
- ctx.save();ctx.translate(W/2+carX-camera,carY);ctx.rotate(turns*.46);
+ ctx.save();ctx.translate(W/2,carY);ctx.scale(zoom,zoom);ctx.rotate(turns*.46);
  ctx.fillStyle='#131b23';
  for(const x of [-18,11])for(const y of [-20,13])ctx.fillRect(x,y,7,13);
  ctx.fillStyle='#ff9d59';ctx.beginPath();ctx.roundRect(-14,-29,28,58,8);ctx.fill();
