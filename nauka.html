@@ -9,8 +9,8 @@
   <meta name="theme-color" content="#0e151d">
   <link rel="icon" href="assets/logo.png">
   <link rel="stylesheet" href="assets/nauka.css?rev=architektura-v1">
-  <script type="module" src="assets/nauka.mjs"></script>
-<link rel="stylesheet" href="assets/portfolio-tour.css"><script type="module" src="assets/portfolio-tour.mjs"></script></head>
+  <script type="module" src="assets/nauka.mjs?rev=direct-lesson-v1"></script>
+<link rel="stylesheet" href="assets/portfolio-tour.css"><script type="module" src="assets/portfolio-tour.mjs?rev=direct-lesson-v1"></script></head>
 <body>
 <a class="skip" href="#main">Przejdź do treści</a>
 <header><div class="top wrap">
@@ -36,6 +36,7 @@
       <div>
         <p class="eyebrow" id="trackTag">ŚCIEŻKA</p>
         <h2 id="trackTitle" tabindex="-1"></h2>
+        <p id="lessonLinkStatus" class="small" role="status" hidden></p>
         <p id="trackHint"></p>
         <p id="courseSchedule" class="schedule"></p>
         <ol class="path" id="path"></ol>
@@ -75,6 +76,7 @@
   </section>
   <section id="quiz" aria-labelledby="lessonTitle" hidden>
     <div class="quiz-top"><button type="button" class="quiet" id="leave">← Mapa poziomów</button><span id="questionCount"></span></div>
+    <details class="progress-backup" id="lessonShare"><summary>Link do tego ćwiczenia</summary><label>Adres ćwiczenia <input id="lessonShareUrl" type="url" readonly></label><button id="copyLessonLink" type="button" class="quiet">Kopiuj link</button><p id="lessonShareStatus" class="small" role="status"></p></details>
     <progress id="lessonProgress"></progress>
     <div class="question">
       <p class="eyebrow" id="lessonTag"></p><h2 id="lessonTitle" tabindex="-1"></h2>

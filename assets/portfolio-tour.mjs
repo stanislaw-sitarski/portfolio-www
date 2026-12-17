@@ -40,5 +40,7 @@ if(host&&typeof HTMLDialogElement!=='undefined'){
  }
  dialog.addEventListener('close',()=>{video.pause();open.focus({preventScroll:true});});
  close.onclick=()=>dialog.close();open.onclick=()=>launch(false);
- if(!seen)requestAnimationFrame(()=>{if(!dialog.open)launch(true);});
+ // A direct lesson link should open the requested exercise, not cover it with a tour.
+ const directLesson=/(?:^|\/)nauka\.html$/.test(location.pathname)&&/^#lekcja-[a-z0-9-]+:[a-z0-9-]+$/.test(location.hash);
+ if(!seen&&!directLesson)requestAnimationFrame(()=>{if(!dialog.open)launch(true);});
 }

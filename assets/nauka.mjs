@@ -50,6 +50,7 @@ function show(id) {
 }
 function renderMap({focus=false}={}) {
   attempt = null; resetEditor(); show('map'); updateScore();
+  $('lessonLinkStatus').hidden=true;$('lessonLinkStatus').textContent='';
   for (const b of $('tracks').querySelectorAll('button')) b.setAttribute('aria-pressed',String(b.dataset.track===track.id));
   $('trackTitle').textContent=track.name;
   $('trackHint').textContent=track.hint;
@@ -86,9 +87,13 @@ function fromHash() {
   if(hash.startsWith('sciezka-'))changeTrack(hash.slice(8));
   else if(hash.startsWith('lekcja-')){
     const parts=hash.slice(7).split(':');
-    changeTrack(parts[0]);
-    const i=track.levels.findIndex(l=>l.id===parts[1]);
-    if(i>=0&&drafts[key(track,i)]&&unlocked(i))start(i);
+    const requested=tracks.find(t=>t.id===parts[0]);
+    if(requested)changeTrack(requested.id);
+    const i=requested&&parts.length===2?track.levels.findIndex(l=>l.id===parts[1]):-1;
+    if(i>=0&&(done.has(key(track,i))||unlocked(i))){start(i);return;}
+    const notice=$('lessonLinkStatus');
+    notice.textContent=i<0?'Nie znaleziono tego ćwiczenia. Wybierz lekcję z listy.':'„'+step(i).name+'” nie jest jeszcze dostępne. Zobacz na mapie, co musisz zaliczyć i kiedy otwiera się ten poziom.';
+    notice.hidden=false;
   }
   else {
     const newest=Object.keys(drafts).sort((a,b)=>drafts[b].updated-drafts[a].updated)[0];
@@ -118,6 +123,9 @@ function start(i){
   const id=key(track,i),draft=drafts[id];
   attempt={i,n:draft?.index||0,correct:false,syntaxErrors:0};
   history.replaceState(null,'','#lekcja-'+id);
+  $('lessonShare').open=false;
+  $('lessonShareUrl').value=location.origin+location.pathname+'#lekcja-'+id;
+  $('lessonShareStatus').textContent='';
   show('quiz');renderQuestion(draft);remember();
 
 }
@@ -270,6 +278,11 @@ function backToMap(){
   history.replaceState(null,'','#sciezka-'+track.id);
   renderMap({focus:true});
 }
+$('copyLessonLink').addEventListener('click',async()=>{
+  const field=$('lessonShareUrl');
+  try{await navigator.clipboard.writeText(field.value);$('lessonShareStatus').textContent='Link skopiowany.';}
+  catch{field.focus();field.select();$('lessonShareStatus').textContent='Adres jest zaznaczony. Skopiuj go ręcznie.';}
+});
 $('leave').addEventListener('click',backToMap);
 $('back').addEventListener('click',backToMap);
 $('exportProgress').onclick=()=>{
