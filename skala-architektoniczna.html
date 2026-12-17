@@ -6,7 +6,7 @@
 <title>Kalkulator skali architektonicznej · S8t1a3</title>
 <meta name="description" content="Przelicz rzeczywiste wymiary na skalę rysunku i zobacz, czy rzut mieści się na arkuszu A4 lub A3.">
 <link rel="stylesheet" href="assets/skala-architektoniczna.css">
-<script type="module" src="assets/skala-architektoniczna.mjs?v=skala-bezposrednia"></script>
+<script type="module" src="assets/skala-architektoniczna.mjs?v=skala-dopasowanie-v1"></script>
 </head>
 <body>
 <header><nav aria-label="Powrót"><a href="./">← Portfolio</a><a href="nauka.html">Na lekcję</a></nav></header>
@@ -19,11 +19,12 @@
 <div class="fields">
 <label>Szerokość rzeczywista (m)<input id="w" value="6" type="text" inputmode="decimal" maxlength="10" required></label>
 <label>Długość rzeczywista (m)<input id="h" value="4,5" type="text" inputmode="decimal" maxlength="10" required></label>
-<label>Skala 1:<input id="scale" type="text" inputmode="numeric" maxlength="5" value="50" required aria-describedby="scale-hint"></label>
+<label>Skala 1:<input id="scale" type="text" inputmode="numeric" maxlength="16" value="50" required aria-describedby="scale-hint"></label>
 <label>Format papieru<select id="size"><option>A4</option><option>A3</option></select></label>
 <label class="wide">Układ arkusza<select id="orientation"><option value="landscape">Poziomy</option><option value="portrait">Pionowy</option></select></label>
 </div>
-<p id="scale-hint" class="formula">Wpisz mianownik skali, np. 75 oznacza 1:75.</p>
+<p id="scale-hint" class="formula">Wpisz mianownik, np. 75. Możesz też wkleić zapis 1:75.</p>
+<button type="button" id="fit-scale" hidden>Dopasuj skalę do arkusza</button>
 <button type="reset">Przywróć przykład 6 × 4,5 m</button>
 </form>
 <p class="formula"><strong>Wzór:</strong> wymiar na papierze [mm] = wymiar rzeczywisty [m] × 1000 ÷ mianownik skali.</p>

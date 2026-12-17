@@ -1,6 +1,7 @@
 const $ = id => document.getElementById(id);
 const form = $('settings'), svg = $('drawing'), result = $('result');
-const scale = $('scale');
+const scale = $('scale'), fitScale = $('fit-scale');
+let recommended = null;
 const nf = new Intl.NumberFormat('pl-PL', {maximumFractionDigits: 2});
 const n = v => nf.format(v);
 const number = el => {
@@ -16,8 +17,10 @@ const el = (name, attributes, children = []) => {
 };
 function render(){
   const w = number($('w')), h = number($('h'));
-  const scaleValue = scale.value.trim();
-  const denominator = /^\d+$/.test(scaleValue) ? Number(scaleValue) : NaN;
+  const scaleValue = /^(?:1\s*:\s*)?(\d+)$/.exec(scale.value.trim());
+  const denominator = scaleValue ? Number(scaleValue[1]) : NaN;
+  recommended = null;
+  fitScale.hidden = true;
   const scaleOk = Number.isInteger(denominator) && denominator >= 1 && denominator <= 10000;
   scale.setAttribute('aria-invalid', String(!scaleOk));
   $('w').setAttribute('aria-invalid', String(!good(w)));
@@ -43,6 +46,17 @@ function render(){
   const fw = Math.min(rw, aw), fh = Math.min(rh, ah);
   const x = (pw - rw)/2, y = (ph - rh)/2;
   const fits = rw <= aw + 1e-8 && rh <= ah + 1e-8;
+  // Choose the closest coarser scale, keeping the chosen paper and 10 mm margins.
+  // Round to a familiar interval rather than suggesting a scale like 1:67.
+  if (!fits) {
+    const minimum = Math.max(w * 1000 / aw, h * 1000 / ah);
+    const step = minimum <= 25 ? 5 : minimum <= 100 ? 10 : minimum <= 250 ? 25 : minimum <= 1000 ? 50 : 100;
+    recommended = Math.ceil(minimum / step) * step;
+    if (recommended <= 10000) {
+      fitScale.textContent = `Ustaw skalę 1:${recommended}`;
+      fitScale.hidden = false;
+    }
+  }
   const footprint = `${n(rw)} × ${n(rh)} mm`;
   result.textContent = fits
     ? `${footprint}. Mieści się na ${format} (pole ${aw} × ${ah} mm).`
@@ -66,6 +80,12 @@ function render(){
   title.textContent = `${format}, skala 1:${denominator}. Obrys ${footprint}${fits ? '' : ', ucięty przy marginesach'}.`;
   svg.replaceChildren(title,el('defs',{},[grid,clip]),page,paper,drawing,limit,...(fw >= 32 && fh >= 13 ? [dimText] : []));
 }
+fitScale.addEventListener('click',()=>{
+  if (fitScale.hidden || recommended === null) return;
+  scale.value = String(recommended);
+  render();
+  scale.focus();
+});
 form.addEventListener('input',render);
 form.addEventListener('submit',e=>e.preventDefault());
 form.addEventListener('reset',()=>requestAnimationFrame(render));
