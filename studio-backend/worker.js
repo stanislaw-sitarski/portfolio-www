@@ -204,6 +204,7 @@ return null;
 export default {async fetch(req,env,ctx){const u=new URL(req.url),p=u.pathname,c=Object.fromEntries((req.headers.get('Cookie')||'').split(';').map(x=>x.trim().split('=')));try{
 if(p==='/mcp'||p.startsWith('/oauth/')||p.startsWith('/.well-known/oauth-')||p==='/api/bridge'){const started=Date.now();try{const b=await bridge(req,env,u,c);if(b){let reason; if(b.status>=400&&b.headers.get('Content-Type')?.includes('application/json')){try{const d=await b.clone().json();const allowed=['invalid_request','expired_request','invalid_grant','invalid_scope','bridge_not_configured','too_large'];if(allowed.includes(d.error))reason=d.error;else if(Number.isInteger(d.error?.code))reason=d.error.code;}catch{}}console.log(JSON.stringify({component:'ai-bridge',path:p,method:req.method,status:b.status,reason,elapsedMs:Date.now()-started}));return b;}}catch(e){console.error(JSON.stringify({component:'ai-bridge',path:p,method:req.method,status:500,reason:'internal_error',elapsedMs:Date.now()-started}));throw e;}}
 if(p==='/api/course-progress')return courseEndpoint(req,env,u.origin);
+if(p==='/api/full-course-progress')return courseEndpoint(req,env,u.origin,{full:true});
 if(p==='/api/portfolio-theme'){
  if(!env.SESSIONS)return json({error:'Motywy konta są chwilowo niedostępne.'},503);
  return portfolioThemeEndpoint(req,env,id=>themeMember(env,id));

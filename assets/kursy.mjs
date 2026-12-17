@@ -1,3 +1,4 @@
+import {startCourseSync} from './kurs-synchronizacja.mjs?v=1';
 import {checkParagraphs} from './kurs-praktyka.mjs?v=1';
 
 const courses=Object.freeze({
@@ -10,7 +11,7 @@ const $=id=>document.getElementById(id);
 const storageKey='s8-nauka-pelne-kursy-v1';
 const partial={};
 const cache=new Map();
-let readOnly=false,view=null,rendering=0,passed=false;
+let readOnly=false,view=null,rendering=0,passed=false,courseSync;
 const validNumber=n=>Number.isInteger(n)&&n>=1&&n<=100;
 function element(tag,text,cls){
   const node=document.createElement(tag);
@@ -73,7 +74,7 @@ async function load(id){
   cache.set(id,items);
   return items;
 }
-function renderCourse(id,items){
+function renderCourse(id,items,{focus=true}={}){
   const c=courses[id],p=progress(id);
   $('courseTitle').textContent=c.name;
   $('courseBlurb').textContent=c.blurb;
@@ -99,7 +100,7 @@ function renderCourse(id,items){
     section.append(list);
     return section;
   }));
-  show('course');focusTop('courseTitle');
+  show('course');if(focus)focusTop('courseTitle');
 }
 function setNote(message){
   $('savedNote').textContent=message+(readOnly?' Zapis w przeglądarce jest niedostępny.':'');
@@ -126,7 +127,7 @@ function updateParagraphPreview(){
 }
 function renderLesson(id,items,n){
   const data=items[Math.floor((n-1)/10)].lessons[(n-1)%10],p=progress(id),c=courses[id];
-  view={id,n,data};p.last=n;save();
+  view={id,n,data};p.last=n;save();courseSync?.schedule();
   passed=false;
   $('lessonIndex').textContent='LEKCJA '+n+' Z 100';
   $('courseBack').href='#'+id;
@@ -258,8 +259,32 @@ $('complete').addEventListener('click',()=>{
   save();
   updateComplete();
   setNote(readOnly?'Lekcja ukończona w tej karcie.':'Lekcja ukończona. Postęp zapisany tutaj.');
+  courseSync?.schedule();
   $('next').focus({preventScroll:true});
 });
 document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();$('main').focus();});
 window.addEventListener('hashchange',route);
-readProgress();route();
+readProgress();
+courseSync=startCourseSync({read:()=>partial,merge(remote){
+  let changed=false;
+  for(const id of Object.keys(courses)){
+    const p=progress(id),r=remote[id];
+    const additions=r.done.filter(n=>!p.done.includes(n));
+    const last=Math.max(p.last??0,r.last??0)||null;
+    if(additions.length||last!==p.last){
+      p.done.push(...additions);p.last=last;changed=true;
+    }
+  }
+  if(!changed)return;
+  save();
+  if(view){
+    const done=progress(view.id).done.includes(view.n);
+    if(done&&!$('selfCheck').checked)$('selfCheck').checked=true;
+    updateComplete();
+  }else if(!$('home').hidden)makeCards();
+  else if(!$('course').hidden){
+    const id=location.hash.slice(1);
+    if(cache.has(id))renderCourse(id,cache.get(id),{focus:false});
+  }
+}});
+route();

@@ -11,6 +11,31 @@ const devicePattern=/^[0-9a-f]{64}$/;
 const safeLabel=(value)=>typeof value==='string'?value.trim().replace(/[\p{C}]/gu,'').slice(0,40)||'Urządzenie':'Urządzenie';
 const pairingPattern=/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{10}$/;
 const enc=new TextEncoder();
+const fullName='full-course-sync-v1';
+const fullPath='/full-course';
+const fullTracks=['html','cpp','sql','mixed'];
+const validLesson=n=>Number.isSafeInteger(n)&&n>=1&&n<=100;
+const fullEmpty=()=>Object.fromEntries(fullTracks.map(k=>[k,{done:[],last:null}]));
+const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+const keysAre=(v,keys)=>record(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
+const uniqueSorted=values=>[...new Set(values)].sort((a,b)=>a-b);
+function fullState(value){
+ if(!keysAre(value,fullTracks))return null;
+ const result={};
+ for(const k of fullTracks){
+  const track=value[k];
+  if(!keysAre(track,['done','last'])||!Array.isArray(track.done)||track.done.length>100||
+     !track.done.every(validLesson)||(track.last!==null&&!validLesson(track.last)))return null;
+  result[k]={done:uniqueSorted(track.done),last:track.last};
+ }
+ return result;
+}
+function mergeFull(a,b){
+ return Object.fromEntries(fullTracks.map(k=>[k,{
+  done:uniqueSorted([...a[k].done,...b[k].done]),
+  last:Math.max(a[k].last??0,b[k].last??0)||null,
+ }]));
+}
 const json=(value,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'no-store'}});
 const error=(message,status)=>json({error:message},status);
 const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
@@ -42,7 +67,7 @@ async function limitedBody(req){
  for(const chunk of chunks){bytes.set(chunk,pos);pos+=chunk.byteLength;}
  return new TextDecoder().decode(bytes);
 }
-export async function courseEndpoint(req,env,workerOrigin){
+export async function courseEndpoint(req,env,workerOrigin,{full=false}={}){
  const origin=req.headers.get('Origin');
  if(origin!==site&&origin!==workerOrigin)return error('Niedozwolone źródło.',403);
  if(req.method==='OPTIONS')return cors(new Response(null,{status:204}),origin);
@@ -54,9 +79,10 @@ export async function courseEndpoint(req,env,workerOrigin){
  catch{return cors(error('Brak zapisu.',400),origin);}
  // CF-Connecting-IP is supplied on this Worker by Cloudflare. Persist only a short-lived bucket hash.
  const ip=req.headers.get('CF-Connecting-IP')||'unavailable';
- const stub=env.PROGRESS_SYNC.get(env.PROGRESS_SYNC.idFromName('course-sync-v1'));
  try{
-   const result=await stub.fetch('https://progress.invalid/course',{method:'POST',headers:{'Content-Type':'application/json','Authorization':req.headers.get('Authorization')||'','X-Internal-Rate':await hash(String(Math.floor(Date.now()/days))+':'+ip)},body});
+   const stub=env.PROGRESS_SYNC.get(env.PROGRESS_SYNC.idFromName(full?fullName:'course-sync-v1'));
+   const url='https://progress.invalid'+(full?fullPath:'/course');
+   const result=await stub.fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':req.headers.get('Authorization')||'','X-Internal-Rate':await hash(String(Math.floor(Date.now()/days))+':'+ip)},body});
    return cors(result,origin);
  }catch{return cors(error('Synchronizacja jest chwilowo niedostępna.',503),origin);}
 }
@@ -72,14 +98,16 @@ export function studioProgressAction(env,kind,payload){
 export class CourseProgress {
  constructor(ctx){
   this.storage=ctx.storage;this.sql=ctx.storage.sql;
-  initThemeAccounts(this.sql);
-  initQwenHistory(this.sql);
+  this.fullCourse=ctx.id?.name===fullName;
   this.sql.exec('CREATE TABLE IF NOT EXISTS profiles (id TEXT PRIMARY KEY, body TEXT NOT NULL, expires INTEGER NOT NULL)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS devices (hash TEXT PRIMARY KEY, profile TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE, id TEXT NOT NULL UNIQUE, label TEXT NOT NULL, created INTEGER NOT NULL, seen INTEGER NOT NULL)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS pairing (hash TEXT PRIMARY KEY, profile TEXT UNIQUE NOT NULL REFERENCES profiles(id) ON DELETE CASCADE, expires INTEGER NOT NULL)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS rate (k TEXT PRIMARY KEY, hits INTEGER NOT NULL, expires INTEGER NOT NULL)');
   this.sql.exec('CREATE INDEX IF NOT EXISTS device_profiles ON devices(profile)');
   this.sql.exec('CREATE INDEX IF NOT EXISTS progress_expiry ON profiles(expires)');
+  if(this.fullCourse)return;
+  initThemeAccounts(this.sql);
+  initQwenHistory(this.sql);
   this.sql.exec('CREATE TABLE IF NOT EXISTS studio_ai_daily (day TEXT PRIMARY KEY, calls INTEGER NOT NULL, measured INTEGER NOT NULL, input_tokens INTEGER NOT NULL, output_tokens INTEGER NOT NULL, neuron_micros INTEGER NOT NULL)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS studio_ai_history (id INTEGER PRIMARY KEY, created INTEGER NOT NULL, language TEXT NOT NULL, prompt TEXT NOT NULL, summary TEXT NOT NULL)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS studio_invites (hash TEXT PRIMARY KEY, target INTEGER UNIQUE NOT NULL, expires INTEGER NOT NULL)');
@@ -97,6 +125,16 @@ export class CourseProgress {
  async startAlarm(){if(await this.storage.getAlarm()===null)await this.storage.setAlarm(Date.now()+3600000);}
  async alarm(){
   const now=Date.now();
+  if(this.fullCourse){
+   this.storage.transactionSync(()=>{
+    this.sql.exec('DELETE FROM pairing WHERE expires<=?',now);
+    this.sql.exec('DELETE FROM rate WHERE expires<=?',now);
+    this.sql.exec('DELETE FROM profiles WHERE expires<=?',now);
+   });
+   const next=this.get('SELECT MIN(expires) AS ts FROM (SELECT expires FROM profiles UNION ALL SELECT expires FROM pairing UNION ALL SELECT expires FROM rate)')?.ts;
+   if(next)await this.storage.setAlarm(Math.max(now+3600000,Math.min(next,now+days)));
+   return;
+  }
   this.storage.transactionSync(()=>{
    cleanThemeAccounts(this.sql,now);
    pruneQwenHistory(this.sql,now);
@@ -163,10 +201,13 @@ export class CourseProgress {
  }
  async fetch(req){
   if(req.method!=='POST')return error('Metoda niedozwolona.',405);
+  const path=new URL(req.url).pathname;
+  // Look at the actual named object, not a caller-supplied hint. Never let
+  // authorization or routes from the legacy actor enter full-course storage.
+  if((path===fullPath)!==this.fullCourse)return error('Nieznane polecenie.',404);
   let input;
   try {input=await req.json();}catch{return error('Nieprawidłowy JSON.',400);}
   if(!input||typeof input!=='object')return error('Brak polecenia.',400);
-  const path=new URL(req.url).pathname;
   if(path==='/studio-ai-data'){
     const result=this.storage.transactionSync(()=>handleStudioAiData(this.sql,input));
     if(input.action==='record'&&result.ok){try{await this.startAlarm();}catch{}}
@@ -184,12 +225,17 @@ export class CourseProgress {
   if(path==='/owner-pair')return this.accountPair(input,'owner');
   if(path==='/member-pair')return this.accountPair(input,'member');
   if(path==='/manage-owner')return this.manageOwner(input);
-  if(path!=='/course')return error('Nieznane polecenie.',404);
-  const {action}=input,now=Date.now();
+  if(path!=='/course'&&path!==fullPath)return error('Nieznane polecenie.',404);
+  const full=this.fullCourse,{action}=input,now=Date.now();
+  if(full&&(!record(input)||Object.keys(input).some(k=>!['action','progress','code','label'].includes(k))))
+   return error('Nieprawidłowe dane synchronizacji pełnych kursów.',400);
   const bucket=req.headers.get('X-Internal-Rate')||'unavailable';
-  const bearer=(req.headers.get('Authorization')||'').replace(/^Bearer /,'');
+  const authorization=req.headers.get('Authorization')||'';
+  const bearer=full?(/^Bearer ([0-9a-f]{64})$/i.exec(authorization)?.[1]||''):authorization.replace(/^Bearer /,'');
   const device=devicePattern.test(bearer)?await hash(bearer):null;
-  const progress=forSync(input.progress??empty(),now);
+  const progress=full?(Object.hasOwn(input,'progress')?fullState(input.progress):fullEmpty()):forSync(input.progress??empty(),now);
+  if(!progress)return error('Nieprawidłowy postęp pełnych kursów. Dopuszczalne są tylko zaliczenia i pozycja.',400);
+  const label=full?'Urządzenie':safeLabel(input.label);
   let token,newDevice,code,pairHash;
   if(action==='create'||action==='redeem'){token=randomHex(32);newDevice=await hash(token);}
   if(action==='pair'){code=codeText();pairHash=await hash(code);}
@@ -202,7 +248,8 @@ export class CourseProgress {
   return this.storage.transactionSync(()=>{
     const auth=device?this.get('SELECT p.id,p.body FROM devices d JOIN profiles p ON d.profile=p.id WHERE d.hash=? AND p.expires>?',device,now):null;
     const mergeProfile=(profile,current)=>{
-      const state=merge(forSync(JSON.parse(current),now),progress,now);
+      const previous=JSON.parse(current);
+      const state=full?mergeFull(fullState(previous)??fullEmpty(),progress):merge(forSync(previous,now),progress,now);
       this.sql.exec('UPDATE profiles SET body=?,expires=? WHERE id=?',JSON.stringify(state),now+retain,profile);
       return state;
     };
@@ -210,7 +257,7 @@ export class CourseProgress {
       if(this.limited(bucket,'create',now,60))return error('Zbyt wiele prób. Spróbuj później.',429);
       const id=randomHex(16);
       this.sql.exec('INSERT INTO profiles VALUES(?,?,?)',id,JSON.stringify(progress),now+retain);
-      this.sql.exec('INSERT INTO devices VALUES(?,?,?,?,?,?)',newDevice,id,randomHex(16),safeLabel(input.label),now,now);
+      this.sql.exec('INSERT INTO devices VALUES(?,?,?,?,?,?)',newDevice,id,randomHex(16),label,now,now);
       return json({token,progress},201);
     }
     if(action==='redeem'){
@@ -218,10 +265,10 @@ export class CourseProgress {
       const p=this.get('SELECT p.id,p.body FROM pairing c JOIN profiles p ON p.id=c.profile WHERE c.hash=? AND c.expires>? AND p.expires>?',pairHash,now,now);
       if(!p)return error('Kod wygasł, został użyty albo jest nieprawidłowy.',404);
       if(auth?.id===p.id)return error('To urządzenie jest już połączone.',409);
-      const limit=this.limit(p.id);
-      if(limit!==null&&this.get('SELECT COUNT(*) AS n FROM devices WHERE profile=?',p.id).n>=limit)return error('Osiągnięto limit połączonych urządzeń. Odłącz jedno albo poproś właściciela o zmianę limitu.',409);
+      const limit=full?2:this.limit(p.id);
+      if(limit!==null&&this.get('SELECT COUNT(*) AS n FROM devices WHERE profile=?',p.id).n>=limit)return error(full?'Połączono już dwa urządzenia. Najpierw odłącz jedno z nich.':'Osiągnięto limit połączonych urządzeń. Odłącz jedno albo poproś właściciela o zmianę limitu.',409);
       this.sql.exec('DELETE FROM pairing WHERE hash=?',pairHash);
-      this.sql.exec('INSERT INTO devices VALUES(?,?,?,?,?,?)',newDevice,p.id,randomHex(16),safeLabel(input.label),now,now);
+      this.sql.exec('INSERT INTO devices VALUES(?,?,?,?,?,?)',newDevice,p.id,randomHex(16),label,now,now);
       if(auth){
         this.sql.exec('DELETE FROM devices WHERE hash=?',device);
         if(!auth.id.includes(':')&&this.get('SELECT COUNT(*) AS n FROM devices WHERE profile=?',auth.id).n===0)this.sql.exec('DELETE FROM profiles WHERE id=?',auth.id);
