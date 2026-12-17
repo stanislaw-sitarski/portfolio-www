@@ -109,9 +109,8 @@ html.lesson-embed main{display:block;padding:8px}html.lesson-embed main>section{
 <a class="card" href="./cpp.html"><strong>C++</strong><span>Edytuj, generuj, kompiluj i uruchamiaj programy.</span></a>
 </div></section><section id="projects"><h2>Projekty</h2><label>Nazwa szkicu <input id="filename" value="projekt.html"></label><div class="toolbar"><button id="new">Nowy szkic</button><button id="save">Zapisz lokalnie</button><button id="export">Eksport HTML</button><input id="import" type="file" accept=".html,.htm"></div><div id="drafts" class="grid"></div></section>
 <section id="ownerHub" hidden><h2>Panel właściciela</h2><p>Ten skrót nie udziela dostępu. Prywatne opcje działają wyłącznie po zalogowaniu na konto właściciela.</p>
-<div class="toolbar"><a href="https://stanislaw-sitarski.github.io/">Portfolio</a><a href="https://stanislaw-sitarski.github.io/nauka.html">Na lekcję</a><a href="https://stanislaw-sitarski.github.io/access.html">Database Studio</a><a href="/studio/cpp.html">Studio C++</a><button type="button" id="ownerHtmlCode">Edytor HTML</button></div>
-<div class="toolbar" id="ownerHubActions" hidden><button type="button" id="openMembers">Zarządzaj zaufanymi</button><button type="button" id="ownerPairCode">Pokaż mój kod synchronizacji</button></div>
-<p id="ownerPairStatus" role="status"></p><output id="ownerPairOutput" hidden></output> <a id="openOwnerCourse" href="https://stanislaw-sitarski.github.io/nauka.html#sync" hidden>Połącz to urządzenie w „Na lekcję” →</a>
+<div class="toolbar"><a href="https://stanislaw-sitarski.github.io/">Portfolio</a><a href="https://stanislaw-sitarski.github.io/kursy.html">Na lekcję</a><a href="https://stanislaw-sitarski.github.io/access.html">Database Studio</a><a href="/studio/cpp.html">Studio C++</a><button type="button" id="ownerHtmlCode">Edytor HTML</button></div>
+<div class="toolbar" id="ownerHubActions" hidden><button type="button" id="openMembers">Zarządzaj zaufanymi</button></div>
 <div id="ownerDevicePanel" hidden><p><a href="/studio/priv">Priv · Notatki</a></p><h3>Moje urządzenia (bez limitu)</h3><button type="button" id="refreshOwnerDevices">Odśwież urządzenia</button><p id="ownerDeviceStatus" role="status"></p><ul id="ownerDeviceList"></ul></div>
 </section>
 <section id="guestInvite" hidden>
@@ -120,7 +119,6 @@ html.lesson-embed main{display:block;padding:8px}html.lesson-embed main>section{
  <button type="button" id="redeemGuestInvite">Użyj zaproszenia</button><p id="guestInviteStatus" role="status"></p>
 </section>
 <section id="studioInvite" hidden><h2>Zaproszenie do Studio</h2><p id="studioInviteStatus" role="status"></p><form id="activateInvite" method="post" action="/auth/invite" hidden><input name="invite" type="hidden" id="inviteSecret"><button type="submit">Zaloguj się przez GitHub i przyjmij zaproszenie</button></form>
-<div id="invitePairNext" hidden><p>Profil do nauki możesz połączyć z telefonem i jednym komputerem. Kod nie nadaje uprawnień do Studio.</p><button id="memberPairCode" type="button">Pokaż kod synchronizacji</button><output id="memberPairOutput" hidden></output> <a id="openMemberCourse" hidden href="https://stanislaw-sitarski.github.io/nauka.html#sync">Połącz to urządzenie w „Na lekcję” →</a><p id="memberPairStatus" role="status"></p></div>
 </section>
 <section id="accountSettings" aria-labelledby="accountSettingsTitle" hidden>
 <h2 id="accountSettingsTitle">Ustawienia konta</h2>
@@ -313,7 +311,7 @@ $('accountSettingsButton').onclick=()=>openAccount();
 $('accountDevices').onclick=()=>{
  if(!capabilities.manage)return;
  history.replaceState(null,'','/studio/#wlasciciel');page('ownerHub');viewOwnerDevices();
- $('ownerPairCode').focus();
+ $('refreshOwnerDevices').focus();
 };
 $('accountTabProfile').onclick=()=>setAccountTab('konto');
 $('accountTabAccess').onclick=()=>setAccountTab('dostep');
@@ -541,22 +539,6 @@ $('copyInviteLink').onclick=async()=>{
 };
 $('ownerHtmlCode').onclick=()=>page('code');
 $('openMembers').onclick=()=>openAccount('dostep');
-let ownerPairTimer;
-$('ownerPairCode').onclick=async()=>{
- if(!hosted||!capabilities.manage)return;
- const b=$('ownerPairCode');b.disabled=true;clearTimeout(ownerPairTimer);
- $('ownerPairOutput').hidden=true;$('openOwnerCourse').hidden=true;
- try{
-  const r=await fetch('/api/course-owner-pair',{method:'POST'});
-  const d=await r.json();if(!r.ok)throw Error(d.error||'Nie udało się wygenerować kodu.');
-  if(!/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{10}$/.test(d.code||''))throw Error('Nieprawidłowy kod.');
-  $('ownerPairOutput').textContent=d.code.slice(0,5)+'-'+d.code.slice(5);$('ownerPairOutput').hidden=false;
-  $('ownerPairStatus').textContent='Kod działa raz, przez 10 minut. Nie udostępniaj go innym.';
-  $('openOwnerCourse').href='https://stanislaw-sitarski.github.io/nauka.html#sync-join='+d.code;
-  $('openOwnerCourse').hidden=false;
-  ownerPairTimer=setTimeout(()=>{$('ownerPairOutput').hidden=true;$('ownerPairOutput').textContent='';$('openOwnerCourse').hidden=true;$('openOwnerCourse').removeAttribute('href');$('ownerPairStatus').textContent='Kod wygasł.';},Math.max(500,d.expires-Date.now()));
- }catch(e){$('ownerPairStatus').textContent=e.message;}finally{b.disabled=false;}
-};
 async function ownerDevices(payload){
  const r=await fetch('/api/progress-owner',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
  const d=await r.json();if(!r.ok)throw Error(d.error||'Nie udało się odczytać urządzeń.');return d;
@@ -578,21 +560,6 @@ async function viewOwnerDevices(removed=false){
  }catch(e){$('ownerDeviceStatus').textContent=e.message;}
 }
 $('refreshOwnerDevices').onclick=()=>viewOwnerDevices();
-let memberPairTimer;
-$('memberPairCode').onclick=async()=>{
- if(!hosted||!studioLogin||capabilities.manage)return;
- const b=$('memberPairCode');b.disabled=true;clearTimeout(memberPairTimer);
- $('memberPairOutput').hidden=true;$('openMemberCourse').hidden=true;
- try{
-  const r=await fetch('/api/course-trusted-pair',{method:'POST'});
-  const d=await r.json();if(!r.ok)throw Error(d.error||'Nie udało się wygenerować kodu.');
-  if(!/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{10}$/.test(d.code||''))throw Error('Nieprawidłowy kod.');
-  $('memberPairOutput').textContent=d.code.slice(0,5)+'-'+d.code.slice(5);$('memberPairOutput').hidden=false;
-  $('openMemberCourse').href='https://stanislaw-sitarski.github.io/nauka.html#sync-join='+d.code;$('openMemberCourse').hidden=false;
-  $('memberPairStatus').textContent='Kod działa jeden raz przez 10 minut. Po połączeniu pierwszego urządzenia drugi kod pokażesz w „Na lekcję”.';
-  memberPairTimer=setTimeout(()=>{$('memberPairOutput').hidden=true;$('memberPairOutput').textContent='';$('openMemberCourse').hidden=true;$('openMemberCourse').removeAttribute('href');$('memberPairStatus').textContent='Kod wygasł.';},Math.max(500,d.expires-Date.now()));
- }catch(e){$('memberPairStatus').textContent=e.message;}finally{b.disabled=false;}
-};
 $('memberProfileLink').onclick=()=>{location.hash='moj-profil';studioLanding();};
 let pendingGuestInvite=null;
 async function guestOwnerCall(action,id,permissions,labels,extra={}){
@@ -740,16 +707,16 @@ function studioLanding(){
  const state=new URLSearchParams(location.search).get('invite');
  if(m){
   history.replaceState(null,'','/studio/');
-  $('inviteSecret').value=m[1];$('activateInvite').hidden=false;$('invitePairNext').hidden=true;
+  $('inviteSecret').value=m[1];$('activateInvite').hidden=false;
   $('studioInviteStatus').textContent='To zaproszenie zadziała tylko na wskazanym koncie GitHub i daje dostęp do Qwen. Nie daje prawa do publikowania.';
   page('studioInvite');return;
  }
  if(state||location.hash==='#moj-profil'){
   history.replaceState(null,'','/studio/');
   const messages={accepted:'Dostęp do Qwen jest aktywny. Na drugim urządzeniu zaloguj się tym samym kontem GitHub.',invalid:'Link nie pasuje do tego konta, wygasł albo został już użyty. Jeśli nie masz dostępu, poproś o nowy link.','wrong-account':'To zaproszenie nie jest dla konta właściciela.',full:'Lista kont zaufanych jest pełna.',unavailable:'Nie udało się sprawdzić zaproszenia. Spróbuj później.'};
-  if(!state){$('studioInviteStatus').textContent='Profil zaufany · zaloguj się na zaakceptowane konto, aby zobaczyć opcje synchronizacji.';$('invitePairNext').hidden=!studioLogin||capabilities.manage;page('studioInvite');return;}
+  if(!state){$('studioInviteStatus').textContent='Profil zaufany · zaloguj się na zaakceptowane konto, aby korzystać z przyznanych funkcji.';page('studioInvite');return;}
   const known=Object.hasOwn(messages,state);if(!known)return;
-  $('studioInviteStatus').textContent=messages[state];$('invitePairNext').hidden=state!=='accepted';
+  $('studioInviteStatus').textContent=messages[state];
   page('studioInvite');return;
  }
  pendingAccountTab=accountMatch()?.[1]||resumeOwnerRoute();
