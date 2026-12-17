@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101829">
+  <title>Awaryjne lądowanie · S8t1a3 Arcade</title>
+  <link rel="stylesheet" href="./landing.css">
+  <script defer src="./landing.js"></script>
+<meta name="robots" content="noindex"><script defer src="../../assets/arcade-discovery.js"></script></head>
+<body data-arcade-game="true">
+  <main>
+    <a class="back" href="../">← Menu gier</a>
+    <header>
+      <p class="tag">S8T1A3 ARCADE · 02</p>
+      <h1>Awaryjne lądowanie</h1>
+      <p>Silnik zgasł nad nocną doliną. Utrzymaj samolot nad środkiem podświetlonego pasa i przyziem bez mocnego wychylenia na bok.</p>
+    </header>
+    <section class="game" aria-label="Plansza i sterowanie">
+      <dl class="hud">
+        <div><dt>Wysokość</dt><dd id="height">120</dd></div>
+        <div><dt>Spowolnienia</dt><dd id="energy">100%</dd></div>
+        <div><dt>Wynik</dt><dd id="score">—</dd></div>
+      </dl>
+      <canvas id="board" width="720" height="420" aria-label="Widok z góry na pas lądowania w nocnej dolinie"></canvas>
+      <p id="status" role="status" aria-live="polite">Gotowy? Naciśnij „Start”.</p>
+      <div class="actions">
+        <button id="start" type="button" class="primary">Start</button>
+        <button id="pause" type="button" disabled>Pauza</button>
+        <button id="reset" type="button">Od nowa</button>
+      </div>
+      <div class="controls" aria-label="Przyciski sterowania dotykowego">
+        <button type="button" data-control="left" aria-label="Przesuń w lewo">← <span>Lewo</span></button>
+        <button type="button" data-control="slow" aria-label="Spowolnij opadanie">↑ <span>Spowolnij</span></button>
+        <button type="button" data-control="right" aria-label="Przesuń w prawo"><span>Prawo</span> →</button>
+      </div>
+      <p class="keys">Przytrzymaj ← lub →, by skręcić. Trzymaj ↑, by na krótko spowolnić opadanie.</p>
+    </section>
+    <p class="note">Fikcyjna gra zręcznościowa, nie symulator ani instrukcja latania.</p>
+  </main>
+</body>
+</html>

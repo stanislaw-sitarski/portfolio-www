@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="pl"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Pikes Peak 2D · S8t1a3</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0b1521;--panel:#132335;--edge:#37506a;--text:#f0f7ff;--muted:#b6cadd;--accent:#8cead3;--orange:#ffd68b}
+body{margin:0;background:radial-gradient(ellipse at 60% 0,#223751,var(--bg) 62%);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+main{width:min(100%,760px);margin:auto;padding:16px clamp(12px,4vw,25px) 28px}
+a{color:var(--accent);text-underline-offset:.18em}
+header{margin:12px 0}
+h1{font-size:clamp(2rem,7vw,3rem);line-height:1.04;margin:3px 0 8px;letter-spacing:-.04em}
+.eyebrow{font-size:.77rem;letter-spacing:.18em;color:var(--orange);font-weight:800;margin:0}
+header p:last-child{margin:0;color:var(--muted)}
+.hud{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:8px}
+.hud div{padding:7px 10px;border:1px solid var(--edge);background:var(--panel);border-radius:8px}
+.hud span{display:block;color:var(--muted);font-size:.74rem;white-space:nowrap}
+.hud strong{font-variant-numeric:tabular-nums;font-size:clamp(.95rem,4vw,1.25rem)}
+.hud #clock{color:var(--accent)}
+canvas{display:block;background:#233b47;width:100%;height:auto;max-height:58svh;aspect-ratio:700/440;object-fit:contain;touch-action:pan-y;border:1px solid var(--edge);border-radius:9px}
+.status{color:var(--muted);min-height:1.7em;margin:8px 0 6px}
+.toolbar,.drive{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0}
+button{color:var(--text);background:#253d54;border:1px solid #536e88;border-radius:8px;font:inherit;font-weight:650;min-height:44px;padding:8px 12px;cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}
+button:focus-visible,a:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+#start{color:#102b26;background:var(--accent);border-color:var(--accent)}
+.drive{touch-action:none;user-select:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.drive button{padding:9px 3px;font-size:clamp(.78rem,3.8vw,1rem);touch-action:none}
+.drive button[aria-pressed=true]{color:#102b26;background:var(--accent);border-color:var(--accent)}
+kbd{font:inherit;font-weight:750;color:var(--text)}
+small{color:var(--muted);display:block}
+</style>
+<meta name="robots" content="noindex"><script defer src="../../assets/arcade-discovery.js"></script>
+</head><body data-arcade-game="true">
+<main>
+<a href="../">← Wróć do wyboru gry</a>
+<header><p class="eyebrow">S8T1A3 ARCADE · PRÓBA CZASOWA</p><h1>Pikes Peak 2D</h1><p>Wejdź w zakręty, trzymaj się asfaltu i dojedź do mety.</p></header>
+<div class="hud" aria-label="Wskaźniki">
+ <div><span>Czas</span><strong id="clock">0,0 s</strong></div>
+ <div><span>Prędkość</span><strong id="speed">0 km/h</strong></div>
+ <div><span>Do mety</span><strong id="distance">1 800 m</strong></div>
+</div>
+<canvas id="road" width="700" height="440" role="img" aria-label="Widok z góry na krętą trasę i pomarańczowy samochód. Cel: dojedź do mety.">Widok na krętą trasę Pikes Peak.</canvas>
+<p id="status" class="status" role="status">Gotowy do startu. Próba ma 1,8 km.</p>
+<div class="toolbar" aria-label="Zarządzanie przejazdem">
+<button id="start" type="button">Start</button><button id="pause" type="button" disabled>Pauza</button><button id="reset" type="button">Od nowa</button>
+</div>
+<div class="drive" aria-label="Sterowanie jazdą">
+ <button data-drive="left" type="button" aria-pressed="false">← Lewo</button>
+ <button data-drive="right" type="button" aria-pressed="false">Prawo →</button>
+ <button data-drive="up" type="button" aria-pressed="false">↑ Gaz</button>
+ <button data-drive="down" type="button" aria-pressed="false">↓ Hamulec</button>
+</div>
+<small><kbd>Strzałki</kbd> lub <kbd>WASD</kbd> sterują autem. Na ekranie przytrzymaj przyciski. <kbd>Esc</kbd> włącza lub wyłącza pauzę.</small>
+<noscript><p>Włącz JavaScript, aby uruchomić grę.</p></noscript>
+</main>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const view=byId('road'), ctx=view.getContext('2d');
+const W=view.width,H=view.height, carY=332, raceEnd=1800, scale=1.86, half=70;
+const fmtInt=new Intl.NumberFormat('pl-PL',{maximumFractionDigits:0});
+const fmtTime=new Intl.NumberFormat('pl-PL',{minimumFractionDigits:1,maximumFractionDigits:1});
+const formatTime=t=>fmtTime.format(t)+' s';
+const controls=[...document.querySelectorAll('[data-drive]')], keyboard=new Set(), pointers=new Map();
+const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};
+let progress=0, carX=0, speed=0, turns=0, elapsed=0, state='ready', last=0, raf=0, renderedAt=-1, lastAnnouncement=-1;
+let record=Infinity;
+try{const saved=Number(localStorage.getItem('s8-pikes-mini-record-v1'));if(saved>0&&Number.isFinite(saved))record=saved;}catch{}
+function route(z){
+ // Fictional arcade route, not a reconstruction of the real road.
+ return 133*Math.sin(z*.012)+62*Math.sin(z*.021)-31*Math.sin(z*.038);
+}
+const clip=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+function held(k){return keyboard.has(k)||[...pointers.values()].includes(k)}
+function showControl(){
+ for(const b of controls)b.setAttribute('aria-pressed',String(held(b.dataset.drive)));
+}
+function clearControls(){keyboard.clear();pointers.clear();showControl()}
+function setStatus(text){byId('status').textContent=text}
+function updateButtons(){
+ byId('start').disabled=state==='racing'||state==='paused';
+ byId('start').textContent=state==='finished'?'Jedź ponownie':'Start';
+ byId('pause').disabled=state==='ready'||state==='finished';
+ byId('pause').textContent=state==='paused'?'Wznów':'Pauza';
+}
+function reset(){
+ if(raf)cancelAnimationFrame(raf);
+ raf=0;last=0;progress=0;carX=0;speed=0;turns=0;elapsed=0;state='ready';renderedAt=-1;lastAnnouncement=-1;
+ clearControls();updateButtons();setStatus('Gotowy do startu. Próba ma 1,8 km.');updateHud();draw();
+}
+function start(){
+ if(state==='racing'||state==='paused')return;
+ if(state==='finished')reset();
+ state='racing';last=0;setStatus('Przejazd trwa.');updateButtons();raf=requestAnimationFrame(frame);
+}
+function togglePause(){
+ if(state==='racing'){
+   state='paused';cancelAnimationFrame(raf);raf=0;last=0;clearControls();setStatus('Pauza. Wznów, gdy będziesz gotowy.');draw();
+ }else if(state==='paused'){
+   state='racing';last=0;setStatus('Przejazd trwa.');raf=requestAnimationFrame(frame);
+ }
+ updateButtons();
+}
+function finish(){
+ state='finished';progress=raceEnd;speed=0;clearControls();updateButtons();
+ const improved=elapsed<record;
+ if(improved){record=elapsed;try{localStorage.setItem('s8-pikes-mini-record-v1',String(record));}catch{}}
+ setStatus('Meta! Twój czas: '+formatTime(elapsed)+(improved?' · Nowy rekord!':' · Rekord: '+formatTime(record)));
+}
+function updateHud(){
+ byId('clock').textContent=formatTime(elapsed);
+ byId('speed').textContent=fmtInt.format(speed*3.6)+' km/h';
+ byId('distance').textContent=fmtInt.format(Math.max(0,Math.ceil(raceEnd-progress)))+' m';
+}
+function frame(now){
+ if(state!=='racing')return;
+ const dt=last?clip((now-last)/1000,0,.048):0;
+ last=now;elapsed+=dt;
+ const steer=Number(held('right'))-Number(held('left'));
+ const off=Math.abs(carX-route(progress))>half-10;
+ const accelerating=held('up'),braking=held('down');
+ speed=clip(speed+(braking?-67:accelerating?(off?22:47):off?-36:-19)*dt,0,66);
+ if(off&&speed>25)speed=Math.max(25,speed-75*dt);
+ turns+=(steer*.48-turns)*Math.min(1,10*dt);
+ carX+=turns*speed*8.6*dt;
+ progress=Math.min(raceEnd,progress+speed*dt);
+ carX=clip(carX,route(progress)-250,route(progress)+250);
+ const stage=Math.floor(progress/450);
+ if(stage>0&&stage<4&&stage!==lastAnnouncement){
+  lastAnnouncement=stage;setStatus('Punkt kontrolny '+stage+' z 3.');
+ }
+ if(progress>=raceEnd)finish();
+ if(now-renderedAt>75||state==='finished'){updateHud();renderedAt=now;}
+ draw();
+ if(state==='racing')raf=requestAnimationFrame(frame);else raf=0;
+}
+function draw(){
+ if(!ctx)return;
+ const camera=route(progress);
+ const zAt=y=>progress+(carY-y)/scale;
+ const xAt=z=>W/2+(route(z)-camera);
+ const ground=ctx.createLinearGradient(0,0,W,H);ground.addColorStop(0,'#2f4760');ground.addColorStop(.52,'#233c42');ground.addColorStop(1,'#36545f');
+ ctx.fillStyle=ground;ctx.fillRect(0,0,W,H);
+ // Shift the landscape with the course rather than the viewport.
+ for(let i=Math.floor(zAt(H)/29);i<=Math.ceil(zAt(0)/29);i++){
+  const z=i*29,y=carY-(z-progress)*scale,x=xAt(z),j=Math.sin(i*12.33);
+  for(const sign of [-1,1]){
+   const gx=x+sign*(126+Math.abs(j)*93),gy=y+j*13;
+   ctx.fillStyle=i%4===0?'#99bbc2':'#172f35';
+   ctx.beginPath();ctx.moveTo(gx-17,gy+9);ctx.lineTo(gx+4,gy-19);ctx.lineTo(gx+22,gy+7);ctx.closePath();ctx.fill();
+   ctx.fillStyle=i%4===0?'#d2e4e6':'#34565b';
+   ctx.beginPath();ctx.moveTo(gx+4,gy-19);ctx.lineTo(gx+3,gy+8);ctx.lineTo(gx+22,gy+7);ctx.closePath();ctx.fill();
+  }
+ }
+ function strip(l,r,color){
+  ctx.fillStyle=color;ctx.beginPath();
+  for(let y=-10;y<=H+10;y+=5){const x=xAt(zAt(y))+l;if(y===-10)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+  for(let y=H+10;y>=-10;y-=5)ctx.lineTo(xAt(zAt(y))+r,y);
+  ctx.closePath();ctx.fill();
+ }
+ strip(-half-10,half+10,'#83979c');strip(-half,half,'#25323c');
+ strip(-half+4,-half+6,'#e1e9e9');strip(half-6,half-4,'#e1e9e9');
+ ctx.strokeStyle='#edcc83';ctx.lineWidth=2;
+ for(let i=Math.floor(zAt(H)/19);i<=Math.ceil(zAt(0)/19);i++){
+  const z=i*19,y=carY-(z-progress)*scale;
+  ctx.beginPath();ctx.moveTo(xAt(z),y);ctx.lineTo(xAt(z+8),y-8*scale);ctx.stroke();
+ }
+ for(const z of [0,450,900,1350,raceEnd]){
+  const y=carY-(z-progress)*scale;
+  if(y<-24||y>H+24)continue;
+  const x=xAt(z);
+  for(let col=0;col<14;col++)for(let row=0;row<2;row++){
+   ctx.fillStyle=(col+row)%2?'#25313d':'#f1faf3';
+   ctx.fillRect(x-half+col*10,y+row*6,10,6);
+  }
+  ctx.fillStyle='#ffdc8a';ctx.font='700 18px system-ui';ctx.textAlign='center';
+  ctx.fillText(z===0?'START':z===raceEnd?'META':'PUNKT '+(z/450),x,y-8);
+ }
+ ctx.save();ctx.translate(W/2+carX-camera,carY);ctx.rotate(turns*.46);
+ ctx.fillStyle='#131b23';
+ for(const x of [-18,11])for(const y of [-20,13])ctx.fillRect(x,y,7,13);
+ ctx.fillStyle='#ff9d59';ctx.beginPath();ctx.roundRect(-14,-29,28,58,8);ctx.fill();
+ ctx.fillStyle='#ffe2a5';ctx.fillRect(-10,-25,7,4);ctx.fillRect(3,-25,7,4);
+ ctx.fillStyle='#263a56';ctx.beginPath();ctx.roundRect(-10,-15,20,20,4);ctx.fill();
+ ctx.fillStyle='#ad4d3e';ctx.fillRect(-10,22,6,3);ctx.fillRect(4,22,6,3);ctx.restore();
+ if(state==='paused'||state==='finished'){
+  ctx.fillStyle='#0b1521d9';ctx.fillRect(0,H/2-35,W,70);
+  ctx.fillStyle='#f0f7ff';ctx.font='800 32px system-ui';ctx.textAlign='center';
+  ctx.fillText(state==='paused'?'PAUZA':'META · '+formatTime(elapsed),W/2,H/2+11);
+ }
+}
+for(const b of controls){
+ b.addEventListener('pointerdown',e=>{
+  if(e.button!==0||state!=='racing')return;
+  e.preventDefault();b.setPointerCapture(e.pointerId);pointers.set(e.pointerId,b.dataset.drive);showControl();
+ });
+ function release(e){pointers.delete(e.pointerId);showControl()}
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(type,release);
+ // Keyboard activation of an on-screen button should also drive.
+ b.addEventListener('keydown',e=>{if(state==='racing'&&(e.key===' '||e.key==='Enter')){e.preventDefault();keyboard.add(b.dataset.drive);showControl();}});
+ b.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();keyboard.delete(b.dataset.drive);showControl();}});
+}
+function asDriveKey(k){return keyMap[k]||keyMap[k.toLowerCase()]}
+window.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){if(!e.repeat)togglePause();return}
+ if(state!=='racing')return;
+ const action=asDriveKey(e.key);
+ if(action){e.preventDefault();keyboard.add(action);showControl();}
+});
+window.addEventListener('keyup',e=>{
+ const action=asDriveKey(e.key);
+ if(action){keyboard.delete(action);showControl();}
+});
+window.addEventListener('blur',()=>{if(state==='racing')togglePause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='racing')togglePause()});
+byId('start').onclick=start;byId('pause').onclick=togglePause;byId('reset').onclick=reset;
+reset();
+</script>
+</body></html>
