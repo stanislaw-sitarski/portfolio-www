@@ -1,3 +1,5 @@
+import {checkParagraphs} from './kurs-praktyka.mjs?v=1';
+
 const courses=Object.freeze({
   html:{name:'HTML i CSS',blurb:'Od otwarcia pierwszego pliku HTML do czytelnej, dostępnej strony na telefon i komputer.',load:()=>import('./kurs-html.mjs?v=1'),links:[['Studio HTML','./studio/']]},
   cpp:{name:'C++',blurb:'Od pierwszego tekstu w konsoli do programów, które korzystają z funkcji, danych i testów.',load:()=>import('./kurs-cpp.mjs?v=1'),links:[['Studio C++','./studio/cpp.html']]},
@@ -114,6 +116,14 @@ function updateComplete(){
   $('complete').textContent=done?'Lekcja ukończona':'Zakończ lekcję';
   $('lessonDone').hidden=!done;
 }
+function isParagraphPractice(){return view?.id==='html'&&view.n===1;}
+function draftNote(){
+  $('draftNote').textContent=readOnly?'Zapis w przeglądarce jest niedostępny. Skopiuj kod przed zamknięciem.':isParagraphPractice()?'Szkic zapisuje się tylko tutaj. W podglądzie pojawia się wyłącznie tekst z par <p> i </p>.':'Szkic zapisuje się tutaj. Kurs nie uruchamia ani nie ocenia Twojego kodu.';
+}
+function updateParagraphPreview(){
+  const {blocks}=checkParagraphs($('draft').value);
+  $('paragraphPreview').replaceChildren(...(blocks.filter(Boolean).length?blocks.filter(Boolean).map(line=>element('p',line)):[element('p','Tutaj pojawią się Twoje zdania.','muted')]));
+}
 function renderLesson(id,items,n){
   const data=items[Math.floor((n-1)/10)].lessons[(n-1)%10],p=progress(id),c=courses[id];
   view={id,n,data};p.last=n;save();
@@ -141,9 +151,15 @@ function renderLesson(id,items,n){
   $('check').disabled=true;
   $('feedback').hidden=true;
   $('feedback').textContent='';
-  $('practice').textContent=data.practice;
+  const lab=isParagraphPractice();
+  $('practice').textContent=lab?'Napisz dwa zdania o swoim pomyśle na stronę. Każde umieść w osobnym akapicie: między <p> a </p>. Naciśnij „Sprawdź kod”, a potem zmień drugie zdanie i porównaj podgląd.':data.practice;
   $('draft').value=p.drafts[n]??'';
-  $('draftNote').textContent=readOnly?'Zapis w przeglądarce jest niedostępny. Skopiuj szkic przed zamknięciem strony.':'Szkic zapisuje się tutaj. Kurs nie uruchamia ani nie ocenia Twojego kodu.';
+  $('draftLabel').textContent=lab?'Twój kod HTML':'Twój szkic (opcjonalnie)';
+  $('paragraphPractice').hidden=!lab;
+  $('paragraphFeedback').hidden=true;
+  $('paragraphFeedback').textContent='';
+  if(lab)updateParagraphPreview();
+  draftNote();
   $('draft').setAttribute('aria-describedby','draftNote');
   $('solution').textContent=data.solution;
   $('solutionBox').open=false;
@@ -211,7 +227,29 @@ $('draft').addEventListener('input',()=>{
   const p=progress(view.id),value=$('draft').value.slice(0,8000);
   if(value)p.drafts[view.n]=value;else delete p.drafts[view.n];
   save();
-  $('draftNote').textContent=readOnly?'Nie można zapisać szkicu w tej przeglądarce. Skopiuj go przed zamknięciem strony.':'Szkic zapisuje się tutaj. Kurs nie uruchamia ani nie ocenia Twojego kodu.';
+  draftNote();
+  if(isParagraphPractice()){
+    updateParagraphPreview();
+    $('paragraphFeedback').hidden=true;
+  }
+});
+$('insertParagraph').addEventListener('click',()=>{
+  if(!isParagraphPractice())return;
+  const draft=$('draft'),at=draft.value.length,before=at&&!draft.value.endsWith('\n')?'\n':'';
+  const snippet=before+'<p></p>';
+  if(at+snippet.length>draft.maxLength)return;
+  draft.setRangeText(snippet,at,at,'end');
+  draft.focus();
+  draft.setSelectionRange(at+before.length+3,at+before.length+3);
+  draft.dispatchEvent(new Event('input',{bubbles:true}));
+});
+$('checkParagraphs').addEventListener('click',()=>{
+  if(!isParagraphPractice())return;
+  const {message,correct}=checkParagraphs($('draft').value);
+  const out=$('paragraphFeedback');
+  out.classList.toggle('retry',!correct);
+  out.hidden=false;
+  out.textContent=message;
 });
 $('complete').addEventListener('click',()=>{
   if(!view||!passed||!$('selfCheck').checked)return;

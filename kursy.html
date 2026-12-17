@@ -8,8 +8,8 @@
   <meta name="description" content="Kursy HTML i CSS, C++, SQL i Technik programista. Od pierwszych kroków do projektów, po polsku i bez logowania.">
   <title>Pełne kursy · Na lekcję</title>
   <link rel="icon" href="assets/logo.png">
-  <link rel="stylesheet" href="assets/kursy.css?v=1">
-  <script type="module" src="assets/kursy.mjs?v=1"></script>
+  <link rel="stylesheet" href="assets/kursy.css?v=first-html-v1">
+  <script type="module" src="assets/kursy.mjs?v=first-html-v1"></script>
 </head>
 <body>
 <a href="#main" class="skip" data-keep-route>Przejdź do treści</a>
@@ -25,6 +25,8 @@
       <h1 id="homeTitle" tabindex="-1">Od pierwszej linijki<br>do własnego projektu.</h1>
       <p>Wybierz ścieżkę. W każdej lekcji najpierw obejrzysz przykład, potem sprawdzisz, czy rozumiesz zasadę, a na końcu samodzielnie zrobisz zadanie.</p>
       <ul class="facts"><li>4 ścieżki</li><li>100 lekcji w każdej</li><li>Bez konta</li></ul>
+      <a class="button primary first-lesson" href="#html/1">Zacznij pierwszą lekcję HTML →</a>
+      <p class="small">Możesz zacząć na telefonie, bez instalowania edytora.</p>
     </div>
     <div id="courseCards" class="cards"></div>
     <p class="muted footnote">Postęp i szkice zostają w tej przeglądarce.</p>
@@ -69,9 +71,20 @@
       <h2 id="practiceTitle"><span>3</span> Zrób samodzielnie</h2>
       <p id="practice" class="prose"></p>
       <details id="hintBox" hidden><summary>Pokaż podpowiedź</summary><p id="hint" class="prose"></p></details>
-      <label for="draft">Twój szkic <span class="muted">(opcjonalnie)</span></label>
+      <label for="draft" id="draftLabel">Twój szkic <span class="muted">(opcjonalnie)</span></label>
       <textarea id="draft" rows="6" maxlength="8000" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
       <p id="draftNote" class="small muted">Szkic zapisuje się tutaj. Kurs nie uruchamia ani nie ocenia Twojego kodu.</p>
+      <div id="paragraphPractice" hidden>
+        <div class="actions">
+          <button type="button" class="button quiet" id="insertParagraph">Wstaw pusty akapit</button>
+          <button type="button" class="button primary" id="checkParagraphs">Sprawdź kod</button>
+        </div>
+        <p id="paragraphFeedback" class="feedback" role="status" hidden></p>
+        <div class="practice-preview" aria-labelledby="paragraphTitle">
+          <h3 id="paragraphTitle">Podgląd akapitów</h3>
+          <div id="paragraphPreview"><p class="muted">Tutaj pojawią się Twoje zdania.</p></div>
+        </div>
+      </div>
       <div id="practiceLinks" class="actions"></div>
       <details id="solutionBox"><summary>Porównaj z przykładowym rozwiązaniem</summary><pre tabindex="0" aria-label="Przykładowe rozwiązanie"><code id="solution"></code></pre></details>
       <details id="challengeBox" hidden><summary>Chcę trudniejsze wyzwanie</summary><p id="challenge" class="prose"></p></details>
