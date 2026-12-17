@@ -36,6 +36,7 @@ body{background:var(--base);font-size:13px;color:rgb(226,229,235)}header{backgro
 .account-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .account-tabs button{min-height:44px;white-space:normal;text-align:left}
 .account-tabs button[aria-selected=true]{border-color:var(--accent);background:#263755;color:#f1f5ff}
+#ownerEditorPreferences{margin:18px 0 0;padding:12px;border:1px solid var(--line);border-radius:8px;min-width:0}#ownerEditorPreferences .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#ownerEditorPreferences [type=checkbox]{width:auto;margin:0 4px 0 0}
 #accountSettings [role=tabpanel]:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px}
 .studio-lang-tabs{display:flex;gap:6px;flex-wrap:wrap}
 .studio-lang-tabs a{display:inline-flex;align-items:center;min-height:40px;padding:4px 12px;border:1px solid var(--line);border-radius:8px;font-weight:750;color:inherit}
@@ -129,6 +130,17 @@ html.lesson-embed main{display:block;padding:8px}html.lesson-embed main>section{
 <div id="accountProfile" role="tabpanel" aria-labelledby="accountTabProfile" tabindex="0">
   <h3>Moje konto</h3><p>GitHub: <strong id="accountLogin"></strong> · właściciel</p>
   <button type="button" id="accountDevices">Moje urządzenia i synchronizacja</button>
+  <fieldset id="ownerEditorPreferences" hidden disabled>
+    <legend>Edytor HTML i CSS</legend>
+    <p>Ustawienia zmieniają tylko sposób wyświetlania kodu. Zapisują się w tej przeglądarce.</p>
+    <div class="toolbar">
+      <label>Rozmiar tekstu <select id="ownerEditorFont"><option value="">Domyślny</option><option value="14">14 px</option><option value="16">16 px</option><option value="18">18 px</option><option value="20">20 px</option></select></label>
+      <label>Szerokość tabulatora <select id="ownerEditorTab"><option value="">Domyślna</option><option value="2">2 znaki</option><option value="4">4 znaki</option><option value="8">8 znaków</option></select></label>
+      <label><input id="ownerEditorWrap" type="checkbox" checked> Zawijaj długie wiersze</label>
+      <button id="ownerEditorReset" type="button">Przywróć domyślne</button>
+    </div>
+    <p id="ownerEditorStatus" role="status"></p>
+  </fieldset>
 </div>
 <div id="accessManager" class="access-manager" role="tabpanel" aria-labelledby="accountTabAccess" tabindex="0" hidden><h3>Zarządzanie dostępem do AI</h3><p>Zaakceptowane konta GitHub mogą używać Qwen AI i modułów JavaScript w Marketplace. Publikowanie, prywatny most ChatGPT i statystyki konta pozostają tylko dla właściciela.</p><form id="approveMember"><label>Login GitHub <input id="memberLogin" type="text" maxlength="39" required autocomplete="off" placeholder="np. nazwa-konta"></label><button type="submit">Zaakceptuj konto</button></form><form id="newInvite"><label>Login GitHub do jednorazowego zaproszenia <input id="inviteLogin" type="text" maxlength="39" required autocomplete="off"></label><button type="submit">Utwórz link</button></form>
 <div id="inviteLinkBox" hidden><label>Link dla tej osoby <input id="inviteLinkUrl" type="url" readonly></label><button type="button" id="copyInviteLink">Kopiuj link</button></div>
@@ -353,6 +365,46 @@ $('architectureLogin').onclick=()=>{
  try{sessionStorage.setItem('s8-return-architecture','1');}catch{}
  location.href='/auth/login';
 };
+// Local presentation preferences; a verified owner session is required even on a shared browser.
+const ownerEditorKey='s8-owner-editor-view-v1';
+let ownerEditorAllowed=false;
+const ownerEditorDefaults={font:'',tab:'',wrap:true};
+function cleanOwnerEditor(p){
+ return {font:['14','16','18','20'].includes(p?.font)?p.font:'',
+  tab:['2','4','8'].includes(p?.tab)?p.tab:'',wrap:p?.wrap!==false};
+}
+function drawOwnerEditor(p){
+ for(const id of ['html','css']){
+  const el=$(id);
+  el.style.fontSize=p.font?p.font+'px':'';
+  el.style.tabSize=p.tab;
+  el.style.whiteSpace=p.wrap?'':'pre';
+  el.style.overflowWrap=p.wrap?'':'normal';
+  el.style.overflowX=p.wrap?'':'auto';
+ }
+}
+function ownerEditorAccess(on){
+ ownerEditorAllowed=on;
+ const box=$('ownerEditorPreferences');
+ box.hidden=!on;box.disabled=!on;
+ const p=on?cleanOwnerEditor(read(ownerEditorKey,ownerEditorDefaults)):ownerEditorDefaults;
+ $('ownerEditorFont').value=p.font;$('ownerEditorTab').value=p.tab;$('ownerEditorWrap').checked=p.wrap;
+ $('ownerEditorStatus').textContent='';
+ drawOwnerEditor(p);
+}
+function saveOwnerEditor(reset=false){
+ if(!ownerEditorAllowed)return;
+ if(reset){$('ownerEditorFont').value='';$('ownerEditorTab').value='';$('ownerEditorWrap').checked=true;}
+ const p=cleanOwnerEditor({font:$('ownerEditorFont').value,tab:$('ownerEditorTab').value,wrap:$('ownerEditorWrap').checked});
+ drawOwnerEditor(p);
+ try{
+  if(reset)localStorage.removeItem(ownerEditorKey);else write(ownerEditorKey,p);
+  $('ownerEditorStatus').textContent=reset?'Przywrócono ustawienia domyślne.':'Zapisano w tej przeglądarce.';
+ }catch{$('ownerEditorStatus').textContent='Zmieniono wygląd na teraz. Przeglądarka nie pozwoliła zapisać ustawienia.';}
+}
+for(const id of ['ownerEditorFont','ownerEditorTab','ownerEditorWrap'])$(id).addEventListener('change',()=>saveOwnerEditor());
+$('ownerEditorReset').addEventListener('click',()=>saveOwnerEditor(true));
+
 function applyStudioAccess(d){
  const invited=d?.guest===true;const raw=d?.capabilities;const oldOwner=d?.login==='stanislaw-sitarski'&&!raw;
  for(const key of Object.keys(capabilities))capabilities[key]=raw?.[key]===true||oldOwner;
@@ -371,6 +423,7 @@ function applyStudioAccess(d){
  $('ownerQuota').hidden=!capabilities.usage;$('ownerBridge').hidden=!capabilities.bridge;
  $('accountSettingsButton').hidden=!capabilities.manage;
  $('accountLogin').textContent=capabilities.manage?studioLogin:'';
+ ownerEditorAccess(hosted&&d?.capabilities?.manage===true&&studioLogin==='stanislaw-sitarski');
  if(!capabilities.manage&&!$('accountSettings').hidden){$('accessManager').hidden=true;page('studioStart');}
  if(pendingAccountTab){
   if(capabilities.manage){const tab=pendingAccountTab;pendingAccountTab=null;openAccount(tab,false);}
