@@ -34,6 +34,8 @@ small{color:var(--muted);display:block}
 .hud{grid-template-columns:repeat(4,minmax(0,1fr))}
 .course-choice{display:flex;gap:8px;align-items:center;margin:10px 0;flex-wrap:wrap}
 .course-choice select{color:var(--text);background:#142333;border:1px solid #627b8e;border-radius:8px;font:inherit;padding:8px;max-width:100%}
+.drive-feedback{margin:8px 0 0;color:#cbdbdc;font-size:.92rem;min-height:1.55em}
+.drive-feedback[data-warning=true]{color:#ffdc94;font-weight:650}
 .sources{margin-top:12px;line-height:1.55}.sources a{color:var(--accent)}
 @media(max-width:440px){.hud{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
@@ -50,6 +52,7 @@ small{color:var(--muted);display:block}
  <div><span>Wysokość</span><strong id="elevation">2 862 m</strong></div>
 </div>
 <canvas id="road" width="700" height="440" role="img" aria-label="Kamera pionowo z góry podąża za autem. Cel: dojedź krętą trasą do mety.">Widok na krętą trasę Pikes Peak.</canvas>
+<p class="drive-feedback" id="driveFeedback">Bez asysty skrętu. Hamuj przed ciasnym zakrętem.</p>
 <p id="status" class="status" role="status">Gotowy do startu. Pełna trasa: 19,99 km.</p>
 <div class="toolbar" aria-label="Zarządzanie przejazdem">
 <button id="start" type="button">Start</button><button id="pause" type="button" disabled>Pauza</button><button id="reset" type="button">Od nowa</button>
@@ -78,13 +81,13 @@ const mapX=x=>W-76+(x-(xMin+xMax)/2)*miniscale, mapY=y=>81+(y-(yMin+yMax)/2)*min
 const minimap=new Path2D();
 course.forEach((v,i)=>minimap[i?'lineTo':'moveTo'](mapX(v[1]),mapY(v[2])));
 const mode=byId('courseMode'), startAt=()=>mode.value==='summit'?raceEnd-3000:0;
-const recordKey=()=> 's8-pikes-osm-record-v1-'+mode.value;
+const recordKey=()=> 's8-pikes-osm-record-v2-'+mode.value;
 const fmtInt=new Intl.NumberFormat('pl-PL',{maximumFractionDigits:0});
 const fmtTime=new Intl.NumberFormat('pl-PL',{minimumFractionDigits:1,maximumFractionDigits:1});
 const formatTime=t=>fmtTime.format(t)+' s';
 const controls=[...document.querySelectorAll('[data-drive]')], keyboard=new Set(), pointers=new Map();
 const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};
-let progress=0, offset=0, speed=0, turns=0, elapsed=0, state='ready', last=0, raf=0, renderedAt=-1, lastAnnouncement=-1;
+let progress=0, offset=0, speed=0, turns=0, direction=0, recovery=0, strikes=0, elapsed=0, state='ready', last=0, raf=0, renderedAt=-1, lastAnnouncement=-1;
 let record=Infinity;
 function position(s){
  let lo=0,hi=course.length-1;
@@ -98,10 +101,58 @@ function heading(s,span=6){
  return [(u-x)/norm,(v-y)/norm];
 }
 function heightAt(s){
- const f=s/raceEnd*(dataset.alt.length-1), i=Math.floor(f), a=dataset.alt[i], b=dataset.alt[i+1]??a;
+ const f=Math.max(0,Math.min(raceEnd,s))/raceEnd*(dataset.alt.length-1), i=Math.floor(f), a=dataset.alt[i], b=dataset.alt[i+1]??a;
  return a+(b-a)*(f-i);
 }
 const clip=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const angleAt=(s,span=7)=>{const [x,y]=heading(s,span);return Math.atan2(y,x)};
+const curvature=s=>wrap(angleAt(s+7)-angleAt(s-7))/14;
+const smoothHeading=s=>angleAt(s,7);
+const maxLateral=10.4;
+function cornerCue(s,v){
+ let safe=62, turn=0;
+ for(let d=15;d<=95;d+=8){
+  const k=curvature(s+d);
+  const local=Math.sqrt(8.7/Math.max(.0005,Math.abs(k)));
+  const approach=Math.sqrt(local*local+2*5.2*Math.max(0,d-10));
+  if(approach<safe){safe=approach;turn=Math.sign(k);}
+ }
+ return {warn:v>safe+1.6,safe,turn};
+}
+function reposition(s){
+ progress=s;direction=smoothHeading(s);offset=0;turns=0;speed=0;
+}
+function loseRoad(){
+ const rewind=Math.max(startAt(),progress-9);
+ reposition(rewind);
+ strikes++;elapsed+=3;recovery=1.1;
+ clearControls();setStatus('Wypadłeś z drogi. +3 s. Zwolnij przed zakrętem.');
+}
+function physics(dt,steer,accelerating,braking){
+ if(recovery>0){recovery=Math.max(0,recovery-dt);return;}
+ const road=Math.abs(offset)<half-1.3;
+ const grip=road?maxLateral:3.3;
+ const drag=.018*speed+.00156*speed*speed;
+ const grade=clip((heightAt(progress+10)-heightAt(progress-10))/20,-.12,.24);
+ const traction=accelerating?(road?7.3:4.15):0;
+ const brake=braking?(road?10.5:5.7):0;
+ speed=clip(speed+(traction-brake-drag-(road ? .35 : 2.9)-grade*4)*dt,0,66);
+ turns+=(steer-turns)*Math.min(1,13*dt);
+ const latGrip=grip*(braking ? .78 : 1);
+ const maxYaw=Math.min(1.02,speed*.053,latGrip/Math.max(speed,2));
+ direction=wrap(direction+turns*maxYaw*dt);
+ // No rail steering: the front follows the driver's heading, not the road.
+ // Project movement into the local longitudinal/lateral course frame.
+ const roadAngle=smoothHeading(progress), diff=wrap(direction-roadAngle);
+ const k=curvature(progress);
+ const ds=Math.max(0,speed*Math.cos(diff))*dt/clip(1-k*offset,.55,1.5);
+ const next=Math.min(raceEnd,progress+ds);
+ offset+=speed*Math.sin(wrap(direction-smoothHeading((progress+next)/2)))*dt;
+ progress=next;
+ if(Math.abs(offset)>half+9 || (Math.abs(diff)>2.35&&speed>3))loseRoad();
+}
+
 function held(k){return keyboard.has(k)||[...pointers.values()].includes(k)}
 function showControl(){
  for(const b of controls)b.setAttribute('aria-pressed',String(held(b.dataset.drive)));
@@ -117,7 +168,7 @@ function updateButtons(){
 }
 function reset(){
  if(raf)cancelAnimationFrame(raf);
- raf=0;last=0;progress=startAt();offset=0;speed=0;turns=0;elapsed=0;state='ready';renderedAt=-1;lastAnnouncement=-1;
+ raf=0;last=0;reposition(startAt());recovery=0;strikes=0;elapsed=0;state='ready';renderedAt=-1;lastAnnouncement=-1;
  record=Infinity;
  try{const saved=Number(localStorage.getItem(recordKey()));if(saved>0&&Number.isFinite(saved))record=saved;}catch{}
  clearControls();updateButtons();setStatus(progress?'Gotowy do startu. Ostatnie 3 km.':'Gotowy do startu. Pełna trasa: 19,99 km.');updateHud();draw();
@@ -139,7 +190,7 @@ function finish(){
  state='finished';progress=raceEnd;speed=0;clearControls();updateButtons();
  const improved=elapsed<record;
  if(improved){record=elapsed;try{localStorage.setItem(recordKey(),String(record));}catch{}}
- setStatus('Meta! Twój czas: '+formatTime(elapsed)+(improved?' · Nowy rekord!':' · Rekord: '+formatTime(record)));
+ setStatus('Meta! Twój czas: '+formatTime(elapsed)+(improved?' · Nowy rekord!':' · Rekord: '+formatTime(record))+(strikes?' · Wyjazdy z trasy: '+strikes:''));
 }
 function updateHud(){
  byId('clock').textContent=formatTime(elapsed);
@@ -147,31 +198,34 @@ function updateHud(){
  const left=Math.max(0,raceEnd-progress);
  byId('distance').textContent=left>=1000?(left/1000).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2})+' km':fmtInt.format(Math.ceil(left))+' m';
  byId('elevation').textContent=fmtInt.format(heightAt(progress))+' m';
+ const feedback=byId('driveFeedback'), cue=cornerCue(progress,speed), off=Math.abs(offset)>half-1.3;
+ feedback.dataset.warning=String(state==='racing'&&(cue.warn||off||recovery>0));
+ feedback.textContent=state!=='racing'?'Bez asysty skrętu. Hamuj przed ciasnym zakrętem.':
+  recovery>0?'Powrót na drogę…':off?'Pobocze · mniej przyczepności':
+  cue.warn?'Hamuj · zakręt '+(cue.turn<0?'w lewo':'w prawo'):'Asfalt · skręcasz sam';
 }
 function frame(now){
  if(state!=='racing')return;
  const dt=last?clip((now-last)/1000,0,.048):0;
  last=now;elapsed+=dt;
  const steer=Number(held('right'))-Number(held('left'));
- const off=Math.abs(offset)>half-1.6;
- const accelerating=held('up'),braking=held('down');
- speed=clip(speed+(braking?-55:accelerating?(off?12:34):off?-28:-12)*dt,0,66);
- if(off&&speed>20)speed=Math.max(20,speed-48*dt);
- turns+=(steer*.38-turns)*Math.min(1,8*dt);
- const before=heading(progress-8),after=heading(progress+12);
- const bend=before[0]*after[1]-before[1]*after[0];
- // Follow the course longitudinally, but steer across the lane, correcting
- // the outward drift in bends. Brake to reduce that drift.
- offset=clip(offset+(turns*speed*.8-bend*speed*speed*.007-offset*(steer ? .32 : 1.18))*dt,-26,26);
- progress=Math.min(raceEnd,progress+speed*dt);
+ physics(dt,steer,held('up'),held('down'));
  const stage=Math.floor((progress-startAt())/1000);
- if(stage>0&&stage!==lastAnnouncement&&progress<raceEnd){
+ if(stage>lastAnnouncement&&stage>0&&recovery===0&&progress<raceEnd){
   lastAnnouncement=stage;setStatus('Przejechano '+stage+' km od startu tego odcinka.');
  }
  if(progress>=raceEnd)finish();
  if(now-renderedAt>75||state==='finished'){updateHud();renderedAt=now;}
  draw();
  if(state==='racing')raf=requestAnimationFrame(frame);else raf=0;
+}
+// The high-alpine palette fades in over 3 km centred on the halfway point.
+function alpineMix(s){
+ const t=clip((s-8500)/3000,0,1);
+ return t*t*(3-2*t);
+}
+function palette(a,b,t){
+ return 'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')+')';
 }
 function draw(){
  if(!ctx)return;
@@ -180,14 +234,18 @@ function draw(){
  const [cx,cy]=position(progress),[dx,dy]=heading(progress);
  const carX=cx-dy*offset,carMapY=cy+dx*offset;
  const sx=x=>W/2+(x-carX)*z,sy=y=>carY+(y-carMapY)*z;
- const top=heightAt(progress)>3550;
- ctx.fillStyle=top?'#5c5960':'#294740';ctx.fillRect(0,0,W,H);
+ const alpine=alpineMix(progress);
+ ctx.fillStyle=palette([41,71,64],[92,89,96],alpine);ctx.fillRect(0,0,W,H);
  const bounds=[carX-(W/2+160)/z,carMapY-(carY+160)/z,carX+(W/2+160)/z,carMapY+(H-carY+160)/z];
  for(let i=Math.floor(bounds[0]/28);i<=Math.ceil(bounds[2]/28);i++)for(let j=Math.floor(bounds[1]/28);j<=Math.ceil(bounds[3]/28);j++){
   const seed=Math.sin(i*12.9898+j*78.23)*43758.5453, f=seed-Math.floor(seed);
   const x=sx(i*28+f*22),y=sy(j*28+f*19);
-  ctx.fillStyle=top?(f>.45?'#747071':'#494751'):(f>.45?'#436253':'#1f3935');
-  ctx.beginPath();ctx.ellipse(x,y,(7+f*11)*zoom,(5+f*8)*zoom,top ? .75 : 0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=f>.45?palette([67,98,83],[116,112,113],alpine):palette([31,57,53],[73,71,81],alpine);
+  ctx.beginPath();ctx.ellipse(x,y,(7+f*11)*zoom,(5+f*8)*zoom,.75*alpine,0,Math.PI*2);ctx.fill();
+  if(alpine<1){
+   ctx.globalAlpha=(1-alpine)*.72;ctx.fillStyle=f>.5?'#527461':'#19382e';
+   ctx.beginPath();ctx.moveTo(x,y-14*zoom);ctx.lineTo(x-6*zoom,y+5*zoom);ctx.lineTo(x+7*zoom,y+5*zoom);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+  }
  }
  const path=new Path2D();
  let previous=false;
@@ -199,7 +257,7 @@ function draw(){
   previous=visible;
  }
  ctx.lineJoin='round';ctx.lineCap='round';
- ctx.lineWidth=(half*2+4)*z;ctx.strokeStyle=top?'#948b82':'#739185';ctx.stroke(path);
+ ctx.lineWidth=(half*2+4)*z;ctx.strokeStyle=palette([115,145,133],[148,139,130],alpine);ctx.stroke(path);
  ctx.lineWidth=half*2*z;ctx.strokeStyle='#273239';ctx.stroke(path);
  ctx.save();ctx.setLineDash([5*z,5*z]);ctx.lineWidth=.55*z;ctx.strokeStyle='#dbc282';ctx.stroke(path);ctx.restore();
  for(const gate of [startAt(),raceEnd]){
@@ -217,7 +275,7 @@ function draw(){
  ctx.lineWidth=2;ctx.strokeStyle='#9fb7b3';ctx.stroke(minimap);
  ctx.fillStyle='#ffaf6d';ctx.beginPath();ctx.arc(mapX(cx),mapY(cy),4,0,Math.PI*2);ctx.fill();
  ctx.fillStyle='#dfedea';ctx.font='700 13px system-ui';ctx.textAlign='center';ctx.fillText('PIKES PEAK · N ↑',W-78,146);
- ctx.save();ctx.translate(W/2,carY);ctx.scale(zoom*.56,zoom*.56);ctx.rotate(Math.atan2(dx,-dy)-turns*.32);
+ ctx.save();ctx.translate(W/2,carY);ctx.scale(zoom*.56,zoom*.56);ctx.rotate(direction+Math.PI/2);
  ctx.fillStyle='#131b23';
  for(const x of [-18,11])for(const y of [-20,13])ctx.fillRect(x,y,7,13);
  ctx.fillStyle='#ff9d59';ctx.beginPath();ctx.roundRect(-14,-29,28,58,8);ctx.fill();
