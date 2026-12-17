@@ -8,6 +8,10 @@
     return;
   }
   const W = c.width, H = c.height;
+  const ortho=new Image();ortho.decoding='async';ortho.src='./epwa-geoportal.webp';
+  const overview=new Image();overview.decoding='async';overview.src='./epwa-overview.webp';
+  for(const image of [ortho,overview])image.addEventListener('load',()=>{if(mode!=='running') draw();});
+
   const keys = new Map([['ArrowLeft','left'],['a','left'],['ArrowRight','right'],['d','right'],['ArrowUp','slow'],['w','slow']]);
   const controls = [...document.querySelectorAll('[data-control]')];
   const down = new Map(), taps = new Map();
@@ -86,7 +90,60 @@
     points.forEach(([x,y],i) => i ? g.lineTo(x,y) : g.moveTo(x,y));
     g.closePath(); g.fill();
   }
+  let runwayGrain;
+  function grain(){
+    const c=document.createElement('canvas');c.width=c.height=160;
+    const a=c.getContext('2d');const pixels=a.createImageData(160,160);
+    let r=323;
+    for(let i=0;i<pixels.data.length;i+=4){
+      r=(Math.imul(r,1664525)+1013904223)>>>0;
+      const gray=r&0x01000000?255:0;
+      pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=gray;pixels.data[i+3]=(r>>>26);
+    }
+    a.putImageData(pixels,0,0);return g.createPattern(c,'repeat');
+  }
   function draw() {
+    const photo=ortho.complete&&ortho.naturalWidth>0;
+    const half=.22*249, cx=W/2, y=259+s.height*1.13;
+    if(photo){
+      const scale=half/30, forward=1040-s.height/120*1140;
+      // Real ground advances under the model. This is purely visual:
+      // game speeds, steering and touchdown criteria are unchanged.
+      const offsetX=cx-260*scale, offsetY=y-(1490-forward)*scale;
+      g.drawImage(ortho,offsetX,offsetY,520*scale,1960*scale);
+      const threshold=y+forward*scale;
+      const bottom=Math.min(H,threshold+25*scale);
+      if(bottom>0){
+        // Painted details stay locked to the actual runway on the orthoimage.
+        const asym=g.createLinearGradient(cx-half,0,cx+half,0);
+        asym.addColorStop(0,'#2d333440');asym.addColorStop(.21,'#63645d74');asym.addColorStop(.52,'#45494599');asym.addColorStop(.82,'#61615b68');asym.addColorStop(1,'#2c31333e');
+        g.fillStyle=asym;g.fillRect(cx-half,0,2*half,bottom);
+        runwayGrain??=grain();g.save();g.beginPath();g.rect(cx-half,0,2*half,bottom);g.clip();
+        g.translate(0,threshold%160);g.fillStyle=runwayGrain;g.fillRect(cx-half,-160,2*half,H+320);g.restore();
+        g.fillStyle='#deded2c0';
+        for(let distance=0;distance<1520;distance+=45){
+          const yy=threshold-distance*scale;
+          if(yy<-45||yy>H+45||distance<56)continue;
+          g.fillRect(cx-1.6,yy,3.2,17*scale);
+        }
+        if(threshold>10&&threshold<H+45){
+          g.fillStyle='#f0eee3de';
+          for(const d of [-1,1])for(let i=0;i<6;i++)g.fillRect(cx+d*(7+i*6)-1.4,threshold-35,3.2,27);
+          g.font='800 16px system-ui';g.textAlign='center';g.fillText('33',cx,threshold-46);
+        }
+      }
+      const shade=g.createLinearGradient(0,0,0,H);
+
+      shade.addColorStop(0,'#1c2a3950');shade.addColorStop(.33,'#2028200a');shade.addColorStop(.73,'#161c1d16');shade.addColorStop(1,'#0e182bc9');
+      g.fillStyle=shade;g.fillRect(0,0,W,H);
+      // Subtle lane guides supplement the actual pavement markings.
+      g.strokeStyle='#edeee08c';g.lineWidth=1.1;
+      for(const side of [-1,1]){
+        g.beginPath();g.moveTo(cx+side*half,0);g.lineTo(cx+side*half,Math.min(threshold,H));g.stroke();
+      }
+      g.fillStyle='#0d1d2bde';g.beginPath();g.roundRect(11,10,148,34,8);g.fill();
+      g.fillStyle='#eef1e6';g.font='800 14px system-ui';g.textAlign='left';g.fillText('EPWA · PAS 33',22,32);
+    }else{
     // Stylized EPWA: grass, intersecting 11/29, apron and terminal. Not a chart.
     g.fillStyle='#25443f';g.fillRect(0,0,W,H);
     for(let i=0;i<38;i++) {
@@ -103,7 +160,7 @@
     g.fillStyle='#8cabb6';g.fillRect(548,39,113,15);g.fillRect(651,48,13,57);
     g.fillStyle='#c1d6dc';g.font='600 12px system-ui';g.textAlign='left';g.fillText('TERMINAL',541,120);
     // Width matches the game’s horizontal landing zone.
-    const half = .22 * 249;
+    // Fallback when imagery cannot load.
     g.fillStyle = '#304252'; g.fillRect(W/2-half, 76, half*2, 295);
     // Prepared touchdown area is a visual cue in this arcade map.
     g.fillStyle='#bbd8db36';g.fillRect(W/2-29,237,58,87);
@@ -115,21 +172,51 @@
       g.fillStyle = '#86eed7';g.beginPath(); g.arc(W/2+side*(half+5),y,2,0,Math.PI*2);g.fill();
     }
     g.fillStyle = '#b4d7e8';g.font = '700 14px system-ui';g.textAlign = 'center';g.fillText('EPWA · OKĘCIE',W/2,58);g.font='750 20px system-ui';g.fillText('33',W/2,344);
-    const x = W/2 + s.x*249, y = 259 + s.height*1.13;
-    g.strokeStyle = Math.abs(s.x)<=.22 ? '#a9f3c9' : '#f9c87d';
-    g.lineWidth=1.5;g.setLineDash([6,8]);g.beginPath();g.moveTo(x,y-21);g.lineTo(x,259);g.stroke();g.setLineDash([]);
-    g.save();g.translate(x,y);g.rotate(s.v*.44);
-    for(const n of [-1,1]){g.fillStyle='#a5adb7';g.fillRect(n*13-3,1,6,11);}
-    polygon('#e6f8fa',[[0,-22],[5,-9],[6,-4],[25,5],[25,11],[6,7],[4,16],[11,22],[-11,22],[-4,16],[-6,7],[-25,11],[-25,5],[-6,-4],[-5,-9]]);
-    polygon('#59c5d6',[[0,-17],[3,-7],[3,12],[-3,12],[-3,-7]]);
-    g.fillStyle='#b64152';g.fillRect(-2,13,4,8);
+    }
+    const x=cx+s.x*249, angle=s.v*.44;
+    const wing=[[-3,-7],[-31,5],[-31,8],[-11,7],[-5,12],[5,12],[11,7],[31,8],[31,5],[3,-7]];
+    const tail=[[-3,14],[-13,21],[-13,24],[-3,22],[3,22],[13,24],[13,21],[3,14]];
+    g.save();g.translate(x+4+s.height*.045,y+4+s.height*.045);g.rotate(angle);g.scale(1.05,1.05);
+    polygon('#17222066',wing);polygon('#17222066',tail);g.fillStyle='#17222066';g.fillRect(-5,-19,10,43);g.restore();
+    g.strokeStyle=Math.abs(s.x)<=.22?'#dfedaaac':'#f6d184bb';g.lineWidth=1.1;g.setLineDash([5,8]);
+    g.beginPath();g.moveTo(x,y-23);g.lineTo(x,Math.max(54,y-108));g.stroke();g.setLineDash([]);
+    g.save();g.translate(x,y);g.rotate(angle);
+    polygon('#cdd4d6',wing);polygon('#dbe0de',tail);
+    for(const side of [-1,1]){
+      const ex=side*12;g.fillStyle='#44545c';g.beginPath();g.ellipse(ex,0,3.8,7.5,0,0,Math.PI*2);g.fill();
+      g.fillStyle='#a8b8bf';g.beginPath();g.ellipse(ex,1,3.2,6.6,0,0,Math.PI*2);g.fill();g.fillStyle='#344a56';g.fillRect(ex-2,-6,4,2);
+      g.fillStyle=side<0?'#ab343c':'#45965d';g.fillRect(side*30-1,5,2,2);
+    }
+    g.fillStyle='#e6f8fa';g.beginPath();g.moveTo(0,-24);g.bezierCurveTo(5,-23,5,-12,5,-8);g.lineTo(4,17);g.quadraticCurveTo(3,24,0,26);g.quadraticCurveTo(-3,24,-4,17);g.lineTo(-5,-8);g.bezierCurveTo(-5,-12,-5,-23,0,-24);g.fill();
+    polygon('#304c63',[[-3,-18],[0,-19],[3,-18],[3,-15],[0,-16],[-3,-15]]);
+    for(let i=0;i<8;i++)for(const d of [-1,1]){g.fillStyle='#6c8390';g.fillRect(d*3-.45,-11+i*2.7,.9,1.1);}
+    polygon('#294e75',[[-1,13],[1,13],[2,22],[1,26],[-1,26],[-2,22]]);
     g.restore();
-    if(mode==='finished'&&s.score>0){g.fillStyle='#ffd38e';for(let k=0;k<8;k++)g.fillRect(x-14+(k*9)%30,y+14+k*2,2,2);}
-    g.fillStyle='#bad0e4';g.font='600 13px system-ui';
-    g.fillText('←  LINIA ŚRODKOWA  →',W/2,398);
+    if(mode==='finished'&&s.score>0){g.fillStyle='#e3ab6e';for(let k=0;k<8;k++)g.fillRect(x-11+(k*7)%23,y+16+k*1.5,1.4,1.4);}
+    // Separate north-up overview, distinct from the moving landing view.
+    const mw=152,mh=156,mx=W-mw-16,my=14;
+    const gx=e=>mx+(e-632600)/3900*mw,gy=n=>my+(481400-n)/4000*mh;
+    g.save();g.beginPath();g.roundRect(mx-5,my-5,mw+10,mh+26,8);g.fillStyle='#102236ee';g.fill();
+    if(overview.complete&&overview.naturalWidth)g.drawImage(overview,mx,my,mw,mh);
+    else{g.fillStyle='#425649';g.fillRect(mx,my,mw,mh);}
+    g.fillStyle='#0d1d2b63';g.fillRect(mx,my,mw,mh);
+    const strip=(a,b,color)=>{
+      g.lineWidth=7;g.strokeStyle='#141b20';g.lineCap='round';g.beginPath();g.moveTo(gx(a[0]),gy(a[1]));g.lineTo(gx(b[0]),gy(b[1]));g.stroke();
+      g.lineWidth=3.5;g.strokeStyle=color;g.stroke();
+      g.font='800 16px system-ui';g.textAlign='center';g.textBaseline='middle';
+      for(const [e,n,text,dx,dy] of [a,b]){
+       const x=gx(e)+dx,y=gy(n)+dy;
+       g.fillStyle='#0d1b25f3';g.beginPath();g.roundRect(x-13,y-10,26,20,4);g.fill();
+       g.fillStyle=color;g.fillText(text,x,y);
+      }
+    };
+    strip([633085,480162,'11',-4,-14],[635662,479069,'29',7,-15],'#f0e5c7');
+    strip([633692,480968,'15',15,2],[635199,478340,'33',-15,13],'#a0f1df');
+    g.font='700 11px system-ui';g.fillStyle='#e7f2ef';g.textAlign='center';g.fillText('OKĘCIE · 2 PASY · N ↑',mx+mw/2,my+mh+11);g.restore();
     if (mode === 'paused') {
+
       g.fillStyle='#061322b8';g.fillRect(0,0,W,H);
-      g.fillStyle='#f0fbff';g.font='700 36px system-ui';g.fillText('Pauza',W/2,H/2+10);
+      g.fillStyle='#f0fbff';g.font='700 36px system-ui';g.textAlign='center';g.fillText('Pauza',W/2,H/2+10);
     }
   }
   start.addEventListener('click',begin);
