@@ -309,7 +309,11 @@ function serveArchitecture(){
 }
 if(p==='/api/studio-architecture-access'&&req.method==='GET')return json({public:false});
 const guestCookie=c.studio_guest;
-if(p==='/api/session'&&req.method==='GET'&&!sessionCookie(c.studio_session)&&!guestSecretPattern.test(guestCookie))return json({login:null,capabilities:{ai:false,publish:false,manage:false,bridge:false,usage:false}});
+if(p==='/api/session'&&req.method==='GET'&&!sessionCookie(c.studio_session)&&!guestSecretPattern.test(guestCookie)){
+ const out=json({login:null,capabilities:{ai:false,publish:false,manage:false,bridge:false,usage:false}});
+ out.headers.set('X-Studio-Revision','github-member-permissions-v1');
+ return out;
+}
 if(!env.SESSIONS)return json({error:'Logowanie Studio nie jest skonfigurowane.'},503);
 const githubSession=await getStudioSession(env,c);
 if(notesPage||p==='/api/studio-owner-notes'){
