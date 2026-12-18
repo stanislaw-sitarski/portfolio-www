@@ -28,6 +28,7 @@ function readProgress(){
   try{
     const saved=JSON.parse(localStorage.getItem(storageKey)||'{}');
     if(!saved||typeof saved!=='object'||Array.isArray(saved))return;
+    for(const id of Object.keys(courses))delete partial[id];
     for(const id of Object.keys(courses)){
       const item=saved[id];
       if(!item||typeof item!=='object')continue;
@@ -38,6 +39,11 @@ function readProgress(){
       partial[id]=out;
     }
   }catch{readOnly=true;}
+}
+// Refresh before writes so an older browser tab does not erase another lesson's work.
+// If a write already failed, keep this tab's in-memory progress instead.
+function refreshProgress(){
+  if(!readOnly)readProgress();
 }
 function progress(id){
   return partial[id]??(partial[id]={done:[],drafts:{},last:null});
@@ -75,6 +81,7 @@ async function load(id){
   return items;
 }
 function renderCourse(id,items,{focus=true}={}){
+  refreshProgress();
   const c=courses[id],p=progress(id);
   $('courseTitle').textContent=c.name;
   $('courseBlurb').textContent=c.blurb;
@@ -126,6 +133,7 @@ function updateParagraphPreview(){
   $('paragraphPreview').replaceChildren(...(blocks.filter(Boolean).length?blocks.filter(Boolean).map(line=>element('p',line)):[element('p','Tutaj pojawią się Twoje zdania.','muted')]));
 }
 function renderLesson(id,items,n){
+  refreshProgress();
   const data=items[Math.floor((n-1)/10)].lessons[(n-1)%10],p=progress(id),c=courses[id];
   view={id,n,data};p.last=n;save();courseSync?.schedule();
   passed=false;
@@ -181,7 +189,7 @@ async function route(){
   const match=location.hash.match(/^#([a-z]+)(?:\/([1-9][0-9]?|100))?$/);
   view=null;
   if(!match||!Object.hasOwn(courses,match[1])){
-    makeCards();show('home');
+    refreshProgress();makeCards();show('home');
     if(location.hash!=='#main')focusTop('homeTitle');
     return;
   }
@@ -225,6 +233,7 @@ $('quizForm').addEventListener('submit',e=>{
 $('selfCheck').addEventListener('change',updateComplete);
 $('draft').addEventListener('input',()=>{
   if(!view)return;
+  refreshProgress();
   const p=progress(view.id),value=$('draft').value.slice(0,8000);
   if(value)p.drafts[view.n]=value;else delete p.drafts[view.n];
   save();
@@ -254,6 +263,7 @@ $('checkParagraphs').addEventListener('click',()=>{
 });
 $('complete').addEventListener('click',()=>{
   if(!view||!passed||!$('selfCheck').checked)return;
+  refreshProgress();
   const p=progress(view.id);
   if(!p.done.includes(view.n))p.done.push(view.n);
   save();
@@ -265,7 +275,8 @@ $('complete').addEventListener('click',()=>{
 document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();$('main').focus();});
 window.addEventListener('hashchange',route);
 readProgress();
-courseSync=startCourseSync({read:()=>partial,merge(remote){
+courseSync=startCourseSync({read:()=>{refreshProgress();return partial;},merge(remote){
+  refreshProgress();
   let changed=false;
   for(const id of Object.keys(courses)){
     const p=progress(id),r=remote[id];
