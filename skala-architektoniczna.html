@@ -6,7 +6,7 @@
 <title>Kalkulator skali architektonicznej · S8t1a3</title>
 <meta name="description" content="Przelicz rzeczywiste wymiary na skalę rysunku i zobacz, czy rzut mieści się na arkuszu A4 lub A3.">
 <link rel="stylesheet" href="assets/skala-architektoniczna.css">
-<script type="module" src="assets/skala-architektoniczna.mjs?v=skala-dopasowanie-v1"></script>
+<script type="module" src="assets/skala-architektoniczna.mjs?v=obrys-svg-v1"></script>
 </head>
 <body>
 <header><nav aria-label="Powrót"><a href="./">← Portfolio</a><a href="nauka.html">Na lekcję</a></nav></header>
@@ -35,7 +35,9 @@
 <p id="result" class="result" role="status" aria-live="polite" aria-atomic="true"></p>
 <div class="sheet"><svg id="drawing" role="img" aria-labelledby="drawing-title"></svg></div>
 <p class="legend"><span>┄ margines 10 mm z każdej strony</span><span>■ obrys rzutu</span></p>
-<p class="note">Podgląd zachowuje proporcje, ale nie jest wydrukiem w skali. Sprawdzamy sam obrys, bez miejsca na opisy i wymiarowanie.</p>
+<p class="note">Podgląd zachowuje proporcje, ale nie ma fizycznej skali. Sprawdzamy sam obrys, bez miejsca na opisy i wymiarowanie.</p>
+<button type="button" id="download-outline" aria-describedby="download-hint" hidden>Pobierz obrys SVG</button>
+<p class="note" id="download-hint" hidden>SVG ma wymiary wybranego arkusza. Drukuj w 100% (bez dopasowania), potem sprawdź linijką odcinek kontrolny 50 mm.</p>
 </section></div>
 <footer><a href="rysunek-architektoniczny.html">Zobacz lekcję: rzut, przekrój, elewacja →</a></footer>
 </main>

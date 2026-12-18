@@ -1,7 +1,8 @@
 const $ = id => document.getElementById(id);
 const form = $('settings'), svg = $('drawing'), result = $('result');
 const scale = $('scale'), fitScale = $('fit-scale');
-let recommended = null;
+const download = $('download-outline'), downloadHint = $('download-hint');
+let recommended = null, exportData = null;
 const nf = new Intl.NumberFormat('pl-PL', {maximumFractionDigits: 2});
 const n = v => nf.format(v);
 const number = el => {
@@ -20,6 +21,8 @@ function render(){
   const scaleValue = /^(?:1\s*:\s*)?(\d+)$/.exec(scale.value.trim());
   const denominator = scaleValue ? Number(scaleValue[1]) : NaN;
   recommended = null;
+  exportData = null;
+  download.hidden = downloadHint.hidden = true;
   fitScale.hidden = true;
   const scaleOk = Number.isInteger(denominator) && denominator >= 1 && denominator <= 10000;
   scale.setAttribute('aria-invalid', String(!scaleOk));
@@ -58,6 +61,10 @@ function render(){
     }
   }
   const footprint = `${n(rw)} × ${n(rh)} mm`;
+  if (fits) {
+    exportData = {format, pw, ph, rw, rh, x, y, denominator, footprint};
+    download.hidden = downloadHint.hidden = false;
+  }
   result.textContent = fits
     ? `${footprint}. Mieści się na ${format} (pole ${aw} × ${ah} mm).`
     : `${footprint}. Nie mieści się na ${format} (pole ${aw} × ${ah} mm). Zmień skalę lub arkusz.`;
@@ -80,6 +87,32 @@ function render(){
   title.textContent = `${format}, skala 1:${denominator}. Obrys ${footprint}${fits ? '' : ', ucięty przy marginesach'}.`;
   svg.replaceChildren(title,el('defs',{},[grid,clip]),page,paper,drawing,limit,...(fw >= 32 && fh >= 13 ? [dimText] : []));
 }
+download.addEventListener('click',()=>{
+  if (!exportData) return;
+  const {format, pw, ph, rw, rh, x, y, denominator, footprint} = exportData;
+  const rulerY = ph - 5;
+  const sheet = el('svg',{xmlns:'http://www.w3.org/2000/svg',width:`${pw}mm`,height:`${ph}mm`,viewBox:`0 0 ${pw} ${ph}`});
+  const label = (text,x,y) => {
+    const node=el('text',{x,y,fill:'#000','font-family':'sans-serif','font-size':3});
+    node.textContent=text;
+    return node;
+  };
+  sheet.append(
+    el('rect',{x:0,y:0,width:pw,height:ph,fill:'#fff'}),
+    label(`${format} · 1:${denominator} · ${footprint}`,10,6),
+    el('rect',{x,y,width:rw,height:rh,fill:'none',stroke:'#000','stroke-width':0.35}),
+    el('path',{d:`M10 ${rulerY}h50m-50 -1.5v3m50 -3v3`,fill:'none',stroke:'#000','stroke-width':0.25}),
+    label('50 mm',64,rulerY + 1)
+  );
+  const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(sheet)],{type:'image/svg+xml;charset=utf-8'}));
+  const link=document.createElement('a');
+  link.href=url;
+  link.download=`obrys-${format.toLowerCase()}-1-${denominator}.svg`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30_000);
+});
 fitScale.addEventListener('click',()=>{
   if (fitScale.hidden || recommended === null) return;
   scale.value = String(recommended);
