@@ -5,12 +5,20 @@ const records={}; let state;
 const node=(tag,text,klass)=>{const a=document.createElement(tag);if(text)a.textContent=text;if(klass)a.className=klass;return a;};
 const btn=(text,fn,klass)=>{const a=node('button',text,klass);a.type='button';a.addEventListener('click',fn);return a;};
 const link=(text,href)=>{const a=node('a',text);a.href=href;return a;};
-try{
- const saved=JSON.parse(localStorage.getItem(storage)||'{}');
- for(const [id,,,,,,q] of levels){
-  if(Object.hasOwn(saved,id)&&Number.isInteger(saved[id])&&saved[id]>=0&&saved[id]<=q.length)records[id]=saved[id];
- }
-}catch{}
+// Keep a separate key for each level so open tabs cannot replace other levels.
+const scoreKey=id=>storage+':level:'+id;
+const validScore=(value,max)=>Number.isInteger(value)&&value>=0&&value<=max;
+for(const [id,,,,,,q] of levels){
+ try{
+  const saved=JSON.parse(localStorage.getItem(storage)||'{}');
+  if(saved&&validScore(saved[id],q.length))records[id]=saved[id];
+ }catch{}
+ try{
+  const value=localStorage.getItem(scoreKey(id));
+  if(value!==null&&/^\d+$/.test(value)&&validScore(Number(value),q.length))
+   records[id]=Math.max(records[id]??0,Number(value));
+ }catch{}
+}
 const shapes={
  grecja:['M25 42 100 8l75 34zM35 42h130M42 43v58m24-58v58m22-58v58m24-58v58m22-58v58m24-58v58M25 103h150','Trójkątny fronton nad rzędem kolonad. Schemat formy, nie wierna elewacja.'],
  roman:['M42 100V58a28 28 0 0 1 56 0v42m0 0V58a28 28 0 0 1 56 0v42M31 100h135','Dwa otwory o półkolistych łukach.'],
@@ -86,7 +94,13 @@ function render(mode){
 }
 function save(id,score){
  records[id]=Math.max(records[id]||0,score);
- try {localStorage.setItem(storage,JSON.stringify(records));}
+ try {
+  const max=levels[state.i][6].length;
+  const previous=localStorage.getItem(scoreKey(id));
+  if(previous!==null&&/^\d+$/.test(previous)&&validScore(Number(previous),max))
+   records[id]=Math.max(records[id],Number(previous));
+  localStorage.setItem(scoreKey(id),String(records[id]));
+ }
  catch {$('storage-status').textContent='Nie można zapisać postępu w tej przeglądarce. Będzie widoczny do zamknięcia strony.';}
  drawMap();
 }
