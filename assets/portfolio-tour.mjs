@@ -11,8 +11,8 @@ if(host&&typeof HTMLDialogElement!=='undefined'){
  bar.append(title,close);
  const video=make('video');video.controls=true;video.muted=true;video.defaultMuted=true;video.playsInline=true;video.preload='none';
  video.poster=new URL('portfolio-tour-poster.jpg',base);
- const source=make('source');source.src=new URL('portfolio-tour.mp4',base);source.type='video/mp4';
- const captions=make('track');captions.kind='captions';captions.label='Polski';captions.srclang='pl';captions.src=new URL('portfolio-tour.vtt',base);
+ const source=make('source');source.src=new URL('portfolio-tour-courses.mp4',base);source.type='video/mp4';
+ const captions=make('track');captions.kind='captions';captions.label='Polski';captions.srclang='pl';captions.src=new URL('portfolio-tour-courses.vtt',base);
  video.append(source,captions);
  const note=make('p','Film ma napisy i nie wymaga dźwięku. Możesz go obejrzeć ponownie przyciskiem „Jak korzystać”.','s8-tour-note');
  const text=make('details');text.append(make('summary','Instrukcja w formie tekstowej'));
@@ -25,9 +25,9 @@ if(host&&typeof HTMLDialogElement!=='undefined'){
   'Studio C++: wybierz moduły w Marketplace, wygeneruj kod i skompiluj, albo wpisz program w edytorze. Eksport zapisuje plik .cpp.',
   'Database Studio: twórz tabele, otwórz widok SQL i uruchom kwerendę, żeby zobaczyć wyniki.',
   'Słownik wyjaśnia pojęcia, a Archiwum przechowuje starsze projekty.',
-  'Na lekcję: wybierz HTML/CSS, C++, SQL lub „Technik programista”. Postęp jest lokalny. Nowe tygodnie pojawiają się co 7 dni.',
-  'Otwórz edytor pod zadaniem, jeśli chcesz przećwiczyć kod. Zaznacz potrzebny fragment i użyj przycisku nad edytorem, żeby przenieść go do odpowiedzi.',
-  'Dwa błędy składni pod rząd odblokowują opcjonalną pomoc graficzną wyłącznie w tym zadaniu. Po lekcji porównaj wyniki HTML/CSS, C++ i SQL.'
+  'Na lekcję: wybierz HTML/CSS, C++, SQL lub „Technik programista”. Każdy kurs ma 100 lekcji dostępnych od razu. Postęp jest zapisywany w przeglądarce.',
+  'Najpierw przeczytaj przykład, potem wykonaj zadanie. Możesz zachować szkic w polu pod zadaniem. W pierwszej lekcji HTML zobaczysz podgląd wpisanych akapitów.',
+  'Sprawdź poprawną odpowiedź w quizie, zaznacz wykonanie zadania i wybierz „Zakończ lekcję”. Jeśli zmienisz odpowiedź, sprawdź ją ponownie.'
  ])items.append(make('li',line));
  text.append(items);dialog.append(bar,video,note,text);document.body.append(dialog);host.append(open);
  let seen=true;
