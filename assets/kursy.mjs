@@ -218,7 +218,13 @@ $('copyExample').addEventListener('click',async()=>{
     if(view===snapshot)$('copyStatus').textContent='Nie można skopiować automatycznie. Zaznacz kod i skopiuj go ręcznie.';
   }
 });
-$('choices').addEventListener('change',()=>{$('check').disabled=false;});
+$('choices').addEventListener('change',()=>{
+  passed=false;
+  $('check').disabled=false;
+  $('feedback').hidden=true;
+  $('feedback').textContent='';
+  updateComplete();
+});
 $('quizForm').addEventListener('submit',e=>{
   e.preventDefault();
   const choice=$('choices').querySelector('input:checked');
