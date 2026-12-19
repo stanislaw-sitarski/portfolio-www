@@ -17,19 +17,19 @@ function safeProject(p) {
 }
 function load() { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } }
 const saved=lessonView?{}:load();
-let current=safeProject(saved.current), storageTimer, controller, suggestion=null, undo=null;
+let current=safeProject(saved.current), storageTimer, storageDirty=false, controller, suggestion=null, undo=null;
 let drafts=Array.isArray(saved.drafts)?saved.drafts.slice(0,20):[];
 let templates=Array.isArray(saved.templates)?saved.templates.slice(0,20):[];
 function status(s){$('status').textContent=s;}
 function collect(){current={...current,name:cleanName($('filename').value),code:$('code').value,stdin:$('input').value,beforeMain:$('cppBeforeMain').value,insideMain:$('cppInsideMain').value};return current;}
-function persist(){clearTimeout(storageTimer);if(lessonView){collect();return true;}try{localStorage.setItem(key,JSON.stringify({current:collect(),drafts,templates}));return true;}catch{status('Nie udało się zapisać lokalnie. Pobierz plik .cpp, żeby zachować kod.');return false;}}
-function soon(){clearTimeout(storageTimer);storageTimer=setTimeout(persist,250);}
+function persist(){clearTimeout(storageTimer);if(lessonView){collect();storageDirty=false;return true;}try{localStorage.setItem(key,JSON.stringify({current:collect(),drafts,templates}));storageDirty=false;return true;}catch{storageDirty=true;status('Nie udało się zapisać lokalnie. Pobierz plik .cpp, żeby zachować kod.');return false;}}
+function soon(){storageDirty=true;clearTimeout(storageTimer);storageTimer=setTimeout(persist,250);}
 function setProject(project){current=safeProject(project);$('filename').value=current.name;$('code').value=current.code;$('input').value=current.stdin;$('cppBeforeMain').value=current.beforeMain;$('cppInsideMain').value=current.insideMain;undo=null;$('undo').disabled=true;hideProposal();renderBlocks();renderFunctions();persist();}
 function showPage(){const hash=location.hash.slice(1),page=(lessonView?(lessonView==='code'?'editor':(['builder','market','editor'].includes(hash)?hash:'builder')):pages.includes(hash)?hash:'builder');for(const name of pages)$(name).hidden=name!==page;for(const b of document.querySelectorAll('[data-page]'))b.setAttribute('aria-pressed',String(b.dataset.page===page));}
 function go(name){if(location.hash!=='#'+name)location.hash=name;showPage();}
 for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>go(b.dataset.page);
 window.addEventListener('hashchange',showPage);
-window.addEventListener('pagehide',()=>{if(storageTimer)persist();});
+window.addEventListener('pagehide',()=>{if(storageDirty)persist();});
 function node(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;}
 function action(text,fn){const b=node('button',text);b.type='button';b.onclick=fn;return b;}
 function card(name,desc){const a=node('article');a.className='card';a.append(node('h3',name),node('p',desc));return a;}
