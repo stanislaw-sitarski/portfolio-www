@@ -222,7 +222,27 @@ function edit(fn){const d=parse(),el=d.body.children[Number($('selected').value)
 $('apply').onclick=()=>edit(el=>{if($('content').value)el.textContent=$('content').value;el.style.color=$('color').value;el.style.backgroundColor=$('bg').value;el.style.fontSize=Math.max(8,Math.min(120,Number($('font').value)))+'px';el.style.padding=Math.max(0,Math.min(100,Number($('pad').value)))+'px'});$('up').onclick=()=>edit(el=>{if(el.previousElementSibling)el.parentNode.insertBefore(el,el.previousElementSibling)});$('down').onclick=()=>edit(el=>{if(el.nextElementSibling)el.nextElementSibling.after(el)});$('remove').onclick=()=>edit(el=>el.remove());
 for(const t of templates.filter(t=>t[0]==='HTML')){const b=document.createElement('button');b.textContent=t[1];b.onclick=()=>insert(t);$('elements').append(b)}
 function renderDrafts(){$('drafts').replaceChildren();for(const [n,d] of Object.entries(drafts)){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{$('filename').value=n;$('html').value=d.html;$('css').value=d.css;refresh();syncElements();page('code')};$('drafts').append(b)}}
-$('save').onclick=()=>{const n=$('filename').value.trim()||'projekt.html';drafts[n]={html:$('html').value,css:$('css').value};write('studioDrafts',drafts);renderDrafts();$('status').textContent='Zapisano lokalnie'};$('new').onclick=()=>{if(!confirm('Utworzyć nowy szkic? Niezapisane zmiany zostaną utracone.'))return;$('html').value='<h1>Nowa strona</h1>';$('css').value='';refresh();page('code')};$('export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([full()],{type:'text/html'}));a.download=$('filename').value||'projekt.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};$('import').onchange=async e=>{const f=e.target.files[0];if(!f)return;const d=new DOMParser().parseFromString(await f.text(),'text/html');$('filename').value=f.name;$('css').value=[...d.querySelectorAll('style')].map(s=>s.textContent).join('\n');d.querySelectorAll('style').forEach(s=>s.remove());$('html').value=d.body.innerHTML;refresh();page('code')};$('html').oninput=$('css').oninput=refresh;$('html').value='<h1>Moja strona</h1><p>Witaj w Studio!</p>';$('css').value='body{font-family:Arial,sans-serif;padding:24px}';refresh();renderDrafts();page('projects');
+function latestHtmlDrafts(){
+ const saved=JSON.parse(localStorage.getItem('studioDrafts')??'{}');
+ if(!saved||typeof saved!=='object'||Array.isArray(saved))throw Error('Nieprawidłowy zapis szkiców');
+ return saved;
+}
+$('save').onclick=()=>{
+ const n=$('filename').value.trim()||'projekt.html';
+ try{
+  const next={...latestHtmlDrafts(),[n]:{html:$('html').value,css:$('css').value}};
+  write('studioDrafts',next);drafts=next;
+ }catch{$('status').textContent='Nie udało się zapisać lokalnie. Pobierz plik HTML, żeby zachować kod.';return;}
+ renderDrafts();$('status').textContent='Zapisano lokalnie';
+};
+$('new').onclick=()=>{
+ if(!confirm('Utworzyć nowy szkic? Niezapisane zmiany zostaną utracone.'))return;
+ let known=drafts;try{known=latestHtmlDrafts();}catch{}
+ let n='projekt.html',i=2;
+ while(Object.hasOwn(known,n)||Object.hasOwn(drafts,n))n='projekt-'+(i++)+'.html';
+ $('filename').value=n;$('html').value='<h1>Nowa strona</h1>';$('css').value='';refresh();page('code');
+};
+$('export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([full()],{type:'text/html'}));a.download=$('filename').value||'projekt.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};$('import').onchange=async e=>{const f=e.target.files[0];if(!f)return;const d=new DOMParser().parseFromString(await f.text(),'text/html');$('filename').value=f.name;$('css').value=[...d.querySelectorAll('style')].map(s=>s.textContent).join('\n');d.querySelectorAll('style').forEach(s=>s.remove());$('html').value=d.body.innerHTML;refresh();page('code')};$('html').oninput=$('css').oninput=refresh;$('html').value='<h1>Moja strona</h1><p>Witaj w Studio!</p>';$('css').value='body{font-family:Arial,sans-serif;padding:24px}';refresh();renderDrafts();page('projects');
 
 const baseRefresh=refresh,baseSync=syncElements;
 function highlight(target,value){target.replaceChildren();const re=/(<!--[\s\S]*?-->|<\/?[\w-]+|"[^"\n]*"|'[^'\n]*'|[\w-]+(?=\s*:)|#[\da-fA-F]{3,8}\b)/g;let p=0;for(const m of value.matchAll(re)){target.append(document.createTextNode(value.slice(p,m.index)));const span=document.createElement('span');span.className=/^["']/.test(m[0])?'str':'token';span.textContent=m[0];target.append(span);p=m.index+m[0].length}target.append(document.createTextNode(value.slice(p)))}
